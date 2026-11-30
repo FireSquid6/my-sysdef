@@ -47,7 +47,6 @@
     "ctrl-shift-/": "app.help",
     "ctrl-shift-?": "app.help",
     "ctrl-shift-n": "space.new",
-    "ctrl-o": "mod.open:source-picker",
     "alt-o": "mod.open:source-picker",
     "ctrl-shift-t": "tab.new",
     "alt-shift-f": "mod.open:picker",
