@@ -52,10 +52,10 @@ test("Ctrl+Tab switches machines, using remote home, then reuses local shell", a
 });
 
 test("scratchpad border follows the selected machine through a full Ctrl+Tab cycle", async () => {
-  const s = setup(undefined, ["minibox-one", "desktop", "unknown"]);
+  const s = setup(undefined, ["minibox-one", "desktop", "mac-mini", "unknown"]);
   s.controller.toggle(s.cx); await s.settle();
   assert.equal(s.overlays.at(-1).layout.border.color, "#bb9af7");
-  for (const color of ["#9ece6a", "#f7768e", "accent", "#bb9af7"]) {
+  for (const color of ["#9ece6a", "#f7768e", "#7dcfff", "accent", "#bb9af7"]) {
     s.controller.cycle(s.cx); await s.settle();
     assert.equal(s.overlays.at(-1).layout.border.color, color);
   }

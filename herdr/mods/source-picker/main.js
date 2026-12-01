@@ -183,7 +183,7 @@ export default class SourcePicker extends View {
 
   machineColor(fallback) {
     const host = (this.machine || this.localHostname || "").split(".")[0];
-    return ({ deisslaptop: "#bb9af7", "minibox-one": "#9ece6a", desktop: "#f7768e" })[host] ?? fallback;
+    return ({ deisslaptop: "#bb9af7", "minibox-one": "#9ece6a", desktop: "#f7768e", "mac-mini": "#7dcfff" })[host] ?? fallback;
   }
 
   render() {

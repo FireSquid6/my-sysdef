@@ -151,12 +151,12 @@ for (const machine of ["", "remote"]) test(`${machine || "local"} Enter refuses 
 
 test("project picker border follows Ctrl+Tab machines, including the local hostname", async () => {
   const { view, cx, settle } = setup({
-    machines: () => [{ name: null }, { name: "minibox-one" }, { name: "desktop" }, { name: "unknown" }],
+    machines: () => [{ name: null }, { name: "minibox-one" }, { name: "desktop" }, { name: "mac-mini" }, { name: "unknown" }],
     exec: async (_cmd, args) => ({ code: 0, stdout: args[1] === "hostname" ? "deisslaptop.example.net\n" : args[1].includes("$HOME") ? "/srv/home" : "project\0" }),
   });
   view.init({}, cx); await settle();
   assert.equal(view.machineColor("border"), "#bb9af7");
-  for (const color of ["#9ece6a", "#f7768e", "border", "#bb9af7"]) {
+  for (const color of ["#9ece6a", "#f7768e", "#7dcfff", "border", "#bb9af7"]) {
     view.cycleMachine(cx); await settle();
     assert.equal(view.machineColor("border"), color);
   }

@@ -3,7 +3,7 @@ import { home, machines, focused, exec, run, shared, setShared, openOverlay, clo
 export class QuickTerminal {
   machineColor(machine) {
     const host = (machine || this.localHostname || "").split(".")[0];
-    return ({ deisslaptop: "#bb9af7", "minibox-one": "#9ece6a", desktop: "#f7768e" })[host] ?? "accent";
+    return ({ deisslaptop: "#bb9af7", "minibox-one": "#9ece6a", desktop: "#f7768e", "mac-mini": "#7dcfff" })[host] ?? "accent";
   }
 
   hide() {

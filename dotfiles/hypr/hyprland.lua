@@ -128,6 +128,7 @@ for host, color in pairs({
     deisslaptop = "bb9af7",
     ["minibox-one"] = "9ece6a",
     desktop = "f7768e",
+    ["mac-mini"] = "7dcfff",
 }) do
     hl.window_rule({
         name = "terminal-host-" .. host,
