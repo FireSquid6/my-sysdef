@@ -114,7 +114,7 @@ end
 -- Match the desktop app directly: its launcher can outlive exec workspace rules.
 hl.window_rule({ name = "hermes-workspace", match = { class = "^(com.nousresearch.hermes)$" }, workspace = "name:R silent" })
 
-hl.window_rule({ name = "godot-debug", match = { title = "^(DEBUG)$" }, float = true })
+hl.window_rule({ name = "godot-debug", match = { title = "^.* [(]DEBUG[)]$" }, float = true })
 hl.window_rule({ name = "floating-exporer", match = { class = "^(explorer)$" }, float = true, size = "1200 800" })
 hl.window_rule({ name = "thunar-float", match = { class = "^(thunar)$" }, float = true, center = true, size = "800 600" })
 hl.window_rule({ name = "youtube-music", match = { title = "^.*(YouTube Music).*$" }, float = true, size = "1200 1000", workspace = "special:music" })

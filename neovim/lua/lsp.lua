@@ -19,7 +19,8 @@ vim.lsp.config("rust_analyzer", {
 })
 
 vim.lsp.config("gdscript", {
-	root_dir = util.root_pattern("project.godot"),
+	root_markers = { "project.godot" },
+	capabilities = require("cmp_nvim_lsp").default_capabilities(),
 })
 
 vim.lsp.config("elixirls", {

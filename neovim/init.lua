@@ -18,6 +18,7 @@ vim.opt.autoindent = false
 
 
 require("options")
+require("godot")
 require("plugins")
 
 vim.cmd 'colorscheme tokyonight-night'
