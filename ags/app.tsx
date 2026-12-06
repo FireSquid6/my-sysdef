@@ -80,7 +80,7 @@ app.start({
     function close() { menus.close(); sidebar.close(); history.visible = false; history.keymode = Astal.Keymode.NONE; active = "" }
     function open(name: string, monitor = focusedMonitor()) {
       if (name === "power") name = "sidebar" // Compatibility for old external shortcuts.
-      if (!["launcher", "projects", "sidebar", "monitors", "windows", "calendar", "network", "notifications"].includes(name)) throw Error(`Unknown menu: ${name}`)
+      if (!["launcher", "projects", "agents", "sidebar", "monitors", "windows", "calendar", "network", "notifications"].includes(name)) throw Error(`Unknown menu: ${name}`)
       if (active === name && (menus.window.visible || history.visible || sidebar.window.visible)) { close(); return }
       close(); active = name
       if (name === "sidebar") sidebar.open(monitor)

@@ -2,13 +2,23 @@ import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { filterItems, moveSelection, projectName, focusWindowArgs, confirmPower, powerArgs, POWER_ACTIONS, POWER_LABELS, cycleAssignment, savedConnections } from "../ags/menu-model";
+import { agentWorkspaces, filterItems, moveSelection, projectName, focusWindowArgs, confirmPower, powerArgs, POWER_ACTIONS, POWER_LABELS, cycleAssignment, savedConnections } from "../ags/menu-model";
 
 describe("AGS menu model", () => {
   test("search matches all words across title and detail without interpreting markup", () => {
     const items = [{ title: "Terminal", detail: "Alacritty" }, { title: "<Firefox>", detail: "Web browser" }];
     expect(filterItems(items, " WEB  fire ")).toEqual([items[1]!]);
     expect(filterItems(items, "")).toEqual(items);
+  });
+  test("agent picker lists only running sessions and rejects invalid responses", () => {
+    const running = { id: "s-Ab1234", directory: "/tmp/agent workspace", status: "running" };
+    expect(agentWorkspaces(JSON.stringify([running, { ...running, status: "stopped" }, { ...running, status: "incomplete" }]))).toEqual([
+      { id: running.id, directory: running.directory },
+    ]);
+    expect(agentWorkspaces("[]")).toEqual([]);
+    for (const value of ["bad json", "null", "{}", "[null]", JSON.stringify([{ ...running, id: "--help" }]), JSON.stringify([{ ...running, id: "x;touch foo" }]), JSON.stringify([{ ...running, status: "unknown" }])])
+      expect(() => agentWorkspaces(value)).toThrow();
+    expect(filterItems(agentWorkspaces(JSON.stringify([running])).map(session => ({ title: session.id })), "ab1234")).toHaveLength(1);
   });
   test("selection wraps and empty lists have no selection", () => {
     expect(moveSelection(0, -1, 3)).toBe(2);

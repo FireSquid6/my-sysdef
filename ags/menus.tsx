@@ -4,7 +4,7 @@ import { Astal, Gdk, Gtk } from "ags/gtk4";
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import type { DesktopStatus } from "./services/controller";
-import { confirmPower, cycleAssignment, filterItems, focusWindowArgs, moveSelection, powerArgs, POWER_ACTIONS, POWER_LABELS, projectName, savedConnections, type PowerAction } from "./menu-model";
+import { agentWorkspaces, confirmPower, cycleAssignment, filterItems, focusWindowArgs, moveSelection, powerArgs, POWER_ACTIONS, POWER_LABELS, projectName, savedConnections, type PowerAction } from "./menu-model";
 
 type Dependencies = {
   run: (argv: string[]) => Promise<string>;
@@ -15,7 +15,7 @@ type Dependencies = {
   showError: (error: unknown) => void;
 };
 type Item = { id: string; title: string; detail?: string; icon?: Gio.Icon | null; choose: () => unknown; cycle?: (direction: number) => unknown };
-const titles: Record<string, string> = { launcher: "Applications", projects: "Projects", power: "Power & session", monitors: "Monitor manager", windows: "Windows", calendar: "Calendar", network: "Network" };
+const titles: Record<string, string> = { launcher: "Applications", projects: "Projects", agents: "Agent workspaces", power: "Power & session", monitors: "Monitor manager", windows: "Windows", calendar: "Calendar", network: "Network" };
 
 export function createMenus(deps: Dependencies): { window: Astal.Window; open: (name: string, monitor?: Gdk.Monitor) => void; close: () => void; describe: () => unknown } {
   const [name, setName] = createState("launcher");
@@ -143,7 +143,7 @@ export function createMenus(deps: Dependencies): { window: Astal.Window; open: (
           </box>}</For>
         </box>
       </scrolledwindow>
-      <label class="menu-empty" visible={createComputed(() => name() !== "calendar" && !filtered().length)} label="No matching results" />
+      <label class="menu-empty" visible={createComputed(() => name() !== "calendar" && !filtered().length)} label={createComputed(() => name() === "agents" && !query() && !busy() && !error() ? "No running agent workspaces" : "No matching results")} />
       <label class="menu-confirm" visible={pending(p => p !== null)} wrap label={pending(p => p ? `Choose ${p} again to confirm. Escape cancels.` : "")} />
       <label class="menu-error" visible={error(e => !!e)} label={error} wrap selectable maxWidthChars={70} />
       <label class="menu-hint" xalign={0} label={createComputed(() => busy() ? "Working…" : name() === "monitors" ? "Tab: switch page  ·  ← / →: assignment  ·  Changes save immediately" : "↑ / ↓ select  ·  Enter open  ·  Esc close")} />
@@ -180,6 +180,12 @@ export function createMenus(deps: Dependencies): { window: Astal.Window; open: (
     } finally { enumerator.close(null); }
     return result.sort((a, b) => a.title.localeCompare(b.title));
   }
+  async function agents(): Promise<Item[]> {
+    return agentWorkspaces(await deps.run(["adm", "list"])).map(session => ({
+      id: session.id, title: session.id, detail: session.directory,
+      choose: () => perform(() => { Gio.Subprocess.new(["adm", "view", session.id], Gio.SubprocessFlags.NONE); }),
+    }));
+  }
   function power(): Item[] {
     return POWER_ACTIONS.map(action => ({
       id: action, title: POWER_LABELS[action], detail: action === "lock" ? "Lock this session" : action === "suspend" ? "Put this computer to sleep" : "Requires confirmation",
@@ -215,9 +221,9 @@ export function createMenus(deps: Dependencies): { window: Astal.Window; open: (
     try {
       if (next === "launcher") setItems(applications());
       else if (next === "power") setItems(power());
-      else if (next === "projects" || next === "network") {
+      else if (next === "projects" || next === "network" || next === "agents") {
         setBusy(true);
-        void (next === "projects" ? projects() : network()).then(result => {
+        void (next === "projects" ? projects() : next === "agents" ? agents() : network()).then(result => {
           if (generation === token) setItems(result);
         }).catch(cause => {
           if (generation !== token) return;

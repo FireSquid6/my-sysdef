@@ -18,6 +18,7 @@ in
 // (import ./herdr { inherit pkgs packageSources; })
 // {
   inherit hermes;
+  adm = packageSources.adm.packages.${pkgs.stdenv.hostPlatform.system}.adm;
   glances-cli = pkgs.callPackage ./glances-cli.nix { };
   s-nail = pkgs.callPackage ./s-nail.nix { };
   kvantum-tokyo-night = pkgs.callPackage ./kvantum-tokyo-night.nix { };

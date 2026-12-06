@@ -4,6 +4,21 @@ export function filterItems<T extends { title: string; detail?: string }>(items:
   return items.filter(item => words.every(word => `${item.title} ${item.detail ?? ""}`.toLocaleLowerCase().includes(word)));
 }
 
+export function agentWorkspaces(output: string): Array<{ id: string; directory: string }> {
+  const sessions: unknown = JSON.parse(output);
+  if (!Array.isArray(sessions)) throw new Error("Invalid adm list response");
+  return sessions.map(session => {
+    if (!session || typeof session.id !== "string"
+      || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(session.id)
+      || typeof session.directory !== "string"
+      || !["running", "stopped", "incomplete"].includes(session.status))
+      throw new Error("Invalid adm workspace");
+    return session;
+  })
+    .filter(session => session.status === "running")
+    .map(({ id, directory }) => ({ id, directory }));
+}
+
 export function moveSelection(index: number, direction: number, count: number): number {
   return count ? ((index + direction) % count + count) % count : -1;
 }

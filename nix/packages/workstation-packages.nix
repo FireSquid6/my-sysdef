@@ -25,6 +25,7 @@ let
       zed-editor
       protonmail-desktop
       thunderbird
+      tigervnc
       obsidian
       spotify
       inkscape
@@ -58,6 +59,7 @@ let
     git
     gh
     personalPackages.nanosync
+    personalPackages.adm
     pi-coding-agent
     claude-code
     opencode

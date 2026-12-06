@@ -4,6 +4,7 @@ import app from "ags/gtk4/app"
 import { Astal, Gdk, Gtk } from "ags/gtk4"
 import { createComputed, createRoot, createState } from "ags"
 import GObject from "gi://GObject?version=2.0"
+import GLib from "gi://GLib"
 import { createMenus } from "../menus"
 import { createSidebar } from "../sidebar"
 import { powerArgs, POWER_ACTIONS, POWER_LABELS, type PowerAction } from "../menu-model"
@@ -100,6 +101,16 @@ app.start({ instanceName: "sysdef-ui-smoke", css: style, main() {
   }
   void (async () => {
     try {
+      const agentErrors: unknown[] = []
+      let agentOutput = "[]"
+      let agentRefreshes = 0
+      const agentMenus = createMenus({ desktop, root: "/unused", close() {}, showError(error) { agentErrors.push(error) },
+        run: async argv => {
+          assert(JSON.stringify(argv) === JSON.stringify(["adm", "list"]), "Unexpected agent menu command")
+          agentRefreshes++
+          return agentOutput
+        }, controller: async () => { throw Error("Agent menu invoked workspace controller") } })
+      app.add_window(agentMenus.window)
       createRoot(dispose => {
         const pending = new PendingMonitor()
         const [outputs, setOutputs] = createState([pending as unknown as Gdk.Monitor])
@@ -315,6 +326,26 @@ app.start({ instanceName: "sysdef-ui-smoke", css: style, main() {
         keys.emit("key-pressed", Gdk.KEY_Escape, 0, 0)
         assert(!controlledSidebar.window.visible, "Escape from landscape controls did not close the sidebar")
       } finally { controlledSidebar.close(); landscape.stop() }
+      try {
+        const agentCases = [
+          { output: "[]", count: 0, error: false },
+          { output: JSON.stringify([{ id: "s-Ab1234", directory: "/tmp/mock", status: "running" }]), count: 1, error: false },
+          { output: "invalid json", count: 0, error: true },
+        ]
+        for (const scenario of agentCases) {
+          agentOutput = scenario.output
+          agentMenus.open("agents")
+          agentMenus.window.visible = false
+          await new Promise<void>(resolve => GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => { resolve(); return GLib.SOURCE_REMOVE }))
+          const detail = agentMenus.describe() as { results: number; busy: boolean; error: string }
+          assert(!detail.busy, "Agent menu did not finish refresh")
+          assert(detail.results === scenario.count, "Agent menu result count")
+          assert(!!detail.error === scenario.error, "Agent menu error state")
+          agentMenus.close()
+        }
+        assert(agentRefreshes === 3 && agentErrors.length === 1, "Agent menu must refresh every open and report errors")
+      } finally { agentMenus.close(); agentMenus.window.destroy() }
+      console.log("Agent picker GTK smoke passed: refresh on open, running IDs, empty/error states. No viewer launched.")
       console.log("GTK UI smoke passed: landscape sync/sliders/native keyboard safety, Caffeine sidebar/bar toggles and lid-close persistence, delayed monitor identity/workspace/popup recovery and cleanup, native constant widths, menu/search/keyboard, controller routing, mocked reload and logout identity/navigation/repeat safety, sidebar sections/offline devices/navigation/details and Escape. No desktop actions executed.")
       app.quit(0)
     } catch (error) { console.error(error); menus.close(); sidebar.close(); controlledSidebar.close(); landscape.stop(); app.quit(1) }

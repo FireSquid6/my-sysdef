@@ -4,6 +4,8 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
     hermes.url = "github:firesquid6/hermes-agent";
+    # Local source until adm has a published upstream revision.
+    adm.url = "path:/home/firesquid/source/agent-workspace-interface";
     nanosync = {
       url = "github:firesquid6/nanosync";
       inputs.nixpkgs.follows = "nixpkgs-desktop";
@@ -47,6 +49,7 @@
       ags,
       home-manager,
       hermes,
+      adm,
       nanosync,
       herdr-app,
       herdr-core,
@@ -61,7 +64,7 @@
       forAllSystems = lib.genAttrs systems;
       hosts = import ./nix/hosts.nix;
       workstations = lib.filterAttrs (_: spec: spec.workstation or false) hosts;
-      packageSources = { inherit hermes nanosync herdr-app herdr-core; };
+      packageSources = { inherit hermes adm nanosync herdr-app herdr-core; };
       pkgsFor =
         system:
         import nixpkgs {

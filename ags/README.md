@@ -34,6 +34,7 @@ workspace controller and development tools, not GTK widgets.
 | --- | --- |
 | Super+X | Native desktop application launcher; search names/descriptions |
 | Super+O | Search actual directories under `~/source`, launch the existing project helper |
+| Super+Shift+O | Agent workspace picker; refresh `adm list`, search running IDs, open a read-only viewer |
 | Super+P / power button | Toggle the system sidebar: power/session, system resources, then Tailscale and all tailnet devices |
 | Super+M / settings button | Primary output and per-workspace monitor assignments, including Automatic |
 | Alt+Tab / bar window title | Search open Hyprland windows and focus the exact validated address |
@@ -50,6 +51,13 @@ search focus. In the monitor menu, Tab switches Primary/Workspaces; left/right
 cycles a workspace's saved assignment. Changes save immediately through the
 existing controller. Escape releases exclusive keyboard focus. A repeated menu
 shortcut toggles it closed; only one keyboard-grabbing menu is visible at once.
+
+The agent picker uses the Nix-provided `adm`. Closing a viewer preserves its
+workspace; the picker never destroys sessions. Empty lists and command errors
+appear in the menu. Viewers require the caller's DISPLAY/XWayland. Separate agent
+displays are not security sandboxes. Until adm is published, the root flake pins
+`path:/home/firesquid/source/agent-workspace-interface`; replace this input with a
+published revision before deploying on another machine.
 
 Each output has one top bar. Workspaces show their actual monitor location,
 including empty ones, ordered S/G/R/N/1–9, with the original icons and **▦ tiling /
