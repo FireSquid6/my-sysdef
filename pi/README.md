@@ -161,6 +161,21 @@ Requires `hc` to be installed separately. No agents are launched during sync.
 
 Tests: `bun test test/pi-skills.test.ts`.
 
+## Agent desktop testing skill
+
+The global `AGENTS.md` directs Pi to load the `adm` skill for desktop or mobile
+application work on Linux and use adm by default, not as a requirement. Other
+approaches, including the human desktop, are allowed when appropriate and
+authorized by the user. The skill covers private Wayland sessions, app readiness
+versus launch, screenshots, literal input, scoped cleanup, and mobile device
+limitations. A Linux preview is not native mobile verification.
+
+Run `/reload` in existing Pi sessions to discover it, or explicitly invoke
+`/skill:adm`. Home Manager inventories `pi/skills/adm/` automatically; only this
+individual skill needs linking for an existing installation.
+
+Tests: `bun test test/pi-skills.test.ts`.
+
 ## AGS desktop development skill
 
 Run `/reload`, then `/skill:ags` when building or debugging an AGS bar, popup,

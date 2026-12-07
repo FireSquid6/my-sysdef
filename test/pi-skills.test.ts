@@ -29,6 +29,24 @@ describe("Vendored Pi skills", () => {
     expect(content).toContain("hc --skill");
     expect(content).toContain("hc send --if idle");
   });
+  test("adm is the default for Linux desktop and mobile application work", () => {
+    const content = read("pi/skills/adm/SKILL.md");
+    expect(content).toMatch(/^---\nname: adm\ndescription: .+\n/);
+    expect(content).toContain("desktop or mobile application");
+    expect(content).toContain("Prefer adm by default, not as a hard");
+    expect(content).toContain("Linux");
+    for (const command of ["create", "exec", "screenshot", "click", "type", "key", "list", "view", "destroy"])
+      expect(content).toContain(`adm ${command}`);
+    expect(content).toContain("not app readiness, completion, or test success");
+    expect(content).toContain("not an Android/iOS emulator");
+    expect(content).toContain("display isolation, not a security sandbox");
+    expect(content).toContain("only the workspace you created");
+    const instructions = read("pi/AGENTS.md");
+    expect(instructions).toContain("load the `adm` skill and use adm by default");
+    expect(instructions).toContain("including the human desktop, are allowed");
+    expect(instructions).not.toContain("never test by sending input to the human desktop");
+    expect(read("nix/modules/files.nix")).toContain('(directories ../../pi/skills)');
+  });
   test("AGS skill includes its versioned API references", () => {
     const content = read("pi/skills/ags/SKILL.md");
     expect(content).toMatch(/^---\nname: ags\ndescription: .+\n/);

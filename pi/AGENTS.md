@@ -1,5 +1,7 @@
 # Global instructions
 
+- When working on a desktop or mobile application on Linux, load the `adm` skill and use adm by default for app launches, screenshots, and interactions when runtime testing is needed. Other testing approaches, including the human desktop, are allowed when appropriate and authorized by the user. Follow the skill's emulator/device limitations rather than treating a Linux preview as native mobile verification.
+
 - Prefer Nix for user applications, development tools and the desktop runtime. On kotoko and deisslaptop, add packages to the shared `nix/packages/workstation-packages.nix` in the configuration checkout and update with `nix-update.sh`; do not default to pacman, AUR, global npm/Bun installs or mutable application installers. Host kernel/drivers, PAM/login/security integration and privileged system services remain distribution-owned unless explicitly migrated. Preserve a native fallback until a Nix replacement has been validated.
 
 - Install project-specific dependencies and development tools in the project's local Nix flake/dev shell first, rather than adding them to the global sysdef configuration. Only add them globally when they are genuinely shared workstation tools or the user explicitly requests a global installation.
