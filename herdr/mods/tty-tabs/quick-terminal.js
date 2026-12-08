@@ -36,7 +36,9 @@ export class QuickTerminal {
       return;
     }
     if (this.busy) return;
-    const names = [...new Set(["", ...machines().filter(m => !m.temporary).map(m => m.name ?? ""), active.machine])];
+    const names = [...new Set(["", ...machines()
+      .filter(m => !m.temporary && (m.state === "connected" || m.name === active.machine))
+      .map(m => m.name ?? ""), active.machine])];
     const machine = names[(names.indexOf(active.machine) + 1) % names.length];
     if (machine !== active.machine) this.show(machine, cx);
   }

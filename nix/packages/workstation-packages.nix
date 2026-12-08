@@ -61,6 +61,7 @@ let
     personalPackages.nanosync
     personalPackages.adm
     pi-coding-agent
+    personalPackages.pi-chat
     claude-code
     opencode
     github-copilot-cli

@@ -18,6 +18,10 @@ in
 // (import ./herdr { inherit pkgs packageSources; })
 // {
   inherit hermes;
+  pi-chat = import ./pi-chat {
+    inherit pkgs;
+    src = packageSources.pi-chat;
+  };
   adm = packageSources.adm.packages.${pkgs.stdenv.hostPlatform.system}.adm;
   glances-cli = pkgs.callPackage ./glances-cli.nix { };
   s-nail = pkgs.callPackage ./s-nail.nix { };

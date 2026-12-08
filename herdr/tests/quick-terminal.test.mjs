@@ -7,7 +7,13 @@ function setup(customExec, machineNames = ["remote"]) {
   const state = new Map(), calls = [], overlays = [], closed = [], errors = [], tasks = [];
   let focus = { terminal: "core-terminal" }, sequence = 0;
   const dependencies = {
-    home: () => "/home/test", machines: () => [{ name: null }, ...machineNames.map(name => ({ name }))], focused: () => focus,
+    home: () => "/home/test",
+    machines: () => [
+      { name: null, state: "connected" },
+      ...machineNames.map(machine => typeof machine === "string"
+        ? { name: machine, state: "connected" } : machine),
+    ],
+    focused: () => focus,
     shared: key => state.get(key), setShared: (key, value) => state.set(key, value),
     exec: async (command, args) => {
       calls.push([command, args]);
@@ -49,6 +55,45 @@ test("Ctrl+Tab switches machines, using remote home, then reuses local shell", a
   s.focus("remote/t2"); s.controller.cycle(s.cx); await s.settle();
   assert.equal(s.state.get("quick.window").terminal, "t1");
   assert.equal(s.calls.filter(([, args]) => args[0] === "run").length, 2);
+});
+
+test("Ctrl+Tab skips disconnected and temporary machines without trying to contact them", async () => {
+  const s = setup(undefined, [
+    { name: "offline", state: "unreachable" },
+    { name: "connecting", state: "connecting" },
+    { name: "sandbox", state: "connected", temporary: true },
+    { name: "remote", state: "connected" },
+  ]);
+  s.controller.toggle(s.cx); await s.settle();
+  s.controller.cycle(s.cx); await s.settle();
+  assert.equal(s.state.get("quick.window").machine, "remote");
+  const remoteCalls = s.calls.filter(([, args]) => args.includes("--on"));
+  assert.deepEqual(remoteCalls.map(([, args]) => args.at(-1)), ["remote"]);
+  assert.equal(s.errors.length, 0);
+});
+
+test("Ctrl+Tab leaves a disconnected active machine for the next reachable machine in order", async () => {
+  const remote = { name: "remote", state: "connected" };
+  const s = setup(undefined, [remote, { name: "next", state: "connected" }]);
+  s.controller.toggle(s.cx); await s.settle();
+  s.controller.cycle(s.cx); await s.settle();
+  remote.state = "unreachable";
+  s.controller.cycle(s.cx); await s.settle();
+  assert.equal(s.state.get("quick.window").machine, "next");
+  s.controller.cycle(s.cx); await s.settle();
+  assert.equal(s.state.get("quick.window").machine, "");
+});
+
+test("Ctrl+Tab stays local when offline and includes machines after reconnecting", async () => {
+  const remote = { name: "remote", state: "unreachable" };
+  const s = setup(undefined, [remote]);
+  s.controller.toggle(s.cx); await s.settle();
+  s.controller.cycle(s.cx); await s.settle();
+  assert.equal(s.overlays.length, 1);
+  assert.equal(s.calls.filter(([, args]) => args.includes("--on")).length, 0);
+  remote.state = "connected";
+  s.controller.cycle(s.cx); await s.settle();
+  assert.equal(s.state.get("quick.window").machine, "remote");
 });
 
 test("scratchpad border follows the selected machine through a full Ctrl+Tab cycle", async () => {

@@ -371,7 +371,8 @@ Pi, Neovim, and Fish must be installed on that machine.
 ## Quick terminal
 
 Alt+S toggles a terminal popup, starting on this computer in `~`. Ctrl+Tab
-switches to the next configured machine, also in its home directory. One Fish
+switches to the next connected machine, skipping disconnected and temporary
+machines, also in its home directory. One Fish
 shell per machine is retained when the popup is hidden or switched; reopening
 starts with this computer again. Alt+Enter closes it and returns to the main
 terminal. Fish must be installed on each chosen machine. A failed switch leaves

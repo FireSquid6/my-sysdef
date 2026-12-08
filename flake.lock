@@ -363,6 +363,22 @@
         "type": "github"
       }
     },
+    "pi-chat": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795464774,
+        "narHash": "sha256-QhULe0KdamIiFABfyDZZ5vGHDVfkZIqWskGd9oHeBNM=",
+        "ref": "refs/heads/mobile-app",
+        "rev": "086b38b0d28f1a27c95536b5ca12740e6a4b7a13",
+        "revCount": 36,
+        "type": "git",
+        "url": "file:///home/firesquid/source/pi-chat"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/firesquid/source/pi-chat"
+      }
+    },
     "pyproject-build-systems": {
       "inputs": {
         "nixpkgs": [
@@ -425,7 +441,8 @@
         "nanosync": "nanosync",
         "nixgl": "nixgl",
         "nixpkgs": "nixpkgs_3",
-        "nixpkgs-desktop": "nixpkgs-desktop"
+        "nixpkgs-desktop": "nixpkgs-desktop",
+        "pi-chat": "pi-chat"
       }
     },
     "systems": {
