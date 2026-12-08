@@ -1,6 +1,6 @@
 { pkgs, upstream }:
 let
-  # Use the fork's own coordinated Python, pnpm, Electron and node-pty builds.
+  # Use upstream's coordinated Python, pnpm, Electron and node-pty builds.
   agent = upstream.packages.${pkgs.stdenv.hostPlatform.system}.default;
   desktop = agent.hermesDesktop;
   # Keep systemd's graceful-stop/cleanup hooks on the same Python closure as

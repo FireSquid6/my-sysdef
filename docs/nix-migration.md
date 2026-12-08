@@ -23,7 +23,7 @@ This is **standalone Home Manager on existing Linux**, not an OS conversion.
 
 To move only Hermes and Herdr to Nix, use the root flake's package outputs;
 there is no need to activate Home Manager or replace the operating system. The inputs pin
-`firesquid6/hermes-agent`, `firesquid6/herdr-core` and `firesquid6/herdr-app`.
+`NousResearch/hermes-agent`, `firesquid6/herdr-core` and `firesquid6/herdr-app`.
 Run from the persistent checkout after installing Nix and enabling flakes:
 
 ```sh

@@ -48,7 +48,7 @@ The package takes an **explicit `inputs` argument** with `uv2nix`, `pyproject-ni
 and `pyproject-build-systems`. The parent flake must pin/provide these inputs;
 this package does not fetch another flake during normal evaluation. For standalone
 reproduction, use the root flake, which supplies these inputs from the pinned
-`firesquid6/hermes-agent` fork:
+official `NousResearch/hermes-agent` input:
 
 ```sh
 nix build --no-link .#browser-use
