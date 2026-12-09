@@ -46,6 +46,22 @@ that loader without connecting to a service). Local systemd drop-ins retain grac
 without depending on a mutable checkout/venv. Never invoke the cleanup helper as
 a general shell smoke test: it is intended for the gateway service cgroup.
 
+## Gateway Webapp on kotoko
+
+The browser workspace is served by `hermes-gateway.service`, not the deprecated
+`hermes-dashboard.service`. `hermes/config.yaml` enables `webapp` on
+`127.0.0.1:9120` and declares its public URL so sign-in remains required behind
+the loopback proxy. Existing password credentials remain in `~/.hermes/.env`.
+
+Tailscale Serve maps `https://desktop.trex-city.ts.net:8443/` to that listener;
+port 443 remains pi-chat. The old dashboard service is stopped and disabled.
+After package updates, restart `hermes-gateway.service` to load the new code.
+Do not run the mutable source updater or `hermes pm repair` against the Nix store.
+
+Migration verification: existing password login, authenticated API and the new
+workspace in isolated Chromium passed; unauthenticated API access returns 401.
+The browser showed this device connected. No AI request was submitted.
+
 ## Updates and validation
 
 ```sh

@@ -98,8 +98,7 @@ memory:
   user_char_limit: 1375
   nudge_interval: 10
   flush_min_turns: 6
-delegation:
-  max_iterations: 250
+delegation: {}
 skills:
   creation_nudge_interval: 15
   disabled:
@@ -129,7 +128,12 @@ updates:
   non_interactive_local_changes: stash
 desktop:
   repo_scan_enabled: false
-_config_version: 53
+webapp:
+  enabled: true
+  host: 127.0.0.1
+  port: 9120
+  public_url: https://desktop.trex-city.ts.net:8443
+_config_version: 57
 session_reset:
   mode: none
   idle_minutes: 1440
