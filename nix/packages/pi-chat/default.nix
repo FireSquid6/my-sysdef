@@ -30,10 +30,10 @@ let
     '';
     outputHashAlgo = "sha256";
     outputHashMode = "recursive";
-    outputHash = "sha256-7RRTo/dYIZjoIC3dm19h8S2nJZ7kJRVH2WW2xff51T4=";
+    outputHash = "sha256-qdJLMgMwzHd7kDbWbhb3ZSMkYHePy827qPmlKIw5ZTs=";
   };
 in
-pkgs.stdenvNoCC.mkDerivation {
+pkgs.stdenv.mkDerivation {
   pname = "pi-chat";
   version = "0.1.0";
   inherit src;
@@ -41,7 +41,11 @@ pkgs.stdenvNoCC.mkDerivation {
     pkgs.bun
     pkgs.nodejs
     pkgs.makeWrapper
+    pkgs.pkg-config
   ];
+  buildInputs = [ pkgs.fuse3 pkgs.sqlite ];
+  # Stripping the Bun executable removes its embedded application.
+  dontStrip = true;
   dontConfigure = true;
   buildPhase = ''
     runHook preBuild

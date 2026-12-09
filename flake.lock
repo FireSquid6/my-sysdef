@@ -369,17 +369,18 @@
     "pi-chat": {
       "flake": false,
       "locked": {
-        "lastModified": 1795464774,
-        "narHash": "sha256-QhULe0KdamIiFABfyDZZ5vGHDVfkZIqWskGd9oHeBNM=",
-        "ref": "refs/heads/mobile-app",
-        "rev": "086b38b0d28f1a27c95536b5ca12740e6a4b7a13",
-        "revCount": 36,
+        "lastModified": 1796842703,
+        "narHash": "sha256-NAPlXFN0dQkHWqVQPq88R7dPZqpnHPW/MALsxkT0GWU=",
+        "ref": "main",
+        "rev": "cd1198c87aabecb669e1aff6f9eaa14e1bf83ba4",
+        "revCount": 48,
         "type": "git",
-        "url": "file:///home/firesquid/source/pi-chat"
+        "url": "https://github.com/FireSquid6/pi-chat"
       },
       "original": {
+        "ref": "main",
         "type": "git",
-        "url": "file:///home/firesquid/source/pi-chat"
+        "url": "https://github.com/FireSquid6/pi-chat"
       }
     },
     "pyproject-build-systems": {

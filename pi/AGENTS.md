@@ -4,6 +4,8 @@
 
 - Prefer Nix for user applications, development tools and the desktop runtime. On kotoko and deisslaptop, add packages to the shared `nix/packages/workstation-packages.nix` in the configuration checkout and update with `nix-update.sh`; do not default to pacman, AUR, global npm/Bun installs or mutable application installers. Host kernel/drivers, PAM/login/security integration and privileged system services remain distribution-owned unless explicitly migrated. Preserve a native fallback until a Nix replacement has been validated.
 
+- Pin Git-backed package and Nix flake inputs to their upstream GitHub repositories and lock the revision. Never pin shared dependencies to a local checkout, including paths under `~/source` or `git+file:` URLs.
+
 - Install project-specific dependencies and development tools in the project's local Nix flake/dev shell first, rather than adding them to the global sysdef configuration. Only add them globally when they are genuinely shared workstation tools or the user explicitly requests a global installation.
 - Do not write flaky, time-dependent tests. Use fake clocks, mocked timers, or explicit synchronization instead of real-time sleeps or assertions that operations finish within wall-clock deadlines. Tests must remain deterministic under slow or heavily loaded CI/build environments.
 - When no language or runtime is specified, default to TypeScript with Bun. Follow an existing project's language and tooling conventions unless asked to change them.

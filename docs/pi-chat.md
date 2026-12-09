@@ -2,7 +2,7 @@
 
 `nix/packages/pi-chat/default.nix` builds the compiled Bun server/site/worker executable. `.#pi-chat` is also included in the shared workstation inventory. Dependencies are fetched separately with a fixed hash; the sandboxed build runs `bun run check` and checks the installed CLI outside the source tree.
 
-The `pi-chat` flake input pins a committed revision of `~/source/pi-chat` (currently its `mobile-app` branch). Ignored `node_modules`, build output, and private state are not packaged. Updating requires that local Git checkout, just as the local `adm` input requires its source checkout:
+The `pi-chat` flake input pins a committed revision of [FireSquid6/pi-chat](https://github.com/FireSquid6/pi-chat) on `main`. No local checkout is required, but Git must have credentials with access to the repository:
 
 ```sh
 nix flake update pi-chat
@@ -39,4 +39,4 @@ The user unit is machine-local operator configuration, based on the source check
 - HTTPS administrator login, secure HTTP-only session cookie, authenticated health, administrator database/execution health, and logout passed. Execution reports its auth path configured; no provider request was submitted.
 - The HTTPS sign-in page rendered in Chromium in an isolated adm workspace; evidence is `/tmp/pi-chat-login.png`. The temporary browser workspace was destroyed after inspection.
 
-Host Nix sandboxing and bubblewrap namespaces were checked before activation. This service runs as the desktop user, not a dedicated service identity. pi-chat is a trusted-family service, not hostile multi-tenant isolation; agent network access is unrestricted. See `~/source/pi-chat/docs/deployment.md` for operational and security limits. Browser login/HTTP health do not prove real-provider calls, document quality, or complete product acceptance.
+Host Nix sandboxing and bubblewrap namespaces were checked before activation. This service runs as the desktop user, not a dedicated service identity. pi-chat is a trusted-family service, not hostile multi-tenant isolation; agent network access is unrestricted. See [the upstream deployment guide](https://github.com/FireSquid6/pi-chat/blob/main/docs/deployment.md) for operational and security limits. Browser login/HTTP health do not prove real-provider calls, document quality, or complete product acceptance.

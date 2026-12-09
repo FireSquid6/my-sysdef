@@ -5,7 +5,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
     hermes.url = "github:NousResearch/hermes-agent";
     pi-chat = {
-      url = "git+file:///home/firesquid/source/pi-chat";
+      url = "git+https://github.com/FireSquid6/pi-chat?ref=main";
       flake = false;
     };
     adm.url = "git+https://github.com/FireSquid6/agent-workspace-interface";
