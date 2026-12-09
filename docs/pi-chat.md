@@ -1,12 +1,11 @@
 # pi-chat on the workstation
 
-`nix/packages/pi-chat/default.nix` builds the compiled Bun server/site/worker executable. `.#pi-chat` is also included in the shared workstation inventory. Dependencies are fetched separately with a fixed hash; the sandboxed build runs `bun run check` and checks the installed CLI outside the source tree.
+Pi Chat's upstream flake owns the build recipe, dependency hash, and package checks. This flake exposes the upstream package as `.#pi-chat` and includes it in the shared workstation inventory.
 
 The `pi-chat` flake input pins a committed revision of [FireSquid6/pi-chat](https://github.com/FireSquid6/pi-chat) on `main`. No local checkout is required, but Git must have credentials with access to the repository:
 
 ```sh
 nix flake update pi-chat
-# If bun.lock changed, update the nodeModules outputHash in the recipe too.
 nix build .#pi-chat
 ./nix-update.sh --no-refresh
 systemctl --user restart pi-chat.service

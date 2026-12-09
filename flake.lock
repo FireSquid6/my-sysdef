@@ -366,14 +366,32 @@
         "type": "github"
       }
     },
-    "pi-chat": {
-      "flake": false,
+    "nixpkgs_4": {
       "locked": {
-        "lastModified": 1796842703,
-        "narHash": "sha256-NAPlXFN0dQkHWqVQPq88R7dPZqpnHPW/MALsxkT0GWU=",
+        "lastModified": 1795371335,
+        "narHash": "sha256-oa2P5WZer1A4wuhatl92JyHHEjrrOdIyuvTuI5LUi9Q=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "619c39f6eac5d1ed6b8f073a9414baf7034b2356",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "pi-chat": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_4"
+      },
+      "locked": {
+        "lastModified": 1796854879,
+        "narHash": "sha256-l0Bq2sQg8mzDz+pOKOq5P/dfbXe8nzOaJmqq7C8nxgs=",
         "ref": "main",
-        "rev": "cd1198c87aabecb669e1aff6f9eaa14e1bf83ba4",
-        "revCount": 48,
+        "rev": "86eaac43b5fb05e661a54ce3fad4fde7f0fbe2b8",
+        "revCount": 62,
         "type": "git",
         "url": "https://github.com/FireSquid6/pi-chat"
       },

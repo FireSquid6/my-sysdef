@@ -4,10 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
     hermes.url = "github:NousResearch/hermes-agent";
-    pi-chat = {
-      url = "git+https://github.com/FireSquid6/pi-chat?ref=main";
-      flake = false;
-    };
+    pi-chat.url = "git+https://github.com/FireSquid6/pi-chat?ref=main";
     adm.url = "git+https://github.com/FireSquid6/agent-workspace-interface";
     nanosync = {
       url = "github:firesquid6/nanosync";
