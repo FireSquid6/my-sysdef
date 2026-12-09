@@ -55,9 +55,8 @@ shortcut toggles it closed; only one keyboard-grabbing menu is visible at once.
 The agent picker uses the Nix-provided `adm`. Closing a viewer preserves its
 workspace; the picker never destroys sessions. Empty lists and command errors
 appear in the menu. Viewers require the caller's DISPLAY/XWayland. Separate agent
-displays are not security sandboxes. Until adm is published, the root flake pins
-`path:/home/firesquid/source/agent-workspace-interface`; replace this input with a
-published revision before deploying on another machine.
+displays are not security sandboxes. The root flake pins `adm` from
+`git+https://github.com/FireSquid6/agent-workspace-interface`; no local source checkout is required.
 
 Each output has one top bar. Workspaces show their actual monitor location,
 including empty ones, ordered S/G/R/N/1–9, with the original icons and **▦ tiling /

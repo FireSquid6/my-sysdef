@@ -5,14 +5,17 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796583006,
-        "narHash": "sha256-PXiuWOPJD6Nv7EJ36h+lZ/99vHUoo5JhcjUzikb7gBc=",
-        "path": "/home/firesquid/source/agent-workspace-interface",
-        "type": "path"
+        "lastModified": 1796583005,
+        "narHash": "sha256-wcyiEdYk5HvksgD5NqfGkhGLGwVHGOBgI7jrNuX8fIA=",
+        "ref": "refs/heads/main",
+        "rev": "6bdbfa35a55c26220decf9ac3160680170ae7dcf",
+        "revCount": 2,
+        "type": "git",
+        "url": "https://github.com/FireSquid6/agent-workspace-interface"
       },
       "original": {
-        "path": "/home/firesquid/source/agent-workspace-interface",
-        "type": "path"
+        "type": "git",
+        "url": "https://github.com/FireSquid6/agent-workspace-interface"
       }
     },
     "ags": {

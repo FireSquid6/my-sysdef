@@ -8,8 +8,7 @@
       url = "git+file:///home/firesquid/source/pi-chat";
       flake = false;
     };
-    # Local source until adm has a published upstream revision.
-    adm.url = "path:/home/firesquid/source/agent-workspace-interface";
+    adm.url = "git+https://github.com/FireSquid6/agent-workspace-interface";
     nanosync = {
       url = "github:firesquid6/nanosync";
       inputs.nixpkgs.follows = "nixpkgs-desktop";
