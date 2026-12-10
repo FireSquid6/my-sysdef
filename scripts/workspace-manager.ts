@@ -6,6 +6,8 @@ import net from "node:net";
 import { createHash } from "node:crypto";
 import { allocation, DEFAULT_PREFERENCES, floatingGeometry, geometryOf, ICONS, isNumeric, lua, modeOf, selector, validatePreferences, WORKSPACES, type Client, type Geometry, type Mode, type Monitor, type Preferences } from "./workspace-model";
 
+import { layoutError, monitorTiles, samePositions, validPositions, type Position } from "./monitor-layout";
+
 const signature = process.env.HYPRLAND_INSTANCE_SIGNATURE;
 const runtimeBase = process.env.XDG_RUNTIME_DIR;
 // Keep AF_UNIX paths below Linux's 108-byte limit, even with long instance signatures.
@@ -39,6 +41,7 @@ export class Manager {
   session: Session;
   previousPlacements: Record<string, string> = {};
   topology = "";
+  outputs = "";
   desktopCache = "";
   initial = true;
   constructor(public io = hypr, public prefsFile = preferencesPath, public runtimeDir = runtime, public hostname = os.hostname()) {
@@ -149,9 +152,39 @@ export class Manager {
     this.session.windows = next;
     this.saveSession();
   }
+  async configureOutputs(positions: Position[]) {
+    const options = positions.flatMap(({ name, x, y }) => ["--output", name, "--pos", `${x},${y}`]);
+    const result = Bun.spawn(["wlr-randr", ...options], { stdout: "ignore", stderr: "pipe" });
+    const [stderr, code] = await Promise.all([new Response(result.stderr).text(), result.exited]);
+    if (code !== 0) throw new Error(`Could not apply monitor arrangement: ${stderr.trim()}`);
+    const snapshot = await this.snapshot();
+    if (!samePositions(monitorTiles(snapshot.monitors), positions)) throw new Error("Hyprland did not apply the requested positions");
+    return snapshot;
+  }
+  async arrange(snapshot: Snapshot, input: string) {
+    const positions: unknown = JSON.parse(input);
+    const current = monitorTiles(snapshot.monitors);
+    if (!validPositions(positions) || current.length < 2) throw new Error("Invalid monitor arrangement");
+    const issue = layoutError(current, positions);
+    if (issue) throw new Error(issue);
+    if (samePositions(current, positions)) return;
+    await this.configureOutputs(positions);
+    const preferences = { ...this.preferences, layout: positions };
+    try { atomicJSON(this.prefsFile, preferences); }
+    catch (error) { await this.configureOutputs(current); throw error; }
+    this.preferences = preferences;
+  }
   async refresh() {
     let snapshot = await this.snapshot();
-    const topology = snapshot.monitors.map(m => `${m.name}:${m.x}:${m.y}:${m.width}:${m.height}:${m.scale}`).sort().join("|");
+    const displays = monitorTiles(snapshot.monitors);
+    const outputs = displays.map(({ name }) => name).sort().join("|");
+    const layout = this.preferences.layout;
+    if ((this.initial || outputs !== this.outputs) && layout && !layoutError(displays, layout) && !samePositions(displays, layout)) {
+      try { snapshot = await this.configureOutputs(layout); }
+      catch (error) { this.notify(String(error)); }
+    }
+    this.outputs = outputs;
+    const topology = snapshot.monitors.map(m => `${m.name}:${m.width}:${m.height}:${m.scale}`).sort().join("|");
     if (this.initial || topology !== this.topology) {
       await this.applyPlacement(snapshot, this.initial ? "startup" : "topology");
       this.topology = topology;
@@ -209,6 +242,8 @@ export class Manager {
         if (this.which(app.split(" ")[0])) code.push(`hl.exec_cmd(${lua(app)}, ${lua({ workspace: `${selector(workspace)} silent`, no_initial_focus: true })})`);
       }
       await this.evaluate(code);
+    } else if (command === "arrange") {
+      await this.arrange(snapshot, name);
     } else if (command === "primary" || command === "assign") {
       const target = command === "primary" ? name : destination;
       if (target !== "auto" && !snapshot.monitors.some(m => m.name === target)) throw new Error("Choose an active monitor or Automatic");

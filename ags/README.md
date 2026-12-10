@@ -47,9 +47,10 @@ workspace controller and development tools, not GTK widgets.
 | Wallpaper (in Power & session) | Switch between animated landscape and Hyprpaper; remembers the selection |
 
 Search menus support arrows, Enter and Escape, mouse selection, and automatic
-search focus. In the monitor menu, Tab switches Primary/Workspaces; left/right
-cycles a workspace's saved assignment. Changes save immediately through the
-existing controller. Escape releases exclusive keyboard focus. A repeated menu
+search focus. In the monitor menu, Tab cycles through Primary, Workspaces, and
+Arrangement; Shift+Tab goes backward. Primary and workspace assignments save
+immediately. Arrangement previews display positions before applying them.
+Escape releases exclusive keyboard focus. A repeated menu
 shortcut toggles it closed; only one keyboard-grabbing menu is visible at once.
 
 The agent picker uses the Nix-provided `adm`. Closing a viewer preserves its

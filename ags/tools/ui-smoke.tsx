@@ -35,7 +35,7 @@ const PendingMonitor = GObject.registerClass({
 app.start({ instanceName: "sysdef-ui-smoke", css: style, main() {
   const monitor = app.get_monitors()[0]!
   const [desktop, setDesktop] = createState<DesktopStatus>({ primary: monitor.connector!, primaryAssignment: null,
-    monitors: [{ name: monitor.connector! }, { name: "DP-1" }],
+    monitors: [],
     workspaces: [{ name: "S", icon: "", mode: "tiling", monitor: monitor.connector!, assignment: null, active: true, occupied: false }], clients: [] })
   const calls: string[][] = []
   const copied: string[] = []
@@ -57,6 +57,10 @@ app.start({ instanceName: "sysdef-ui-smoke", css: style, main() {
     run: async argv => { calls.push(argv); return "" },
     controller: async (command, ...args) => { calls.push([command, ...args]); return desktop() } })
   app.add_window(menus.window)
+  setDesktop(status => ({ ...status, monitors: [
+    { name: monitor.connector!, x: 0, y: 0, width: 1280, height: 720, scale: 1 },
+    { name: "DP-1", x: 1280, y: 0, width: 1920, height: 1080, scale: 1 },
+  ] }))
   const [caffeineState, setCaffeine] = createState(EMPTY_CAFFEINE)
   let caffeineReleases = 0
   const caffeineModel = createCaffeineModel(async () => () => { caffeineReleases++ }, setCaffeine)
@@ -178,6 +182,16 @@ app.start({ instanceName: "sysdef-ui-smoke", css: style, main() {
       key(Gdk.KEY_Right)
       await Promise.resolve()
       assert(calls.some(c => c.join(" ") === "assign 9 " + monitor.connector), "Assignment did not use the shared controller")
+      key(Gdk.KEY_Tab)
+      assert(describe().tab === "Arrangement", "Arrangement tab is missing")
+      key(Gdk.KEY_Down)
+      assert(!calls.some(c => c[0] === "arrange"), "Editing changed the live layout before Apply")
+      key(Gdk.KEY_Return)
+      const arrangement = calls.find(c => c[0] === "arrange")
+      assert(arrangement && JSON.parse(arrangement[1])[0].y === 16, "Apply did not send the keyboard-edited arrangement")
+      await Promise.resolve(); await Promise.resolve()
+      key(Gdk.KEY_ISO_Left_Tab)
+      assert(describe().tab === "Workspaces", "Shift+Tab did not switch backward")
       open("power")
       assert(describe().results === POWER_ACTIONS.length, "Power menu omitted a session action")
       key(Gdk.KEY_Return)

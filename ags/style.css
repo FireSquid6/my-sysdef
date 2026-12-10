@@ -63,6 +63,8 @@ searchentry:focus-within { border-color: #bb9af7; }
 .menu-tabs { background: #16161e; border-radius: 8px; padding: 4px; }
 .menu-tab.active { color: #bb9af7; background: #292e42; }
 .menu-cycle { color: #7dcfff; }
+.arrangement-map { background: #16161e; border: 1px solid #414868; border-radius: 8px; }
+.arrangement-map:focus-visible { border-color: #bb9af7; }
 .menu-confirm { color: #ff9e64; background: #24283b; padding: 10px; border-radius: 8px; }
 .menu-error, .danger { color: #f7768e; }
 .menu-calendar { padding: 14px; background: #24283b; border-radius: 10px; }

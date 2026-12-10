@@ -25,7 +25,9 @@ for ((i=0; i<100; i++)); do
 done
 if [[ "$ready" != true ]]; then printf 'Workspace controller failed to start; inspect %s/sysdef-workspace-manager.log\n' "$XDG_RUNTIME_DIR" >&2; exit 1; fi
 if timeout 3 ags request --instance "$instance" ping 2>/dev/null | grep -q '"pong"'; then exit 0; fi
-setsid ags run "$root/ags/app.tsx" --gtk 4 >"$XDG_RUNTIME_DIR/sysdef-ags.log" 2>&1 9>&- < /dev/null &
+# GTK's Vulkan probe can crash in the NVIDIA driver before it can fall back to OpenGL.
+GDK_DISABLE="${GDK_DISABLE:+$GDK_DISABLE,}vulkan" \
+  setsid ags run "$root/ags/app.tsx" --gtk 4 >"$XDG_RUNTIME_DIR/sysdef-ags.log" 2>&1 9>&- < /dev/null &
 pid=$!
 for ((i=0; i<100; i++)); do
   if timeout 3 ags request --instance "$instance" ping 2>/dev/null | grep -q '"pong"'; then exit 0; fi

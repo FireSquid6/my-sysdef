@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { allocation, DEFAULT_PREFERENCES, floatingGeometry, lua, modeOf, validatePreferences, WORKSPACES, type Client, type Monitor } from "../scripts/workspace-model";
 import { Manager } from "../scripts/workspace-manager";
+import type { Position } from "../scripts/monitor-layout";
 
 const monitor = (name: string, id = 0): Monitor => ({ name, id, x: id * 1920, y: 0, width: 1920, height: 1080, scale: 1, reserved: [0, 46, 0, 0], activeWorkspace: { name: id ? "1" : "S" } });
 const client = (address = "0x123", floating = false, tags: string[] = []): Client => ({ address, stableId: address, pid: 123, floating, tags, monitor: 0, workspace: { name: "1" }, at: [100, 120], size: [800, 600] });
@@ -22,6 +23,33 @@ function setup() {
   const script = () => calls.filter(c => c[0] === "eval").map(c => c[1]).join("\n");
   return { manager, snapshot, calls, script, dir };
 }
+
+test("arrangement saves only after compositor success and restores for matching outputs", async () => {
+  const { manager, snapshot } = setup();
+  const initial = snapshot.monitors.map(({ name, x, y }) => ({ name, x, y }));
+  const layout = initial.map(position => ({ ...position, x: 0 - position.x }));
+  const serialized = JSON.stringify(layout);
+  manager.configureOutputs = async () => { throw Error("Compositor refused layout"); };
+  await expect(manager.command("arrange", [serialized])).rejects.toThrow("Compositor refused");
+  expect(fs.existsSync(manager.prefsFile)).toBe(false);
+  const applied: Position[][] = [];
+  manager.configureOutputs = async positions => {
+    applied.push(positions);
+    for (const position of positions) Object.assign(snapshot.monitors.find(m => m.name === position.name)!, position);
+    return snapshot;
+  };
+  await expect(manager.command("arrange", [JSON.stringify(layout.slice(1))])).rejects.toThrow("Connected displays changed");
+  expect(applied).toHaveLength(0);
+  await manager.command("arrange", [serialized]);
+  expect(JSON.parse(fs.readFileSync(manager.prefsFile, "utf8"))).toMatchObject({ layout, assignments: {}, primary: null });
+  const unplugged = snapshot.monitors.pop()!;
+  for (const [index, monitor] of snapshot.monitors.entries()) Object.assign(monitor, initial[index]);
+  await manager.refresh();
+  expect(applied).toHaveLength(1);
+  snapshot.monitors.push(unplugged);
+  await manager.refresh();
+  expect(applied).toEqual([layout, layout]);
+});
 
 describe("workspace allocation", () => {
   test("host-aware primary, named workspaces on primary, evenly split numbers", () => {
@@ -167,7 +195,7 @@ describe("workspace controller", () => {
   test("temporary keyboard placement survives ordinary refresh without saving preferences", async () => {
     const { manager, snapshot, calls } = setup();
     manager.initial = false;
-    manager.topology = snapshot.monitors.map(m => `${m.name}:${m.x}:${m.y}:${m.width}:${m.height}:${m.scale}`).sort().join("|");
+    manager.topology = snapshot.monitors.map(m => `${m.name}:${m.width}:${m.height}:${m.scale}`).sort().join("|");
     manager.previousPlacements["1"] = "DP-1";
     await manager.refresh();
     expect(manager.session.temporary["1"]).toBe("eDP-1");

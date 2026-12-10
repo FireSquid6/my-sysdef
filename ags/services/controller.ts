@@ -7,7 +7,9 @@ export interface DesktopStatus {
   version?: number
   primary: string
   primaryAssignment: string | null
-  monitors: Array<{ name: string; focused?: boolean; [key: string]: any }>
+  monitors: Array<import("../../scripts/monitor-layout").Display & {
+    focused?: boolean; activeWorkspace?: { name: string };
+  }>
   workspaces: Array<{ name: string; monitor: string; assignment: string | null; mode: "tiling" | "floating"; icon: string; active: boolean; occupied: boolean }>
   clients: Array<{ address: string; title?: string; class?: string; workspace: { name: string }; monitor?: number; focusHistoryID?: number; [key: string]: any }>
 }

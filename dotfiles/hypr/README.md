@@ -43,6 +43,8 @@ The AGS GTK4 layer-shell popup opens on the focused monitor. Press Super + M aga
 
 - **Primary**: Up/Down selects; Enter applies. Monitor rows are also clickable.
 - **Workspaces**: Up/Down selects; Left/Right cycles Automatic and connected monitors. Mouse buttons provide the same actions.
+- **Arrangement**: Drag the display rectangles; nearby edges snap together. PgUp/PgDn selects a display, arrows move it, and Shift+arrow moves one logical pixel. Apply (Enter) saves and moves displays; Discard (Backspace) restores the preview. Layouts must touch edge-to-edge without overlap. Mirrored outputs are not editable.
+- The last applied arrangement is saved per host and restored when the same set of extended displays is connected and the positions still fit. Applying positions does not change primary or workspace assignments.
 - Tab switches pages. Changes apply and save immediately; closing is not cancellation.
 - Automatic clears the saved override. Disconnected assignments remain saved, with primary as the temporary fallback.
 

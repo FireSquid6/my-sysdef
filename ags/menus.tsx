@@ -4,6 +4,7 @@ import { Astal, Gdk, Gtk } from "ags/gtk4";
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import type { DesktopStatus } from "./services/controller";
+import { monitorArrangement } from "./monitor-arrangement";
 import { agentWorkspaces, confirmPower, cycleAssignment, filterItems, focusWindowArgs, moveSelection, powerArgs, POWER_ACTIONS, POWER_LABELS, projectName, savedConnections, type PowerAction } from "./menu-model";
 
 type Dependencies = {
@@ -14,6 +15,7 @@ type Dependencies = {
   close: () => void;
   showError: (error: unknown) => void;
 };
+const monitorTabs = ["Primary", "Workspaces", "Arrangement"] as const;
 type Item = { id: string; title: string; detail?: string; icon?: Gio.Icon | null; choose: () => unknown; cycle?: (direction: number) => unknown };
 const titles: Record<string, string> = { launcher: "Applications", projects: "Projects", agents: "Agent workspaces", power: "Power & session", monitors: "Monitor manager", windows: "Windows", calendar: "Calendar", network: "Network" };
 
@@ -22,7 +24,7 @@ export function createMenus(deps: Dependencies): { window: Astal.Window; open: (
   const [query, setQuery] = createState("");
   const [items, setItems] = createState<Item[]>([]);
   const [selection, setSelection] = createState(0);
-  const [tab, setTab] = createState("Primary");
+  const [tab, setTab] = createState<(typeof monitorTabs)[number]>("Primary");
   const [pending, setPending] = createState<PowerAction | null>(null);
   const [error, setError] = createState("");
   const [busy, setBusy] = createState(false);
@@ -56,6 +58,13 @@ export function createMenus(deps: Dependencies): { window: Astal.Window; open: (
     finally { if (token === generation) setBusy(false); }
   }
   const mutate = (command: string, ...args: string[]) => perform(() => deps.controller(command, ...args), false);
+  const arrangementVisible = createComputed(() => name() === "monitors" && tab() === "Arrangement");
+  const listVisible = createComputed(() => name() !== "calendar" && !arrangementVisible());
+  const arrangement = monitorArrangement(deps.desktop(status => status.monitors), busy, positions => perform(async () => {
+    const token = generation;
+    await deps.controller("arrange", JSON.stringify(positions));
+    if (token === generation) arrangement.reset();
+  }, false));
   const available = createComputed((): Item[] => {
     const status = deps.desktop();
     if (name() === "windows") return status.clients.map(client => ({
@@ -63,6 +72,7 @@ export function createMenus(deps: Dependencies): { window: Astal.Window; open: (
       choose: () => perform(() => deps.run(focusWindowArgs(client.address))),
     }));
     if (name() === "monitors") {
+      if (tab() === "Arrangement") return [];
       if (tab() === "Primary") return [null, ...status.monitors.map(monitor => monitor.name)].map(target => ({
         id: target ?? "auto", title: `${target ?? "Automatic"}${status.primaryAssignment === target ? "  ✓" : ""}`,
         detail: target === null ? `Controller policy · current primary ${status.primary}` : target === status.primary ? "Current primary output" : "Set as primary output",
@@ -86,21 +96,30 @@ export function createMenus(deps: Dependencies): { window: Astal.Window; open: (
     child?.get_first_child()?.grab_focus();
     entry.grab_focus();
   }
-  function switchTab(next: string) { setTab(next); setSelection(0); }
-  function key(_controller: Gtk.EventControllerKey, keyval: number) {
+  function switchTab(next: (typeof monitorTabs)[number]) {
+    setTab(next);
+    setSelection(0);
+    if (next === "Arrangement") arrangement.focus();
+    else entry.grab_focus();
+  }
+  function key(_controller: Gtk.EventControllerKey, keyval: number, _code: number, modifiers: Gdk.ModifierType) {
     if (keyval === Gdk.KEY_Escape) { close(); return true; }
     if (name() === "calendar") return false;
+    if (name() === "monitors" && (keyval === Gdk.KEY_Tab || keyval === Gdk.KEY_ISO_Left_Tab)) {
+      const direction = keyval === Gdk.KEY_ISO_Left_Tab || modifiers & Gdk.ModifierType.SHIFT_MASK ? -1 : 1;
+      const count = monitorTabs.length;
+      switchTab(monitorTabs[(monitorTabs.indexOf(tab()) + direction + count) % count]);
+      return true;
+    }
+    if (arrangementVisible()) return arrangement.key(keyval, modifiers);
     if (keyval === Gdk.KEY_Up || keyval === Gdk.KEY_Down) { select(keyval === Gdk.KEY_Down ? 1 : -1); return true; }
     if (keyval === Gdk.KEY_Return || keyval === Gdk.KEY_KP_Enter) {
       // A held/repeating Enter is not a second explicit power confirmation.
       if (!heldActivationKeys.has(keyval)) { heldActivationKeys.add(keyval); filtered()[selectedIndex()]?.choose(); }
       return true;
     }
-    if (name() === "monitors") {
-      if (keyval === Gdk.KEY_Tab || keyval === Gdk.KEY_ISO_Left_Tab) { switchTab(tab() === "Primary" ? "Workspaces" : "Primary"); return true; }
-      if (tab() === "Workspaces" && (keyval === Gdk.KEY_Left || keyval === Gdk.KEY_Right)) {
-        filtered()[selectedIndex()]?.cycle?.(keyval === Gdk.KEY_Right ? 1 : -1); return true;
-      }
+    if (name() === "monitors" && tab() === "Workspaces" && (keyval === Gdk.KEY_Left || keyval === Gdk.KEY_Right)) {
+      filtered()[selectedIndex()]?.cycle?.(keyval === Gdk.KEY_Right ? 1 : -1); return true;
     }
     return false;
   }
@@ -116,13 +135,13 @@ export function createMenus(deps: Dependencies): { window: Astal.Window; open: (
         <button class="menu-close" label="✕" tooltipText="Close (Escape)" onClicked={close} />
       </box>
       <Gtk.SearchEntry $={(self: Gtk.SearchEntry) => { entry = self; }} placeholderText="Type to search…"
-        visible={name(n => n !== "calendar")} onNotifyText={(self: Gtk.SearchEntry) => { setQuery(self.text); setSelection(0); }} />
+        visible={listVisible} onNotifyText={(self: Gtk.SearchEntry) => { setQuery(self.text); setSelection(0); }} />
       <box class="menu-tabs" spacing={8} visible={name(n => n === "monitors")}>
-        <button label="Primary" class={tab(t => `menu-tab${t === "Primary" ? " active" : ""}`)} onClicked={() => switchTab("Primary")} />
-        <button label="Workspaces" class={tab(t => `menu-tab${t === "Workspaces" ? " active" : ""}`)} onClicked={() => switchTab("Workspaces")} />
+        {monitorTabs.map(page => <button label={page} class={tab(t => `menu-tab${t === page ? " active" : ""}`)} onClicked={() => switchTab(page)} />)}
       </box>
       <Gtk.Calendar visible={name(n => n === "calendar")} class="menu-calendar" />
-      <scrolledwindow visible={name(n => n !== "calendar")} minContentHeight={180} maxContentHeight={480}
+      <box visible={arrangementVisible} orientation={Gtk.Orientation.VERTICAL}>{arrangement.widget}</box>
+      <scrolledwindow visible={listVisible} minContentHeight={180} maxContentHeight={480}
         propagateNaturalHeight hscrollbarPolicy={Gtk.PolicyType.NEVER}>
         <box orientation={Gtk.Orientation.VERTICAL} spacing={6} $={(self: Gtk.Box) => { rows = self; }}>
           <For each={filtered}>{(item, index) => <box spacing={6}
@@ -143,10 +162,15 @@ export function createMenus(deps: Dependencies): { window: Astal.Window; open: (
           </box>}</For>
         </box>
       </scrolledwindow>
-      <label class="menu-empty" visible={createComputed(() => name() !== "calendar" && !filtered().length)} label={createComputed(() => name() === "agents" && !query() && !busy() && !error() ? "No running agent workspaces" : "No matching results")} />
+      <label class="menu-empty" visible={createComputed(() => listVisible() && !filtered().length)} label={createComputed(() => name() === "agents" && !query() && !busy() && !error() ? "No running agent workspaces" : "No matching results")} />
       <label class="menu-confirm" visible={pending(p => p !== null)} wrap label={pending(p => p ? `Choose ${p} again to confirm. Escape cancels.` : "")} />
       <label class="menu-error" visible={error(e => !!e)} label={error} wrap selectable maxWidthChars={70} />
-      <label class="menu-hint" xalign={0} label={createComputed(() => busy() ? "Working…" : name() === "monitors" ? "Tab: switch page  ·  ← / →: assignment  ·  Changes save immediately" : "↑ / ↓ select  ·  Enter open  ·  Esc close")} />
+      <label class="menu-hint" xalign={0} wrap label={createComputed(() => {
+        if (busy()) return "Working…";
+        if (arrangementVisible()) return "Drag displays or use PgUp/PgDn to select and arrows to move.\nShift+arrow: 1 px · Enter: apply · Backspace: discard · Tab: switch page";
+        if (name() === "monitors") return "Tab: switch page  ·  ← / →: assignment  ·  Changes save immediately";
+        return "↑ / ↓ select  ·  Enter open  ·  Esc close";
+      })} />
     </box>
   </window> as Astal.Window;
 
@@ -209,6 +233,7 @@ export function createMenus(deps: Dependencies): { window: Astal.Window; open: (
     heldActivationKeys.clear();
     setName(next); setPending(null); setError(""); setBusy(false); setQuery(""); setSelection(0); setTab("Primary"); setItems([]);
     entry.set_text("");
+    arrangement.reset();
     if (monitor) {
       window.gdkmonitor = monitor;
       const geometry = monitor.get_geometry();

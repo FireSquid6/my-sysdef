@@ -133,6 +133,7 @@ let
     brightnessctl
     pamixer
     wl-clipboard
+    wlr-randr
     xdg-utils
     desktop-file-utils
     networkmanager

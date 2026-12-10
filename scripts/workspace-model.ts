@@ -1,10 +1,12 @@
+import { validPositions, type Position } from "./monitor-layout";
+
 export const WORKSPACES = ["S", "G", "R", "N", ...Array.from({ length: 9 }, (_, i) => String(i + 1))];
 export const ICONS: Record<string, string> = { S: "", G: "", R: "󰚩", N: "󰠮" };
 export type Mode = "tiling" | "floating";
-export interface Preferences { version: 1; primary: string | null; assignments: Record<string, string>; }
+export interface Preferences { version: 1; primary: string | null; assignments: Record<string, string>; layout?: Position[]; }
 export interface Monitor {
   name: string; id: number; description?: string; focused?: boolean;
-  x: number; y: number; width: number; height: number; scale: number; transform?: number;
+  x: number; y: number; width: number; height: number; scale: number; transform?: number; mirrorOf?: string;
   reserved?: number[]; activeWorkspace?: { name: string };
 }
 export interface Client {
@@ -25,6 +27,7 @@ export function validatePreferences(value: unknown): Preferences {
   for (const [workspace, monitor] of Object.entries(p.assignments)) {
     if (!WORKSPACES.includes(workspace) || typeof monitor !== "string" || !validMonitor(monitor)) throw new Error("Invalid workspace assignment");
   }
+  if (p.layout !== undefined && !validPositions(p.layout)) throw new Error("Invalid saved monitor arrangement");
   return p;
 }
 
