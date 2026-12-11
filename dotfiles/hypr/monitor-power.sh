@@ -21,16 +21,34 @@ restore_idle() {
   fi
 }
 
+philips_with_hdmi() {
+  hyprctl -j monitors | jq -e '
+    any(.[]; .name == "DP-1" and (.description | contains("PHL 346E2C"))) and
+    any(.[]; .name == "HDMI-A-1")' >/dev/null
+}
+reload_outputs() {
+  local reply
+  reply=$(hyprctl reload) && [[ "$reply" == ok ]]
+}
+clear_ghost() {
+  rm -- "$state" || return
+  if [[ "$output_rule" == disable-dp-1 ]] && ! reload_outputs; then
+    printf '%s\n%s\n' "$previous" "$output_rule" >"$state"
+    echo 'Could not restore the normal monitor rules; retry with the ghost mode shortcut' >&2
+    return 1
+  fi
+  restore_idle "$previous"
+}
+
 if [[ "$action" == resume ]]; then
   # Serialize with toggles, including callbacks already queued at shutdown.
   if [[ ! -f "$state" ]]; then
     hyprctl dispatch 'hl.dsp.dpms({ action = "enable" })'
   fi
 elif [[ -f "$state" ]]; then
-  previous=$(<"$state")
+  { IFS= read -r previous; IFS= read -r output_rule || output_rule=; } <"$state"
   hyprctl dispatch 'hl.dsp.dpms({ action = "enable" })'
-  rm -- "$state"
-  restore_idle "$previous"
+  clear_ghost
 else
   previous=stopped
   if idle_running; then previous=restart; fi
@@ -47,9 +65,18 @@ else
       exit 1
     fi
   fi
+  output_rule=
+  if philips_with_hdmi; then
+    output_rule=disable-dp-1
+    printf '%s\n' "$output_rule" >>"$state"
+    if ! reload_outputs || ! hyprctl -j monitors | jq -e 'all(.[]; .name != "DP-1")' >/dev/null; then
+      echo 'Could not disable DP-1; leaving screens on' >&2
+      clear_ghost
+      exit 1
+    fi
+  fi
   if ! hyprctl dispatch 'hl.dsp.dpms({ action = "disable" })'; then
-    rm -- "$state"
-    restore_idle "$previous"
+    clear_ghost
     exit 1
   fi
 fi

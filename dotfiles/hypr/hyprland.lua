@@ -9,7 +9,21 @@ local scripts = configRoot .. "/scripts"
 
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 hl.monitor({ output = "eDP-1", mode = "preferred", position = "auto", scale = 1 })
-hl.monitor({ output = "DP-1", mode = "preferred", position = "auto-left", scale = 1 })
+local function ghost_disables_dp()
+    local runtime = os.getenv("XDG_RUNTIME_DIR")
+    local session = os.getenv("HYPRLAND_INSTANCE_SIGNATURE")
+    if not runtime or not session then return false end
+    local state = io.open(runtime .. "/sysdef-monitor-power-" .. session:gsub("[^a-zA-Z0-9_-]", "_"), "r")
+    if not state then return false end
+    state:read("*l")
+    local disabled = state:read("*l") == "disable-dp-1"
+    state:close()
+    return disabled
+end
+hl.monitor({
+    output = "DP-1", mode = "preferred", position = "auto-left", scale = 1,
+    disabled = ghost_disables_dp(),
+})
 hl.monitor({ output = "HDMI-A-1", mode = "preferred", position = "auto-right", scale = 1 })
 
 -- Display-manager sessions don't inherit the interactive shell's Bun PATH.

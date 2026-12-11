@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "jobs": [
+    {
+      "id": "FDRuCBfllQ",
+      "name": "Check ghost mode reconnect",
+      "description": "Check ghost mode reconnect",
+      "schedule": "2026-12-10T20:56:18.863Z",
+      "scheduleType": "once",
+      "subagent_type": "general-purpose",
+      "prompt": "Run a one-time read-only check on kotoko for the user’s ghost-mode DisplayPort reconnect fix and report the result in this session. Do not change files/settings, reload Hyprland, toggle ghost mode, or launch anything. Use active instance from `hyprctl -j instances` (inherited HYPRLAND_INSTANCE_SIGNATURE can be stale); the instance at scheduling is `11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947_1796927848_852511625`. Check `hyprctl -i \"$instance\" -j monitors` for HDMI-A-1 and DP-1 DPMS, and check `$XDG_RUNTIME_DIR/sysdef-monitor-power-$instance` (first line is saved idle status; an exact `DP-1` subsequent line records one attempted targeted DPMS-off after monitor added). The specific activation began December 10 at 13:55:14 local; compare file timestamps/state and look for recent `Connector DP-1 disconnected` / `connected` in `$XDG_RUNTIME_DIR/hypr/$instance/hyprland.log` if useful. Distinguish no retry needed, retry attempted and display off, retry attempted but display on, and original session/activation no longer active (inconclusive). Keep report concise.",
+      "isolated": false,
+      "enabled": false,
+      "createdAt": "2026-12-10T19:56:18.863Z",
+      "runCount": 1,
+      "lastStatus": "success",
+      "lastRun": "2026-12-10T20:56:32.196Z"
+    }
+  ]
+}

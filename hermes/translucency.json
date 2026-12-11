@@ -1,7 +1,7 @@
 {
-  "intensity": 30,
+  "intensity": 0,
   "fade": 0,
-  "mode": "background",
+  "mode": "clear",
   "material": "under-window",
   "scope": "window"
 }
