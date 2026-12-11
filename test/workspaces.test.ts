@@ -81,13 +81,15 @@ describe("workspace allocation", () => {
 });
 
 describe("workspace controller", () => {
-  test("login config disables tray autostarts and routes Hermes by app ID", () => {
+  test("login config disables retired autostarts and routes Hermes and Keymapp by app ID", () => {
     const startup = fs.readFileSync(new URL("../scripts/hypr-startup.sh", import.meta.url), "utf8");
     const legacy = fs.readFileSync(new URL("../dotfiles/hypr/hyprland.conf", import.meta.url), "utf8");
     const config = fs.readFileSync(new URL("../dotfiles/hypr/hyprland.lua", import.meta.url), "utf8");
     expect(startup).not.toContain("trayscale");
     expect(legacy).not.toContain("protonmail-bridge");
-    expect(config).toContain('match = { class = "^(com.nousresearch.hermes)$" }, workspace = "name:R silent"');
+    expect(config).toContain('match = { initial_class = "^(hermes|com[.]nousresearch[.]hermes)$" },\n    workspace = "name:R silent"');
+    expect(config).toContain('match = { initial_class = "^[Kk]eymapp$" },\n    workspace = "special:keymapp silent"');
+    expect(config).toContain('hl.bind("SUPER + CTRL + K", hl.dsp.workspace.toggle_special("keymapp"))');
   });
   test("startup launches desktop applications once per session, silently on letter workspaces", async () => {
     const { manager, snapshot, calls, script } = setup();

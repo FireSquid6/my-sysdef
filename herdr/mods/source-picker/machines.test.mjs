@@ -183,7 +183,7 @@ test("cycling resets path, excludes temporary machines, and wraps back to local"
   assert.deepEqual(view.rows(), ["local-project"]);
 });
 
-for (const machine of ["", "remote"]) test(`${machine || "local"} project opens agent, editor, and two blank terminals`, async () => {
+for (const machine of ["", "remote"]) test(`${machine || "local"} project opens a blank agent terminal, editor, and two shell tabs`, async () => {
   const calls = [], selections = [], closed = [];
   const { view, cx, settle } = setup({
     run: (...args) => selections.push(args), closeOverlay: id => closed.push(id),
@@ -201,7 +201,7 @@ for (const machine of ["", "remote"]) test(`${machine || "local"} project opens 
   assert.equal(calls[0][1].machine, machine);
   assert.equal(calls[0][1].tab, "agent");
   assert.deepEqual(calls.map(([, args]) => args.name), ["project", "editor", "term1", "term2"]);
-  assert.deepEqual(calls.map(([, args]) => args.argv), [["pi"], ["nvim"], undefined, undefined]);
+  assert.deepEqual(calls.map(([, args]) => args.argv), [undefined, ["nvim"], undefined, undefined]);
   for (const [, args] of calls) assert.equal(args.folder, "/srv/user/source/project");
   for (const [, args] of calls.slice(1)) assert.equal(args.space, "remote/sp1");
 });
@@ -212,7 +212,7 @@ test("picker delegates project setup to the shared launcher", async () => {
   Object.assign(view, { machine: "remote", homes: new Map([["remote", "/srv"]]), folder: "/srv/source", loading: false });
   view.open("/srv/source/project", cx); await settle();
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0][0], { name: "project", folder: "/srv/source/project", machine: "remote", agentArgv: ["pi"] });
+  assert.deepEqual(calls[0][0], { name: "project", folder: "/srv/source/project", machine: "remote" });
   assert.equal(typeof calls[0][1].exec, "function");
   assert.equal(typeof calls[0][1].selectTab, "function");
 });

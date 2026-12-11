@@ -31,6 +31,7 @@ export class ProjectLaunchError extends Error {
 
 /**
  * Create agent/editor/two shell tabs in one explicitly targeted space.
+ * The agent tab starts a plain shell unless an agent command is supplied.
  * Returns { space, agentTab }; failures retain all resources and expose known IDs.
  *
  * dependencies: { exec } or { command(name, args) }, optional selectTab(id).
@@ -42,11 +43,17 @@ export class ProjectLaunchError extends Error {
  * existing?: { space: string, agentTab?: string, tabNames?: string[] } | null }} options
  * @param {{ command?: Function, exec?: Function, selectTab?: Function }} dependencies
  */
-export async function launchProject({ folder, machine = "", name, agentArgv = ["pi"], focus = true, existing = null }, dependencies) {
+export async function launchProject(
+  { folder, machine = "", name, agentArgv, focus = true, existing = null }, dependencies,
+) {
   if (typeof folder !== "string" || !folder.startsWith("/")) throw new TypeError("Project folder must be an absolute path");
   if (typeof name !== "string" || !name.trim()) throw new TypeError("Project name is required");
   if (typeof machine !== "string") throw new TypeError("Project machine must be a string (empty for local)");
-  if (!Array.isArray(agentArgv) || !agentArgv.length || agentArgv.some(arg => typeof arg !== "string")) throw new TypeError("Agent argv must be a non-empty array of strings");
+  if (agentArgv !== undefined &&
+      (!Array.isArray(agentArgv) || !agentArgv.length || agentArgv.some(arg => typeof arg !== "string"))) {
+    throw new TypeError("Agent argv must be a non-empty array of strings");
+  }
+  const agentCommand = agentArgv ? { argv: [...agentArgv] } : {};
   const command = dependencies.command ?? projectCommand(dependencies.exec);
   const selectTab = dependencies.selectTab ?? (id => command("tab.select", { id }));
   const noFocus = focus ? {} : { focus: false };
@@ -59,8 +66,10 @@ export async function launchProject({ folder, machine = "", name, agentArgv = ["
   try {
     if (!agentTab) {
       const project = space
-        ? await invoke("agent", "tab.new", { name: "agent", space, folder, argv: [...agentArgv], ...noFocus })
-        : await invoke("agent", "space.new", { name, folder, machine, tab: "agent", argv: [...agentArgv], ...noFocus });
+        ? await invoke("agent", "tab.new", { name: "agent", space, folder, ...agentCommand, ...noFocus })
+        : await invoke("agent", "space.new", {
+          name, folder, machine, tab: "agent", ...agentCommand, ...noFocus,
+        });
       space = project?.space ?? space;
       agentTab = project?.tab;
     }

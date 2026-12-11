@@ -364,9 +364,9 @@ computer if there is no active space). Ctrl+Tab cycles through this computer
 and configured remote machines, resetting the path to `~/source/` each time.
 The heading identifies the selected machine. Tab still browses into a selected
 directory, and matching is unchanged. Opening creates agent/editor/term1/term2
-in that order on the selected machine, focusing agent. Agent starts `pi`, editor
-starts `nvim`, and term1/term2 are plain Fish shells with no startup command.
-Pi, Neovim, and Fish must be installed on that machine.
+in that order on the selected machine, focusing agent. Agent and term1/term2
+open plain Fish shells with no startup command. The editor still starts `nvim`.
+Neovim and Fish must be installed on that machine.
 
 ## Quick terminal
 

@@ -24,7 +24,7 @@ Legacy `hyprland.conf` retains historical paths and is not activated by migratio
 | N | Notebook | Tiling | Obsidian |
 | 1–9 | Window | Floating initially | None |
 
-Trayscale and Proton Mail Bridge are not launched at login. Hermes Desktop has an app-ID window rule that opens it silently on R, including when its launcher spawns the window indirectly.
+Trayscale and Proton Mail Bridge are not launched at login. Hermes Desktop opens silently on R whether launched at login or manually. On kotoko, the machine-local lighting service starts Keymapp at login, and Hyprland opens it silently on `special:keymapp`. Press Super + Ctrl + K to show or hide it.
 
 - Super + workspace key: switch.
 - Super + Shift + workspace key: move the focused window and follow.

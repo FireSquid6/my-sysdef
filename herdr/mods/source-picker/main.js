@@ -160,7 +160,7 @@ export default class SourcePicker extends View {
           return;
         }
         const projectName = folder.split("/").pop() || "/";
-        await launchProject({ name: projectName, folder, machine, agentArgv: ["pi"] }, {
+        await launchProject({ name: projectName, folder, machine }, {
           exec,
           selectTab: id => run("tab.select", { id }),
         });

@@ -126,7 +126,16 @@ for _, workspace in ipairs({ "name:S", "name:G", "name:R", "name:N", "1", "2", "
 end
 
 -- Match the desktop app directly: its launcher can outlive exec workspace rules.
-hl.window_rule({ name = "hermes-workspace", match = { class = "^(com.nousresearch.hermes)$" }, workspace = "name:R silent" })
+hl.window_rule({
+    name = "hermes-workspace",
+    match = { initial_class = "^(hermes|com[.]nousresearch[.]hermes)$" },
+    workspace = "name:R silent",
+})
+hl.window_rule({
+    name = "keymapp-workspace",
+    match = { initial_class = "^[Kk]eymapp$" },
+    workspace = "special:keymapp silent",
+})
 
 hl.window_rule({ name = "godot-debug", match = { title = "^.* [(]DEBUG[)]$" }, float = true })
 hl.window_rule({ name = "floating-exporer", match = { class = "^(explorer)$" }, float = true, size = "1200 800" })
@@ -205,6 +214,7 @@ hl.bind("SUPER + ALT + SHIFT + S", toggle_monitor_power)
 hl.bind("SUPER + ALT + G", toggle_monitor_power, { locked = true })
 
 hl.bind("SUPER + Y", hl.dsp.workspace.toggle_special("music"))
+hl.bind("SUPER + CTRL + K", hl.dsp.workspace.toggle_special("keymapp"))
 hl.bind("SUPER + A", hl.dsp.workspace.toggle_special("a"))
 hl.bind("SUPER + CTRL + A", hl.dsp.window.move({ workspace = "special:a", follow = false }))
 
