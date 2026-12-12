@@ -129,11 +129,11 @@
     "herdr-app": {
       "flake": false,
       "locked": {
-        "lastModified": 1794863450,
-        "narHash": "sha256-3m3uOXQahrUia4z5K7HJnhvgeVx4XDa+MWTTi5cxgTk=",
+        "lastModified": 1796852348,
+        "narHash": "sha256-QGX+PLEKKRO3gU+DUo8bFYoe4uJMzT8Bbto+HdYaqD0=",
         "ref": "refs/heads/master",
-        "rev": "23bb6af9c5a3a8afba71129c58fab61a232cfa95",
-        "revCount": 367,
+        "rev": "48d1df7f330aadd06d380380e7896e0dd6ca1c8f",
+        "revCount": 369,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/firesquid6/herdr-app"
@@ -147,11 +147,11 @@
     "herdr-core": {
       "flake": false,
       "locked": {
-        "lastModified": 1794686014,
-        "narHash": "sha256-r37rUK6qsAgWZ6HCeDpV8EIr9Frmip4cxaB2xZGgSxE=",
+        "lastModified": 1796852344,
+        "narHash": "sha256-33ym5XlYhEQKSFtY6wpp1a19Olja4DnFawUzp7SGYz8=",
         "ref": "refs/heads/master",
-        "rev": "92a49ad643c830920675de603d318ed57b1e7620",
-        "revCount": 171,
+        "rev": "cd3722d6f8ea4e938405a62ee068515de82906e0",
+        "revCount": 173,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/firesquid6/herdr-core"
