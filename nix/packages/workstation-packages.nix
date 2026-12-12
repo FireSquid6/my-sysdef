@@ -60,7 +60,7 @@ let
     gh
     personalPackages.nanosync
     personalPackages.adm
-    pi-coding-agent
+    personalPackages.pi
     personalPackages.pi-chat
     claude-code
     opencode

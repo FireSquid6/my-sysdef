@@ -4,6 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
     hermes.url = "github:NousResearch/hermes-agent";
+    pi.url = "github:earendil-works/pi/v1.10.0";
     pi-chat.url = "git+https://github.com/FireSquid6/pi-chat?ref=main";
     adm.url = "git+https://github.com/FireSquid6/agent-workspace-interface";
     nanosync = {
@@ -49,6 +50,7 @@
       ags,
       home-manager,
       hermes,
+      pi,
       pi-chat,
       adm,
       nanosync,
@@ -68,6 +70,7 @@
       packageSources = {
         inherit
           hermes
+          pi
           pi-chat
           adm
           nanosync

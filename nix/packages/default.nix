@@ -18,6 +18,7 @@ in
 // (import ./herdr { inherit pkgs packageSources; })
 // {
   inherit hermes;
+  pi = packageSources.pi.packages.${pkgs.stdenv.hostPlatform.system}.pi;
   pi-chat = packageSources.pi-chat.packages.${pkgs.stdenv.hostPlatform.system}.pi-chat;
   adm = packageSources.adm.packages.${pkgs.stdenv.hostPlatform.system}.adm;
   glances-cli = pkgs.callPackage ./glances-cli.nix { };

@@ -16,7 +16,7 @@ let
     "ags"
     "gjs"
     "bun"
-    "pi-coding-agent"
+    "pi"
     "claude-code"
     "opencode"
     "chromium"
