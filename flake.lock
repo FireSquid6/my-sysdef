@@ -439,11 +439,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1796958661,
-        "narHash": "sha256-M661Z20LALLfEE+P/MtrLqPeqMDnBGZ1IQ/rlnRVeBI=",
+        "lastModified": 1797101698,
+        "narHash": "sha256-zIcTMFFGIvhioq6Q8VUHKAiYprHdrVPh+w+UYcZCTjg=",
         "ref": "main",
-        "rev": "919a2ea82e5cce0ffc826e5051b9550f051588d2",
-        "revCount": 76,
+        "rev": "4361c54422aaa3e531a0d8117e490fd96eea73f2",
+        "revCount": 79,
         "type": "git",
         "url": "https://github.com/FireSquid6/pi-chat"
       },
