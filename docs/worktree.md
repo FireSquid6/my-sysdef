@@ -8,7 +8,7 @@ worktree.ts
 
 The executable is `scripts/worktree.ts`, with a Bun shebang. With the sysdef
 scripts directory on PATH, no wrapper or `bun` prefix is needed. It requires
-**Bun, Git, fzf, and an interactive terminal**. It takes no arguments or flags.
+**Bun, Git, fzf, and an interactive terminal**. Run it without arguments.
 The **New branch from issue…** option additionally requires an authenticated
 GitHub CLI (`gh`), available through the project's Nix flake/dev shell.
 
@@ -73,7 +73,10 @@ uses the primary checkout's directory name.
   or overwritten. Missing/prunable worktree registrations require explicit repair.
 
 The script never stashes, commits, pushes, pulls, resets, cleans, transfers files,
-launches a shell, or opens Pi/Herdr. Git's normal configured hooks still apply.
+launches a shell, or opens Pi/Herdr. Herdr’s Alt+W integration runs it with an
+internal `--herdr` flag to report the selected path back to Herdr Core. The
+Herdr popup then opens the project using the Alt+O setup. Git's normal configured
+hooks still apply.
 If Git fails during creation, it may retain a branch or partial worktree; inspect
 `git worktree list` and the reported path before retrying. The script does not
 roll back or delete resources automatically.

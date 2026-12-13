@@ -386,6 +386,15 @@ in that order on the selected machine, focusing agent. Agent and term1/term2
 open plain Fish shells with no startup command. The editor still starts `nvim`.
 Neovim and Fish must be installed on that machine.
 
+## Worktree popup
+
+**Alt+W** runs `worktree.ts` in the selected workspace’s folder, on that
+workspace’s machine. **Esc** closes the popup and stops the script. On success,
+Herdr reuses an existing workspace for the selected checkout or opens it with
+the same tabs as Alt+O. The target machine needs `worktree.ts` on PATH or in
+`$SCRIPTS_DIR`, plus Bun, Git, fzf, `hc`, and Neovim. Existing Git work is not
+rolled back on cancellation.
+
 ## Quick terminal
 
 Alt+S toggles a terminal popup, starting on this computer in `~`. Ctrl+Tab

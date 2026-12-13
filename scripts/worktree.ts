@@ -124,10 +124,25 @@ const terminalUI: WorktreeUI = {
 };
 
 export async function main() {
-  if (process.argv.length > 2) throw new Error("worktree.ts is interactive: run it without arguments or flags.");
+  const herdr = process.argv.length === 3 && process.argv[2] === "--herdr";
+  if (process.argv.length > 2 && !herdr) throw new Error("worktree.ts is interactive: run it without arguments.");
+  const terminal = process.env.HC_TERMINAL_ID;
+  if (herdr && (!terminal || !Bun.which("hc"))) {
+    throw new Error("Herdr integration requires hc and a Herdr terminal.");
+  }
   if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error("worktree.ts requires an interactive terminal (stdin and stdout must be TTYs).");
   for (const tool of ["git", "fzf"]) if (!Bun.which(tool)) throw new Error(`Required tool missing: ${tool}. Install it before running worktree.ts.`);
-  await chooseWorktree(new WorktreeRepository(process.cwd()), terminalUI);
+  const result = await chooseWorktree(new WorktreeRepository(process.cwd()), terminalUI);
+  if (herdr && terminal) {
+    try {
+      execFileSync("hc", ["label", terminal, `sysdef.worktree=${result.folder}`], {
+        stdio: ["ignore", "ignore", "inherit"],
+      });
+    } catch (error) {
+      const location = JSON.stringify(result.folder);
+      throw new Error(`Could not report the worktree to Herdr. Open ${location} with Alt+O.`, { cause: error });
+    }
+  }
 }
 if (import.meta.main) {
   try { await main(); }

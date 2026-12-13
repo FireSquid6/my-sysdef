@@ -73,6 +73,7 @@
     "ctrl-shift-p": "mod.open:tty-command-palette",
     "ctrl-alt-h": "tty-tabs.help",
     "alt-s": "tty-tabs.quick",
+    "alt-w": "tty-tabs.worktree",
     "ctrl-tab": "tty-tabs.quick-cycle",
     "alt-f": "tty-tabs.files",
     "alt-c": "tty-tabs.changes",

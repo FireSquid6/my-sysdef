@@ -77,7 +77,7 @@ test("Changes keyboard activates buttons and Escape closes upstream preview", ()
 test("panel commands reveal the panel and terminal return has cross-tab fallback", async () => {
   const calls = [], shared = [], commands = ["files", "changes", "repo", "terminal"];
   const Tabs = await load("tty-tabs", {
-    QuickTerminal: class { hide() {} },
+    QuickTerminal: class { hide() {} }, WorktreePopup: class {},
     ScrollHandle: { new() { return {}; } }, localStorage: { getItem() { return null; } },
     nextCommand: () => commands.length ? Promise.resolve(commands.shift()) : new Promise(() => {}),
     run: (command, args) => calls.push([command, args]), setShared: (key, value) => shared.push([key, value]),

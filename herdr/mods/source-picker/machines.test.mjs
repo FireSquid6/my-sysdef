@@ -217,6 +217,23 @@ test("picker delegates project setup to the shared launcher", async () => {
   assert.equal(typeof calls[0][1].selectTab, "function");
 });
 
+test("worktree handoff opens the exact checkout on its original machine", async () => {
+  const calls = [], closed = [];
+  const project = { folder: "/srv/linked trees/project", machine: "remote" };
+  const { view, cx, settle } = setup({
+    props: () => ({ overlay: "handoff", project }),
+    exec: async (command, args, options) => {
+      if (args[0] === "-c" && args[1] === '[ -d "$1" ]') calls.push([command, args.at(-1), options.on]);
+      return { code: 0, stdout: "" };
+    },
+    launchProject: async args => calls.push(args),
+    closeOverlay: id => closed.push(id),
+  });
+  view.init({}, cx); await settle();
+  assert.deepEqual(calls, [["sh", project.folder, project.machine], { ...project, name: "project" }]);
+  assert.deepEqual(closed, ["handoff"]);
+});
+
 test("picker leaves overlay open and reports retained resources when shared launch fails", async () => {
   const { view, cx, settle } = setup({
     launchProject: async () => { throw new Error("Space remote/sp1 retained; term1 failed: offline"); },

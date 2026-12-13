@@ -10,7 +10,8 @@ import { launchProject } from "./project-launch.js";
 export default class SourcePicker extends View {
   init(_props, cx) {
     reportContext(this, "source-picker", cx);
-    this.machine = spaces().find(space => space.active)?.machine ?? "";
+    const project = props()?.project;
+    this.machine = project?.machine ?? spaces().find(space => space.active)?.machine ?? "";
     this.homes = new Map([["", home()]]);
     this.homeRoot = this.homes.get(this.machine);
     this.folder = null;
@@ -26,7 +27,9 @@ export default class SourcePicker extends View {
     // Bind inside the picker so native Tab focus navigation cannot win over
     // the app-level mod shortcut while the text input owns focus.
     cx.bind_keys([{ keystroke: "tab", action: "source-picker-complete", context: "SourcePicker" }]);
-    this.input = InputState.new({ placeholder: "~/path/to/project", value: "~/source/" });
+    this.input = InputState.new({
+      placeholder: "~/path/to/project", value: project?.folder ?? "~/source/",
+    });
     this.input.on("change", (_e, cx) => {
       this.updatePath(cx);
     });
@@ -35,7 +38,8 @@ export default class SourcePicker extends View {
     });
     this.input.focus();
 
-    this.updatePath(cx);
+    if (project) this.open(project.folder, cx, true);
+    else this.updatePath(cx);
     // The local machine is represented by an empty name in Herdr's model.
     cx.spawn(async cx => {
       try {
@@ -139,7 +143,7 @@ export default class SourcePicker extends View {
     this.input.focus();
   }
 
-  open(value, cx) {
+  open(value, cx, exactFolder = false) {
     if (this.opening) return;
     const machine = this.machine;
     this.opening = true;
@@ -149,8 +153,10 @@ export default class SourcePicker extends View {
     // the space just created, regardless of focus changes during setup.
     cx.spawn(async (cx) => {
       try {
-        const root = await this.machineHome(machine);
-        const folder = resolvePath(value, root);
+        const folder = exactFolder ? value : resolvePath(value, await this.machineHome(machine));
+        if (typeof folder !== "string" || !folder.startsWith("/")) {
+          throw new Error("Project path must be absolute");
+        }
         const directory = await exec("sh", ["-c", '[ -d "$1" ]', "source-picker", folder], machine ? { on: machine } : {});
         if (directory.code !== 0) throw new Error(`Not an accessible directory: ${folder}`);
         const existing = spaces().find(space => (space.machine ?? "") === machine && space.folder && space.folder.replace(/\/+$/, "") === folder);

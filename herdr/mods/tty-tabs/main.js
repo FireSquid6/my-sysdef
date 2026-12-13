@@ -2,6 +2,7 @@ import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, focused, run, openOverlay, theme, window, shared, setShared, layout, settings, nextCommand } from "herdr";
 import { QuickTerminal } from "./quick-terminal.js";
+import { WorktreePopup } from "./worktree-popup.js";
 import { openHelp } from "./help-context.js";
 
 function find(node, id) {
@@ -21,12 +22,14 @@ export default class Tabs extends View {
     this.terminals = new Map();
     this.request = Date.now();
     this.quick = new QuickTerminal();
+    this.worktree = new WorktreePopup();
     cx.spawn(async cx => {
       for (;;) {
         const command = await nextCommand();
         if (command === "help") openHelp();
         else if (command === "quick") this.quick.toggle(cx);
         else if (command === "quick-cycle") this.quick.cycle(cx);
+        else if (command === "worktree") this.worktree.open(cx);
         else if (command === "files" || command === "changes" || command === "repo") {
           run("layout.select", { stack: "panel-body", child: command });
           run("layout.show", { id: "panel" });
