@@ -24,6 +24,8 @@ let
       hash = "sha256-v+0gGNHJX1tWTBBg4F5kUeu7QHHG9A+0ZagvpiIeQeE=";
     };
   });
+  browserEnabled = pkgs.stdenv.hostPlatform.system == "x86_64-linux";
+  cef = import "${packageSources.herdr-browser}/nix/cef.nix" { inherit pkgs; };
   desktop = (pkgs.herdr-desktop.override { herdr-core = core; }).overrideAttrs (old: {
     version = "0.1.15";
     src = packageSources.herdr-app;
@@ -46,6 +48,25 @@ let
       src = packageSources.herdr-app;
       hash = "sha256-zlM5znXgU3Ruoln0enbjw/yfXWXYncZbwUDlioDmZj8=";
     };
+  } // pkgs.lib.optionalAttrs browserEnabled {
+    cargoBuildFeatures = (old.cargoBuildFeatures or [ ]) ++ [ "browser" ];
+    cargoCheckFeatures = (old.cargoCheckFeatures or [ ]) ++ [ "browser" ];
+    env = (old.env or { }) // { CEF_PATH = "${cef.sdk}"; };
+    nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.makeWrapper ];
+    preCheck = old.preCheck + ''
+      export LD_LIBRARY_PATH=${cef.runtime}:"$LD_LIBRARY_PATH"
+    '';
+    postFixup = old.postFixup + ''
+      # Point CEF at the staged libcef so it can resolve sibling ICU data.
+      stage="$out/libexec/herdr"
+      mkdir -p "$stage"
+      cp -rL --no-preserve=mode ${cef.runtime}/. "$stage/"
+      test ! -e "$stage/chrome-sandbox"
+      mv "$out/bin/herdr-app" "$stage/herdr-app"
+      patchelf --replace-needed libcef.so "$stage/libcef.so" "$stage/herdr-app"
+      makeWrapper "$stage/herdr-app" "$out/bin/herdr-app" \
+        --set-default HERDR_BROWSER_RUNTIME "$stage"
+    '';
   });
 in
 {

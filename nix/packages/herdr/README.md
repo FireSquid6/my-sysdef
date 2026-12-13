@@ -11,6 +11,13 @@ The workstation profile installs these packages instead of the unmodified
 nixpkgs packages. They are also exposed as `.#herdr-core` and `.#herdr-desktop`.
 Configuration files under `herdr/` still have the same Home Manager ownership.
 
+The x86-64 Linux package enables the optional `browser` feature (native Wayland
+and local spaces only). The locked `herdr-browser` input provides the fork's CEF
+SDK and runtime recipe. Keep it compatible with the `cef` crate when changing
+pins. The launcher supplies the runtime path; no browser sandbox bypass or setuid
+helper is installed. The host must support Chromium sandboxing. In a local
+space, run `herdr-app do browser.new` to open a browser tab.
+
 ## Shared workstation deployment
 
 `.#kotoko-apps` and `.#deisslaptop-apps` instantiate the same shared inventory,

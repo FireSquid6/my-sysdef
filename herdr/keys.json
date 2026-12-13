@@ -63,6 +63,12 @@
     "shift-f2": "space.rename"
   },
   "layout:tty": {
+    "ctrl-space": "mod.open:tty-pane-commands",
+    "ctrl-shift-o": "terminal",
+    "ctrl-shift-e": "terminal",
+    "ctrl-shift-t": "terminal",
+    "ctrl-shift-w": "terminal",
+    "ctrl-shift-x": "terminal",
     "ctrl-,": "mod.open:tty-settings",
     "ctrl-shift-p": "mod.open:tty-command-palette",
     "ctrl-alt-h": "tty-tabs.help",

@@ -15,6 +15,10 @@
       url = "git+https://github.com/firesquid6/herdr-app?submodules=1";
       flake = false;
     };
+    herdr-browser = {
+      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=412a0e1653c7667d5d1624450d2baabe3794e455";
+      flake = false;
+    };
     herdr-core = {
       url = "git+https://github.com/firesquid6/herdr-core?submodules=1";
       flake = false;
@@ -55,6 +59,7 @@
       adm,
       nanosync,
       herdr-app,
+      herdr-browser,
       herdr-core,
       nixgl,
     }:
@@ -75,6 +80,7 @@
           adm
           nanosync
           herdr-app
+          herdr-browser
           herdr-core
           ;
       };

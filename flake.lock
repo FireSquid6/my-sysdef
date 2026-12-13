@@ -144,6 +144,24 @@
         "url": "https://github.com/firesquid6/herdr-app"
       }
     },
+    "herdr-browser": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797101864,
+        "narHash": "sha256-4AoL0jLgZf2VvjotFdYTZrIYDhF042gS4dwGUt36h1Q=",
+        "ref": "main",
+        "rev": "412a0e1653c7667d5d1624450d2baabe3794e455",
+        "revCount": 25,
+        "type": "git",
+        "url": "https://github.com/FireSquid6/herdr-forks"
+      },
+      "original": {
+        "ref": "main",
+        "rev": "412a0e1653c7667d5d1624450d2baabe3794e455",
+        "type": "git",
+        "url": "https://github.com/FireSquid6/herdr-forks"
+      }
+    },
     "herdr-core": {
       "flake": false,
       "locked": {
@@ -439,11 +457,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1797101698,
-        "narHash": "sha256-zIcTMFFGIvhioq6Q8VUHKAiYprHdrVPh+w+UYcZCTjg=",
+        "lastModified": 1797126244,
+        "narHash": "sha256-7QSSw2YPK7H1Ey+G/m+7Pv13JmViUFcivMxJMaHJHWs=",
         "ref": "main",
-        "rev": "4361c54422aaa3e531a0d8117e490fd96eea73f2",
-        "revCount": 79,
+        "rev": "1195379d24e87bee57a78bf0fecc786939431329",
+        "revCount": 80,
         "type": "git",
         "url": "https://github.com/FireSquid6/pi-chat"
       },
@@ -508,6 +526,7 @@
         "adm": "adm",
         "ags": "ags",
         "herdr-app": "herdr-app",
+        "herdr-browser": "herdr-browser",
         "herdr-core": "herdr-core",
         "hermes": "hermes",
         "home-manager": "home-manager_2",

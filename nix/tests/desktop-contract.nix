@@ -71,6 +71,7 @@ assert lib.all (name: homeContract name homes.${name}) (builtins.attrNames homes
 assert kotoko.applications.hermes.upstream.outPath == packageSources.hermes.outPath;
 assert kotoko.applications.herdr-core.src.outPath == packageSources.herdr-core.outPath;
 assert kotoko.applications.herdr-desktop.src.outPath == packageSources.herdr-app.outPath;
+assert builtins.elem "browser" kotoko.applications.herdr-desktop.cargoBuildFeatures;
 pkgs.runCommand "shared-desktop-contract" { } ''
   touch "$out"
 ''

@@ -155,7 +155,7 @@ server (enabled by default); no configuration changes are required.
 ## Arcade
 
 Ctrl+Alt+T opens the arcade menu in any layout (replacing the direct Tetris
-shortcut). Ctrl+Shift+T remains **new tab**. Choose Tetris, Minesweeper,
+shortcut). Choose Tetris, Minesweeper,
 Solitaire, 2048, Breakout, or **Solitaire Collection** with a click, 1–6, or j/k /
 arrow keys followed by Enter. Escape closes the menu. Each game has an Arcade button to return to the
 chooser, and saves its progress when closed.
@@ -356,6 +356,24 @@ Detail bodies are line-oriented text so all content is keyboard-scrollable.
 No GitHub mutations, branch changes, or automatic periodic polling are performed.
 
 Repo checks: `node --test tests/repo.test.mjs tests/repo-integration.test.mjs`.
+
+## Pane and tab shortcuts
+
+Press **Ctrl+Space** to see the available actions, then press one key:
+
+| Key | Action |
+| --- | --- |
+| Esc | Cancel |
+| v / s | Split terminal right / down |
+| t | New terminal tab |
+| b | New browser tab |
+| k / d | Split browser right / down |
+| x | Close the focused pane, or its tab if it is the only pane |
+| q | Close the workspace (Enter confirms; Esc cancels) |
+
+In TTY, the old Ctrl+Shift+O/E/T/W/X shortcuts no longer trigger Herdr actions.
+Browser actions require a browser-enabled build and a local workspace. In
+Herdr, closing the last tab also closes its workspace.
 
 ## Project picker
 
