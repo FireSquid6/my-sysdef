@@ -2,6 +2,7 @@
   "global": {
     "ctrl-alt-t": "mod.open:tty-arcade",
     "ctrl-alt-h": "mod.open:tty-help",
+    "alt-space": "mod.open:tty-workspace-search",
     "alt-1": "tab.select:1",
     "alt-2": "tab.select:2",
     "alt-3": "tab.select:3",
