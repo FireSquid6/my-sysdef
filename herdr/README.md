@@ -15,11 +15,12 @@ This flake targets Linux, not Windows.
 
 ## Workspace search
 
-Press **Alt+Space** to search local and remote workspaces by name. Results are
-shown as `machine/workspace`. Type `des/sys` to match `desktop/sysdef`, add a
-second slash (`des/sys/`) to list matching workspaces' tabs, or type
-`des/sys/foo` to filter those tabs by name. Use **Up/Down** and **Enter**, or
-click a result, to jump there. **Escape** closes the search.
+Press **Ctrl+Space** or **Alt+Space** to search local and remote workspaces
+and background child agents. Results show the machine and workspace. Type
+`des/sys` to match `desktop/sysdef`, add a second slash (`des/sys/`) to list
+its tabs and child agents, or type `des/sys/foo` to filter their names. Select
+with **Up/Down** and **Enter**, or click: workspaces and tabs are selected,
+while a child agent opens in a terminal peek. **Escape** closes the search.
 
 ## Arcade
 

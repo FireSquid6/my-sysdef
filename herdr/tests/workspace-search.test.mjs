@@ -36,8 +36,25 @@ test("the second slash lists tabs, then the third segment filters and ranks them
   assert.equal(rows("lap/sys")[0].id, "laptop/s1");
 });
 
-test("Alt+Space opens the overlay in all layouts without replacing Go To", async () => {
+test("bare and scoped searches include live pane-less children and target their terminal IDs", () => {
+  const panes = [{ terminal: "laptop/core-parent", tab: "laptop/t1" }];
+  const terminals = [
+    { address: "laptop/middle", parent: "laptop/core-parent", state: "live", name: "pi-root" },
+    { address: "laptop/child", parent: "laptop/middle", state: "live", name: "pi-review-tests" },
+    { address: "laptop/dead", parent: "laptop/middle", state: "exited", name: "pi-review-old" },
+  ];
+  for (const query of ["rvw", "lap/sys/rvw"]) {
+    assert.deepEqual(searchRows(spaces, "desktop", query, terminals, panes).map(({ score, ...row }) => row), [
+      { id: "laptop/child", label: "laptop/sysdef/pi-review-tests", command: "terminal.peek" },
+    ]);
+  }
+  assert.equal(searchRows(spaces, "desktop", "des/sys/rvw", terminals, panes).length, 0);
+});
+
+test("Ctrl+Space and Alt+Space open search without replacing Go To", async () => {
   const keys = JSON.parse(await readFile(new URL("../keys.json", import.meta.url), "utf8"));
   assert.equal(keys.global["alt-space"], "mod.open:tty-workspace-search");
+  assert.equal(keys.global["ctrl-space"], "mod.open:tty-workspace-search");
+  assert.equal(keys["layout:tty"]["ctrl-space"], undefined);
   assert.equal(keys["layout:tty"]["alt-shift-f"], "mod.open:tty-picker");
 });

@@ -1,6 +1,6 @@
 import { View, div } from "gpui-kit";
 import { v_flex, InputState, Input, ScrollHandle } from "gpui-base";
-import { spaces, hc, run, theme, props, closeOverlay } from "herdr";
+import { spaces, panes, terminals, hc, run, theme, props, closeOverlay } from "herdr";
 import { searchRows } from "./model.js";
 
 export default class WorkspaceSearch extends View {
@@ -10,7 +10,7 @@ export default class WorkspaceSearch extends View {
     this.localName = "local";
     this.handle = cx.focus_handle();
     this.scroll = ScrollHandle.new();
-    this.input = InputState.new({ placeholder: "workspace or machine/workspace/tab" });
+    this.input = InputState.new({ placeholder: "Workspace, agent, or machine/workspace/tab" });
     this.input.on("change", (_event, cx) => {
       this.query = this.input.value();
       this.at = 0;
@@ -32,7 +32,7 @@ export default class WorkspaceSearch extends View {
     const all = spaces();
     // Use the desktop's familiar name unless a remote already has it.
     const desktop = this.localName === "kotoko" && !all.some(space => space.machine === "desktop");
-    return searchRows(all, desktop ? "desktop" : this.localName, this.query);
+    return searchRows(all, desktop ? "desktop" : this.localName, this.query, terminals(), panes());
   }
 
   close() { closeOverlay(props()?.overlay); }
@@ -40,7 +40,7 @@ export default class WorkspaceSearch extends View {
   choose(row) {
     if (!row) return;
     this.close();
-    run(row.command, { id: row.id });
+    run(row.command, row.command === "terminal.peek" ? { terminal: row.id } : { id: row.id });
   }
 
   navigate(event, cx) {
@@ -75,7 +75,7 @@ export default class WorkspaceSearch extends View {
       .bg(colors.popover).text_color(colors.foreground).text_size(13)
       .border_1().border_color(colors.border)
       .track_focus(this.handle).on_key_down((event, cx) => this.navigate(event, cx))
-      .child(div().font_semibold().text_size(15).child("Workspace search"))
+      .child(div().font_semibold().text_size(15).child("Workspace and agent search"))
       .child(Input.new(this.input).h(36).flex_none().text_size(13))
       .child(results);
   }

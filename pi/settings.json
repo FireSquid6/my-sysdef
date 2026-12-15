@@ -5,12 +5,10 @@
   "defaultProvider": "openai",
   "defaultModel": "gpt-6.1-sol",
   "packages": [
-    "npm:@tintinweb/pi-subagents",
     "npm:pi-context-view",
     "npm:@dietrichgebert/ponytail"
   ],
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.23.2",
     "{\"source\":\"npm:pi-context-view\",\"scope\":\"user\"}": "0.8.4"
   },
   "hideThinkingBlock": true

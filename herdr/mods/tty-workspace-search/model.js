@@ -14,7 +14,16 @@ function match(name, query) {
   return 3;
 }
 
-export function searchRows(spaces, localName, query) {
+function parentSpace(parent, byAddress, spaceByTerminal) {
+  const seen = new Set();
+  while (parent && !seen.has(parent)) {
+    if (spaceByTerminal.has(parent)) return spaceByTerminal.get(parent);
+    seen.add(parent);
+    parent = byAddress.get(parent)?.parent;
+  }
+}
+
+export function searchRows(spaces, localName, query, terminals = [], panes = []) {
   const [first, second, ...rest] = query.toLowerCase().split("/").map(part => part.trim());
   const machineQuery = second === undefined ? "" : first;
   const spaceQuery = second ?? first;
@@ -36,6 +45,24 @@ export function searchRows(spaces, localName, query) {
       rows.push({
         id: tab.id, command: "tab.select", label: `${label}/${tab.name}`, score: score + tabScore,
       });
+    }
+  }
+  if (first || second || rest.length) {
+    const spaceByTab = new Map(spaces.flatMap(space => space.tabs.map(tab => [tab.id, space])));
+    const spaceByTerminal = new Map(panes.map(pane => [pane.terminal, spaceByTab.get(pane.tab)]));
+    const byAddress = new Map(terminals.map(terminal => [terminal.address, terminal]));
+    for (const child of terminals) {
+      if (child.state !== "live" || !child.parent || spaceByTerminal.get(child.address)) continue;
+      const space = parentSpace(child.parent, byAddress, spaceByTerminal);
+      const remote = child.address.includes("/") ? child.address.split("/", 1)[0] : null;
+      const machine = (space ? space.machine : remote) ?? localName;
+      const name = child.name || child.template || child.program?.name || child.address;
+      const childQuery = rest.length ? tabQuery : spaceQuery;
+      const scope = rest.length ? match(space?.name ?? "", spaceQuery) : 0;
+      const score = match(machine, machineQuery) + scope + match(name, childQuery);
+      if (!Number.isFinite(score)) continue;
+      const location = space ? `${machine}/${space.name}` : machine;
+      rows.push({ id: child.address, command: "terminal.peek", label: `${location}/${name}`, score });
     }
   }
   return rows.sort((left, right) => left.score - right.score);

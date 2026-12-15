@@ -29,6 +29,20 @@ describe("Vendored Pi skills", () => {
     expect(content).toContain("hc --skill");
     expect(content).toContain("hc send --if idle");
   });
+  test("Pi delegates through Herdr and rejects invalid task names before launching", () => {
+    const settings = JSON.parse(read("pi/settings.json"));
+    expect(settings.packages).not.toContain("npm:@tintinweb/pi-subagents");
+    expect(read("pi/AGENTS.md")).toContain("pi-<task>");
+    const script = path.join(root, "scripts/herdr-delegate.ts");
+    const invalid = Bun.spawnSync([process.execPath, script, "same", "pi-one-two-three", "brief"]);
+    expect(invalid.exitCode).toBe(1);
+    expect(invalid.stderr.toString()).toContain("one or two words");
+    const noParent = Bun.spawnSync([process.execPath, script, "same", "pi-review", "brief"], {
+      env: { ...process.env, HC_TERMINAL_ID: "" },
+    });
+    expect(noParent.exitCode).toBe(1);
+    expect(noParent.stderr.toString()).toContain("from a Herdr terminal");
+  });
   test("adm is the default for Linux desktop and mobile application work", () => {
     const content = read("pi/skills/adm/SKILL.md");
     expect(content).toMatch(/^---\nname: adm\ndescription: .+\n/);
