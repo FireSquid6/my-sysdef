@@ -5,9 +5,9 @@ import { readFile } from "node:fs/promises";
 const keys = JSON.parse(await readFile(new URL("../keys.json", import.meta.url), "utf8"));
 const source = await readFile(new URL("../mods/tty-workspace-chrome/main.js", import.meta.url), "utf8");
 
-test("focus shortcuts collapse the left rail and toggle the right panel, with no hide-sidebar or old Go To binding", () => {
+test("focus shortcuts collapse the left rail without obsolete right-panel or Go To bindings", () => {
   assert.equal(keys["layout:tty"]["ctrl-shift-b"], "tty-workspace-chrome.toggle-sidebar");
-  assert.equal(keys["layout:tty"]["ctrl-shift-h"], "layout.toggle:panel");
+  assert.equal(keys["layout:tty"]["ctrl-shift-h"], undefined);
   assert.equal(keys["layout:tty"]["alt-shift-f"], "mod.open:tty-picker");
   assert.equal(keys.global["alt-shift-f"], "mod.open:picker");
   for (const section of Object.values(keys)) {

@@ -1,18 +1,5 @@
-import { closeOverlay, exec, notify, openOverlay, spaces } from "herdr";
-
-async function core(args, timeout) {
-  const result = await exec("hc", ["--json", ...args], { timeout });
-  if (result.code !== 0) throw new Error(result.stderr || result.stdout || `hc ${args[0]} failed`);
-  return JSON.parse(result.stdout);
-}
-
-async function waitForExit(terminal) {
-  for (;;) {
-    const result = await core(["wait", terminal, "--timeout", "180"], 195_000);
-    if (result.ended) return result;
-    if (result.reason !== "timeout") throw new Error(`Could not wait for worktree.ts: ${result.reason}`);
-  }
-}
+import { closeOverlay, notify, openOverlay, spaces } from "herdr";
+import { core, openTerminalPopup, waitForExit } from "./terminal-popup.js";
 
 export class WorktreePopup {
   open(cx) {
@@ -39,13 +26,7 @@ export class WorktreePopup {
       + 'exec "${SCRIPTS_DIR:?worktree.ts is not on PATH and SCRIPTS_DIR is unset}/worktree.ts" --herdr';
     const { address: terminal } = await core([...args, "--", "sh", "-c", launch]);
     if (!terminal) throw new Error("Herdr Core did not return a worktree terminal address");
-    const overlay = openOverlay({ kind: "dialog", modal: true, frame: "none", width: 0.75, height: 0.7,
-      layout: { id: "worktree-run", type: "column", background: "background", terminal_padding: [8, 10],
-        children: [
-          { id: "worktree-title", type: "block", size: { px: 32 },
-            content: { mod: "tty-worktree-terminal", props: { terminal, folder } } },
-          { id: "worktree-shell", type: "block", content: { terminal } },
-        ] } });
+    const overlay = openTerminalPopup(terminal, folder, "Worktree");
     let project, ended = false;
     try {
       const result = await waitForExit(terminal);

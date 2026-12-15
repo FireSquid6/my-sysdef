@@ -74,25 +74,20 @@ test("Changes keyboard activates buttons and Escape closes upstream preview", ()
   view.remoteDiff = true; view.navigate(event("escape"), cx);
   assert.equal(view.remoteDiff, false); assert.equal(view.focusArea, "files");
 });
-test("panel commands reveal the panel and terminal return has cross-tab fallback", async () => {
-  const calls = [], shared = [], commands = ["files", "changes", "repo", "terminal"];
+test("tool shortcuts open popups and terminal return keeps its cross-tab fallback", async () => {
+  const calls = [], tools = [], commands = ["yazi", "lazygit", "gh-dash", "terminal"];
   const Tabs = await load("tty-tabs", {
     QuickTerminal: class { hide() {} }, WorktreePopup: class {},
-    ScrollHandle: { new() { return {}; } }, localStorage: { getItem() { return null; } },
+    ToolPopup: class { open(program) { tools.push(program); } },
+    ScrollHandle: { new() { return {}; } },
     nextCommand: () => commands.length ? Promise.resolve(commands.shift()) : new Promise(() => {}),
-    run: (command, args) => calls.push([command, args]), setShared: (key, value) => shared.push([key, value]),
+    run: (command, args) => calls.push([command, args]),
     focused: () => ({ tab: "mod-only" }), panes: () => [{ tab: "terminal-tab", terminal: "t1" }],
   });
   new Tabs().init({}, { spawn(task) { task(cx); }, ...cx });
   for (let i = 0; i < 5; i++) await Promise.resolve();
-  assert.deepEqual(calls, [
-    ["layout.select", { stack: "panel-body", child: "files" }], ["layout.show", { id: "panel" }],
-    ["layout.select", { stack: "panel-body", child: "changes" }], ["layout.show", { id: "panel" }],
-    ["layout.select", { stack: "panel-body", child: "repo" }], ["layout.show", { id: "panel" }],
-    ["tab.select", { id: "terminal-tab" }], ["pane.focus", { terminal: "t1" }],
-  ]);
-  assert.equal(shared[0][1].id, "files"); assert.equal(shared[1][1].id, "changes");
-  assert.equal(shared[2][1].id, "repo"); assert.equal(shared[3][1], null);
+  assert.deepEqual(tools, ["yazi", "lazygit", "gh-dash"]);
+  assert.deepEqual(calls, [["tab.select", { id: "terminal-tab" }], ["pane.focus", { terminal: "t1" }]]);
 });
 test("numeric prefixes move Files by 10j and 4k and then reset", () => {
   const view = files();

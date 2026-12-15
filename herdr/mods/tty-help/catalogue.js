@@ -3,9 +3,6 @@ import { keys, shared } from "herdr";
 
 export const TABS = [
   ["general", "General", []], ["terminal", "Terminal", [["Ctrl+Tab", "Forward to terminal program when quick terminal is closed"]]],
-  ["tty-files", "Files", [["/", "Search files"], ["j/k, arrows", "Move; prefix with a count"], ["g / G", "First / last row"], ["h/l, left/right", "Collapse / expand folder"], ["Enter", "Expand folder or preview file"], ["h / Escape", "Back from preview; Escape leaves search"]]],
-  ["tty-changes", "Changes", [["Ctrl+Tab", "Cycle files, preview, message and available action buttons"], ["j/k, arrows; g/G", "Navigate list or diff; numeric count supported"], ["h/l", "List / preview; move between buttons"], ["i", "Edit commit message"], ["Enter / Space", "Activate focused button"], ["Escape", "Leave input/preview or close upstream diff"]]],
-  ["tty-repo", "Repo", [["Ctrl+Tab / h / l", "Cycle sections (h returns from detail first)"], ["j/k; g/G", "Rows or detail scroll; numeric count supported"], ["/", "Filter; Enter applies; Escape leaves search"], ["Enter", "Open detail"], ["r", "Refresh all sections"], ["o", "Open URL in local browser (best effort)"]]],
   ["source-picker", "Projects", [["Type", "Filter directories or enter path"], ["Up/Down", "Choose directory"], ["Tab", "Browse selected directory"], ["Enter", "Open project"], ["Ctrl+Tab", "Cycle machine"], ["Escape", "Cancel"]]],
   ["tty-picker", "Tabs", [["Type", "Filter spaces and tabs"], ["Up/Down", "Choose result"], ["Enter", "Activate result"], ["Ctrl+d", "Close selected tab (normal safety confirmation applies)"], ["Escape", "Cancel"]]],
   ["tty-menu", "Menu", [["Up/Down", "Choose action"], ["Enter", "Activate"], ["Escape", "Dismiss"]]],

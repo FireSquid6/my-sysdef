@@ -58,6 +58,7 @@ let
     uv
     git
     gh
+    gh-dash
     personalPackages.nanosync
     personalPackages.adm
     personalPackages.pi

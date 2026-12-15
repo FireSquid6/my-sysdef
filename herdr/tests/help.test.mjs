@@ -10,7 +10,8 @@ test("catalogue covers custom interfaces and merges effective bindings by sectio
     { section: "global", keys: "alt-f", action: "old" }, { section: "layout:tty", keys: "alt-f", action: "new" },
     { section: "terminal", keys: "alt-f", action: "terminal" }, { section: "layout:other", keys: "x", action: "wrong" },
   ] }, "TABS, rowsFor");
-  assert.equal(api.TABS.length, 22);
+  const retired = ["tty-files", "tty-changes", "tty-repo"];
+  assert.ok(!api.TABS.some(([id]) => retired.includes(id)));
   assert.ok(api.rowsFor("tty-zachtronics").some(r => r[0] === "u / y"));
   assert.ok(api.rowsFor("tty-2048").some(r => r[0] === "u"));
   assert.ok(api.rowsFor("tty-breakout").some(r => r[0] === "p"));
