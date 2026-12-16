@@ -58,7 +58,7 @@ let
   desktop = (pkgs.herdr-desktop.override { herdr-core = core; }).overrideAttrs (old: {
     version = "0.1.21";
     src = packageSources.herdr-app;
-    buildInputs = old.buildInputs ++ [ pkgs.aws-lc ];
+    buildInputs = old.buildInputs ++ [ pkgs.aws-lc ] ++ pkgs.lib.optional browserEnabled pkgs.ffmpeg-headless;
     nativeCheckInputs = old.nativeCheckInputs ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.util-linux;
     postPatch = pkgs.lib.replaceStrings
       [
@@ -81,6 +81,16 @@ let
         substituteInPlace src/mods.rs \
           --replace-fail '/bin/bash' '${pkgs.bash}/bin/bash'
       '';
+    preCheck = old.preCheck
+      + pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+        substituteInPlace src/wsl/find-core.sh \
+          --replace-fail 'command -p od ' '${pkgs.coreutils}/bin/od '
+      ''
+      + pkgs.lib.optionalString browserEnabled ''
+        substituteInPlace src/window/browser_review_tests.rs \
+          --replace-fail 'slot.browser_peer = ' 'slot.network_peer = '
+        export LD_LIBRARY_PATH=${cef.runtime}:"$LD_LIBRARY_PATH"
+      '';
     cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
       pname = "herdr-desktop";
       version = "0.1.21";
@@ -92,9 +102,6 @@ let
     cargoCheckFeatures = (old.cargoCheckFeatures or [ ]) ++ [ "browser" ];
     env = (old.env or { }) // { CEF_PATH = "${cef.sdk}"; };
     nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.makeWrapper ];
-    preCheck = old.preCheck + ''
-      export LD_LIBRARY_PATH=${cef.runtime}:"$LD_LIBRARY_PATH"
-    '';
     postFixup = old.postFixup + ''
       # Point CEF at the staged libcef so it can resolve sibling ICU data.
       stage="$out/libexec/herdr"
