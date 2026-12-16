@@ -15,4 +15,4 @@
 ## Herdr agents
 
 - Work directly by default. When delegating, load the `herdr-orchestration` skill and use Herdr rather than Pi subagent or workflow tools. Use a background Herdr child in the current checkout unless the task requires another branch. For a different branch, use the skill's worktree and workspace workflow.
-- When starting a new task, name your own Herdr tab `pi-<task>`: use one or two short lowercase words, joined with a hyphen (for example `pi-fix-tests`). Match `$HC_TERMINAL_ID` to the terminal in `herdr-app ls` and rename that exact tab ID. Do not rename the focused tab by assumption. If you have no tab (a background child) or cannot verify its ID, skip the rename; the delegator gives a background child its `pi-<task>` terminal name at launch.
+- When a background child finishes its assigned task, collect and verify its result, then close its terminal (`hc kill` if it is still live, then `hc rm`). Do not leave completed children running unless the user asks you to keep them. Only close children you launched, not separate branch workspaces or user-owned agents.

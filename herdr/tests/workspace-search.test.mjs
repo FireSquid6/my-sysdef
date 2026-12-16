@@ -51,10 +51,26 @@ test("bare and scoped searches include live pane-less children and target their 
   assert.equal(searchRows(spaces, "desktop", "des/sys/rvw", terminals, panes).length, 0);
 });
 
-test("Alt+Space opens search without replacing the pane menu or Go To", async () => {
+test("child picker lists only live children belonging to the current workspace", () => {
+  const panes = [{ terminal: "desktop-parent", tab: "t1" }, { terminal: "laptop-parent", tab: "laptop/t1" }];
+  const terminals = [
+    { address: "root", parent: "desktop-parent", state: "live", name: "pi-run" },
+    { address: "child", parent: "root", state: "live", name: "pi-review" },
+    { address: "other", parent: "laptop-parent", state: "live", name: "pi-other" },
+    { address: "dead", parent: "desktop-parent", state: "exited", name: "pi-old" },
+  ];
+  const pick = query => searchRows(spaces, "desktop", query, terminals, panes, "s1");
+  assert.deepEqual(pick("").map(row => row.label), ["pi-run", "pi-review"]);
+  assert.deepEqual(pick("rvw").map(row => row.id), ["child"]);
+  assert.deepEqual(pick("other"), []);
+});
+
+test("search, child picker, and pane menu have separate shortcuts", async () => {
   const keys = JSON.parse(await readFile(new URL("../keys.json", import.meta.url), "utf8"));
   assert.equal(keys.global["alt-space"], "mod.open:tty-workspace-search");
   assert.equal(keys.global["ctrl-space"], undefined);
   assert.equal(keys["layout:tty"]["ctrl-space"], "mod.open:tty-pane-commands");
+  assert.equal(keys["layout:tty"]["ctrl-shift-space"], "tty-tabs.children");
+  assert.equal(keys["layout:tty"]["alt-escape"], "tty-tabs.close-peek");
   assert.equal(keys["layout:tty"]["alt-shift-f"], "mod.open:tty-picker");
 });

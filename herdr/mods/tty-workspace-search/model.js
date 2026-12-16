@@ -23,13 +23,14 @@ function parentSpace(parent, byAddress, spaceByTerminal) {
   }
 }
 
-export function searchRows(spaces, localName, query, terminals = [], panes = []) {
-  const [first, second, ...rest] = query.toLowerCase().split("/").map(part => part.trim());
+export function searchRows(spaces, localName, query, terminals = [], panes = [], childSpace) {
+  const terms = query.toLowerCase().trim();
+  const [first, second, ...rest] = childSpace ? [terms] : terms.split("/").map(part => part.trim());
   const machineQuery = second === undefined ? "" : first;
   const spaceQuery = second ?? first;
   const tabQuery = rest.join("/");
   const rows = [];
-  for (const space of spaces) {
+  for (const space of childSpace ? [] : spaces) {
     const machine = space.machine ?? localName;
     const score = match(machine, machineQuery) + match(space.name, spaceQuery);
     if (!Number.isFinite(score)) continue;
@@ -47,13 +48,16 @@ export function searchRows(spaces, localName, query, terminals = [], panes = [])
       });
     }
   }
-  if (first || second || rest.length) {
+  if (childSpace || first || second || rest.length) {
     const spaceByTab = new Map(spaces.flatMap(space => space.tabs.map(tab => [tab.id, space])));
     const spaceByTerminal = new Map(panes.map(pane => [pane.terminal, spaceByTab.get(pane.tab)]));
     const byAddress = new Map(terminals.map(terminal => [terminal.address, terminal]));
     for (const child of terminals) {
-      if (child.state !== "live" || !child.parent || spaceByTerminal.get(child.address)) continue;
-      const space = parentSpace(child.parent, byAddress, spaceByTerminal);
+      if (child.state !== "live" || !child.parent) continue;
+      const ownSpace = spaceByTerminal.get(child.address);
+      if (ownSpace && !childSpace) continue;
+      const space = ownSpace ?? parentSpace(child.parent, byAddress, spaceByTerminal);
+      if (childSpace && space?.id !== childSpace) continue;
       const remote = child.address.includes("/") ? child.address.split("/", 1)[0] : null;
       const machine = (space ? space.machine : remote) ?? localName;
       const name = child.name || child.template || child.program?.name || child.address;
@@ -62,7 +66,8 @@ export function searchRows(spaces, localName, query, terminals = [], panes = [])
       const score = match(machine, machineQuery) + scope + match(name, childQuery);
       if (!Number.isFinite(score)) continue;
       const location = space ? `${machine}/${space.name}` : machine;
-      rows.push({ id: child.address, command: "terminal.peek", label: `${location}/${name}`, score });
+      const label = childSpace ? name : `${location}/${name}`;
+      rows.push({ id: child.address, command: "terminal.peek", label, score });
     }
   }
   return rows.sort((left, right) => left.score - right.score);

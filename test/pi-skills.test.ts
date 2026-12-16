@@ -32,7 +32,6 @@ describe("Vendored Pi skills", () => {
   test("Pi delegates through Herdr and rejects invalid task names before launching", () => {
     const settings = JSON.parse(read("pi/settings.json"));
     expect(settings.packages).not.toContain("npm:@tintinweb/pi-subagents");
-    expect(read("pi/AGENTS.md")).toContain("pi-<task>");
     const script = path.join(root, "scripts/herdr-delegate.ts");
     const invalid = Bun.spawnSync([process.execPath, script, "same", "pi-one-two-three", "brief"]);
     expect(invalid.exitCode).toBe(1);

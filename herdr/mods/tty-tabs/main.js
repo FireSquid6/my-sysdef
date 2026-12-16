@@ -1,6 +1,6 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, focused, run, openOverlay, theme, window, shared, layout, settings, nextCommand } from "herdr";
+import { spaces, panes, focused, run, openOverlay, closeOverlay, theme, window, shared, layout, settings, nextCommand } from "herdr";
 import { QuickTerminal } from "./quick-terminal.js";
 import { ToolPopup } from "./terminal-popup.js";
 import { WorktreePopup } from "./worktree-popup.js";
@@ -30,6 +30,13 @@ export default class Tabs extends View {
         else if (command === "quick") this.quick.toggle(cx);
         else if (command === "quick-cycle") this.quick.cycle(cx);
         else if (command === "worktree") this.worktree.open(cx);
+        else if (command.startsWith("peek:")) this.peekChild(command.slice("peek:".length));
+        else if (command === "close-peek") this.closeChildPeek();
+        else if (command === "children") {
+          const workspace = spaces().find(space => space.active);
+          if (workspace) openOverlay({ kind: "dialog", mod: "tty-workspace-search",
+            width: 640, height: 420, props: { childSpace: workspace.id } });
+        }
         else if (["yazi", "lazygit", "gh-dash"].includes(command)) this.tools.open(command, cx);
         else if (command === "terminal") {
           this.quick.hide();
@@ -47,6 +54,28 @@ export default class Tabs extends View {
         cx.notify();
       }
     });
+  }
+
+  closeChildPeek() {
+    if (this.childPeek) closeOverlay(this.childPeek);
+    this.childPeek = null;
+    run("overlay.close", { id: "terminal-peek" });
+  }
+
+  peekChild(terminal) {
+    this.closeChildPeek();
+    this.childPeek = openOverlay({ kind: "dialog", width: 0.8, height: 0.8,
+      layout: { type: "column", children: [
+        { type: "block", size: { px: 34 }, content: { mod: "tty-peek", props: { terminal } } },
+        { type: "block", content: { terminal } },
+      ] } });
+  }
+
+  tabTitle(tab, tabPanes) {
+    const piPanes = tabPanes.filter(pane => pane.terminal && pane.program?.key === "pi").length;
+    if (piPanes > 1) return `pi-${piPanes}-panes`;
+    const program = tabPanes.find(pane => pane.program?.agent)?.program ?? tabPanes[0]?.program;
+    return /^tb\d+$/.test(tab.name) ? program?.name ?? "Terminal" : tab.name;
   }
 
   render() {
@@ -68,9 +97,9 @@ export default class Tabs extends View {
     const stop = (_e, cx) => cx.stop_propagation();
     const button = (id, label, action) => div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(0).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
       .on_mouse_down("left", stop).on_click(action).child(label);
+    const allPanes = panes();
     const item = (c, i) => {
-      const program = panes().find(p => p.tab === c.id && p.program?.agent)?.program ?? panes().find(p => p.tab === c.id)?.program;
-      const name = /^tb\d+$/.test(c.name) ? program?.name ?? "Terminal" : c.name;
+      const name = this.tabTitle(c, allPanes.filter(pane => pane.tab === c.id));
       return h_flex().id(`tab-${c.id}`).h(29).px(10).gap(7).rounded(0).items_center().flex_none().text_size(12.8)
         // A rename or status dot on this or an earlier tab can push the active one out.
         .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))

@@ -22,6 +22,10 @@ its tabs and child agents, or type `des/sys/foo` to filter their names. Select
 with **Up/Down** and **Enter**, or click: workspaces and tabs are selected,
 while a child agent opens in a terminal peek. **Escape** closes the search.
 
+In TTY, **Ctrl+Shift+Space** searches just the current workspace's live child
+agents. If there's only one, it opens directly. **Alt+Escape** closes a terminal
+peek without stopping the agent; plain **Escape** still goes to the program.
+
 ## Arcade
 
 Press **Ctrl+Alt+T** to choose Tetris, Minesweeper, Klondike Solitaire, 2048,

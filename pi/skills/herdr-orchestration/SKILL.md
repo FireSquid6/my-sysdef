@@ -113,7 +113,9 @@ For remote commands/files use `hc exec --on <machine> --cwd /absolute/repo ...` 
 
 Summarize confirmed results, tests actually run, and unresolved blockers. Inspect and integrate changes before reporting completion. Keep long reports in files rather than flooding terminal input.
 
-Once results are accepted, close only helpers you started and no longer need:
+When a child finishes its task, collect and verify the result, then close its
+terminal promptly. Kill it only if still live, then remove the finished record.
+Do not defer cleanup until your own session ends.
 
 ```sh
 hc kill review-example

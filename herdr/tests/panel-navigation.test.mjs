@@ -89,6 +89,34 @@ test("tool shortcuts open popups and terminal return keeps its cross-tab fallbac
   assert.deepEqual(tools, ["yazi", "lazygit", "gh-dash"]);
   assert.deepEqual(calls, [["tab.select", { id: "terminal-tab" }], ["pane.focus", { terminal: "t1" }]]);
 });
+test("child peek uses the TTY header and closes without a terminal command", async () => {
+  const overlays = [], closed = [], calls = [];
+  const Tabs = await load("tty-tabs", {
+    openOverlay: spec => { overlays.push(spec); return "child-peek"; },
+    closeOverlay: id => closed.push(id),
+    run: (command, args) => calls.push([command, args]),
+  });
+  const tabs = new Tabs();
+  tabs.peekChild("remote/t2");
+  assert.deepEqual(overlays[0].layout.children.map(block => block.content), [
+    { mod: "tty-peek", props: { terminal: "remote/t2" } }, { terminal: "remote/t2" },
+  ]);
+  tabs.closeChildPeek();
+  assert.deepEqual(closed, ["child-peek"]);
+  assert.ok(calls.every(([command]) => command === "overlay.close"));
+});
+
+test("tab titles count only Pi-controlled panes and retain the task name with one Pi", async () => {
+  const Tabs = await load("tty-tabs");
+  const tabs = new Tabs();
+  const pi = { terminal: "t1", program: { key: "pi", agent: true } };
+  const other = { terminal: "t2", program: { key: "claude", agent: true } };
+  const task = { name: "pi-fix-parser" };
+  assert.equal(tabs.tabTitle(task, [pi, other]), "pi-fix-parser");
+  assert.equal(tabs.tabTitle(task, [pi, other, { ...pi, terminal: "t3" }]), "pi-2-panes");
+  assert.equal(tabs.tabTitle(task, [pi, { program: pi.program }]), "pi-fix-parser");
+});
+
 test("numeric prefixes move Files by 10j and 4k and then reset", () => {
   const view = files();
   view.visible = Array.from({ length: 30 }, (_, i) => ({ path: `file-${i}`, dir: false }));

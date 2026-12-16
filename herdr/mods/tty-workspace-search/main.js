@@ -1,16 +1,18 @@
 import { View, div } from "gpui-kit";
 import { v_flex, InputState, Input, ScrollHandle } from "gpui-base";
-import { spaces, panes, terminals, hc, run, theme, props, closeOverlay } from "herdr";
+import { spaces, panes, terminals, hc, run, theme, props, closeOverlay, shared } from "herdr";
 import { searchRows } from "./model.js";
 
 export default class WorkspaceSearch extends View {
   init(_props, cx) {
+    this.childSpace = props()?.childSpace;
     this.query = "";
     this.at = 0;
     this.localName = "local";
     this.handle = cx.focus_handle();
     this.scroll = ScrollHandle.new();
-    this.input = InputState.new({ placeholder: "Workspace, agent, or machine/workspace/tab" });
+    this.input = InputState.new({ placeholder: this.childSpace
+      ? "Search child agents…" : "Workspace, agent, or machine/workspace/tab" });
     this.input.on("change", (_event, cx) => {
       this.query = this.input.value();
       this.at = 0;
@@ -20,6 +22,14 @@ export default class WorkspaceSearch extends View {
     this.input.on("submit", () => this.choose(this.rows()[this.at]));
     this.input.focus();
 
+    if (this.childSpace) {
+      cx.timer.after(0, () => {
+        if (this.query) return;
+        const rows = this.rows();
+        if (rows.length === 1) this.choose(rows[0]);
+      });
+      return;
+    }
     cx.spawn(async cx => {
       const result = await hc(["server", "status", "--json"]);
       if (result.code !== 0) return;
@@ -32,7 +42,8 @@ export default class WorkspaceSearch extends View {
     const all = spaces();
     // Use the desktop's familiar name unless a remote already has it.
     const desktop = this.localName === "kotoko" && !all.some(space => space.machine === "desktop");
-    return searchRows(all, desktop ? "desktop" : this.localName, this.query, terminals(), panes());
+    return searchRows(all, desktop ? "desktop" : this.localName,
+      this.query, terminals(), panes(), this.childSpace);
   }
 
   close() { closeOverlay(props()?.overlay); }
@@ -40,7 +51,10 @@ export default class WorkspaceSearch extends View {
   choose(row) {
     if (!row) return;
     this.close();
-    run(row.command, row.command === "terminal.peek" ? { terminal: row.id } : { id: row.id });
+    if (row.command === "terminal.peek") {
+      if (shared("layout") === "tty") run(`tty-tabs.peek:${row.id}`);
+      else run("terminal.peek", { terminal: row.id });
+    } else run(row.command, { id: row.id });
   }
 
   navigate(event, cx) {
@@ -62,6 +76,7 @@ export default class WorkspaceSearch extends View {
     const colors = theme();
     const rows = this.rows();
     this.at = Math.min(this.at, Math.max(0, rows.length - 1));
+    const empty = this.childSpace && !this.query ? "No live child agents in this workspace" : "No matches";
     const results = v_flex().id("workspace-results").flex_1().min_h(0)
       .overflow_y_scroll().track_scroll(this.scroll)
       .children(rows.map((row, index) => div().id(`result-${row.command}-${row.id}`)
@@ -70,12 +85,13 @@ export default class WorkspaceSearch extends View {
         .hover(el => el.bg(colors.hover)).cursor_pointer()
         .tooltip(row.label).on_click(() => this.choose(row))
         .child(div().min_w(0).truncate().child(row.label))))
-      .when(!rows.length, el => el.child(div().p(10).text_color(colors.dim).child("No matches")));
+      .when(!rows.length, el => el.child(div().p(10).text_color(colors.dim).child(empty)));
     return v_flex().id("workspace-search").size_full().min_h(0).p(16).gap(10)
       .bg(colors.popover).text_color(colors.foreground).text_size(13)
       .border_1().border_color(colors.border)
       .track_focus(this.handle).on_key_down((event, cx) => this.navigate(event, cx))
-      .child(div().font_semibold().text_size(15).child("Workspace and agent search"))
+      .child(div().font_semibold().text_size(15)
+        .child(this.childSpace ? "Child agents" : "Workspace and agent search"))
       .child(Input.new(this.input).h(36).flex_none().text_size(13))
       .child(results);
   }

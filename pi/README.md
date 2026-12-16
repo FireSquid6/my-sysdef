@@ -196,6 +196,20 @@ a desktop shell, or install packages.
 
 Tests: `bun test test/pi-skills.test.ts`.
 
+## Herdr tab titles
+
+For each interactive text prompt in a Herdr tab, `herdr-tab-title.ts` uses the
+available authenticated text model with the lowest estimated request cost to
+choose whether to keep the title or replace it with `pi-` and up to three words.
+The request includes only the current title and the first 6,000 characters of
+the prompt, not conversation history or attachments. If the request fails or
+no model is available, the title stays put.
+
+The extension targets its own tab, never the selected tab, and skips pane-less
+children and tabs already in `pi-N-panes` mode. Only Pi panes count toward that
+mode; shells and other agents don't count. Run `/reload` in existing Pi sessions
+to pick up the extension.
+
 ## Delegation policy
 
 Work directly by default. Subagents remain available for explicit requests,
@@ -205,8 +219,7 @@ normal path for research, exploration, or implementation.
 `pi-subagents` is no longer loaded by the shared Pi settings. Same-branch helpers
 run as Herdr children; different-branch helpers get a worktree and a Ctrl+O-style
 workspace. `scripts/herdr-delegate.ts` implements both paths and the Herdr skill
-describes when to use them. Pi should rename its own task tab to `pi-<task>`
-using one or two hyphen-separated words. Pane-less children get that name at launch.
+describes when to use them.
 Run `/reload` (or restart Pi) in existing sessions to pick up the policy.
 
 Credentials (`auth.json`), sessions, model cache (`models-store.json`), and the

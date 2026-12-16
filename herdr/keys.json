@@ -65,6 +65,8 @@
   },
   "layout:tty": {
     "ctrl-space": "mod.open:tty-pane-commands",
+    "ctrl-shift-space": "tty-tabs.children",
+    "alt-escape": "tty-tabs.close-peek",
     "ctrl-shift-o": "terminal",
     "ctrl-shift-e": "terminal",
     "ctrl-shift-t": "terminal",
