@@ -292,7 +292,7 @@ from this directory; `herdr-app check` can validate each `mods/tty-*` game.
 
 ## Pane and tab shortcuts
 
-Press **Ctrl+Shift+Space** to see the available actions, then press one key:
+Press **Ctrl+Space** to see the available actions, then press one key:
 
 | Key | Action |
 | --- | --- |

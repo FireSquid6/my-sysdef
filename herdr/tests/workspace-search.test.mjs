@@ -51,10 +51,10 @@ test("bare and scoped searches include live pane-less children and target their 
   assert.equal(searchRows(spaces, "desktop", "des/sys/rvw", terminals, panes).length, 0);
 });
 
-test("Ctrl+Space and Alt+Space open search without replacing Go To", async () => {
+test("Alt+Space opens search without replacing the pane menu or Go To", async () => {
   const keys = JSON.parse(await readFile(new URL("../keys.json", import.meta.url), "utf8"));
   assert.equal(keys.global["alt-space"], "mod.open:tty-workspace-search");
-  assert.equal(keys.global["ctrl-space"], "mod.open:tty-workspace-search");
-  assert.equal(keys["layout:tty"]["ctrl-space"], undefined);
+  assert.equal(keys.global["ctrl-space"], undefined);
+  assert.equal(keys["layout:tty"]["ctrl-space"], "mod.open:tty-pane-commands");
   assert.equal(keys["layout:tty"]["alt-shift-f"], "mod.open:tty-picker");
 });

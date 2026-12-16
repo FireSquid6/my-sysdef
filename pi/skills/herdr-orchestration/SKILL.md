@@ -57,7 +57,7 @@ Use `--if idle` when the message should start only on an idle agent; a status mi
 
 For Pi delegation, default to the same branch and checkout. Start the helper
 from your Herdr terminal so it appears as your child in the Agents sidebar and
-in Ctrl+Space search. Do not swap branches in a shared checkout. Give concurrent
+in Alt+Space search. Do not swap branches in a shared checkout. Give concurrent
 editors non-overlapping file ownership.
 
 ```sh

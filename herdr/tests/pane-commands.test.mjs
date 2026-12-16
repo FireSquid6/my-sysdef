@@ -19,10 +19,10 @@ function popup(tabPanes = []) {
   };
 }
 
-test("TTY uses the Ctrl+Shift+Space dialog instead of the direct pane and tab shortcuts", async () => {
+test("TTY uses the Ctrl+Space dialog instead of the direct pane and tab shortcuts", async () => {
   const keys = JSON.parse(await readFile(new URL("../keys.json", import.meta.url)));
   const tty = keys["layout:tty"];
-  assert.equal(tty["ctrl-shift-space"], "mod.open:tty-pane-commands");
+  assert.equal(tty["ctrl-space"], "mod.open:tty-pane-commands");
   for (const suffix of ["o", "e", "t", "w", "x"]) {
     assert.equal(tty[`ctrl-shift-${suffix}`], "terminal");
   }
