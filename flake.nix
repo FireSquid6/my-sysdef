@@ -6,21 +6,21 @@
     hermes.url = "github:NousResearch/hermes-agent";
     pi.url = "github:earendil-works/pi/v1.10.0";
     pi-chat.url = "git+https://github.com/FireSquid6/pi-chat?ref=main";
-    adm.url = "git+https://github.com/FireSquid6/agent-workspace-interface";
+    adm.url = "git+https://github.com/FireSquid6/agent-workspace-interface?ref=main&rev=321cddf16c946e6b8935e3992f65c276893aff66";
     nanosync = {
       url = "github:firesquid6/nanosync";
       inputs.nixpkgs.follows = "nixpkgs-desktop";
     };
     herdr-app = {
-      url = "git+https://github.com/firesquid6/herdr-app?submodules=1";
+      url = "git+https://github.com/firesquid6/herdr-app?ref=master&rev=b48f3d590b28844418e3efaa72cc90460990500c&submodules=1";
       flake = false;
     };
     herdr-browser = {
-      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=412a0e1653c7667d5d1624450d2baabe3794e455";
+      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=fd5c7059fffca097fbaee06d64cb03696937b94e";
       flake = false;
     };
     herdr-core = {
-      url = "git+https://github.com/firesquid6/herdr-core?submodules=1";
+      url = "git+https://github.com/firesquid6/herdr-core?ref=master&rev=39edb4a006f0c3d07305c1fb807f9d8fd8e6da87&submodules=1";
       flake = false;
     };
     nixgl = {
