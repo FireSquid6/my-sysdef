@@ -108,6 +108,24 @@ If migrating a manual install, back up `~/.local/bin/nanosync` after activation
 so it cannot shadow the Nix executable. Upstream's current command/state format
 is a breaking redesign; review its operations documentation before using old data.
 
+## Herdr machine onboarding
+
+Run `./onboard.sh` from an up-to-date sysdef checkout on the machine you want
+to enroll. It uses the machine's Tailscale name, not its OS hostname. Each
+host needs Herdr Core, a tailnet SSH server with an Ed25519 host key, and a
+user who can log in over SSH. The invoking machine also needs `tailscale`,
+`jq`, and OpenSSH tools. If prompted, log in to `desktop.trex-city.ts.net`
+and verify its SSH host key before accepting it.
+
+`desktop` bootstraps the other hosts through its saved Herdr connections.
+The script exchanges public keys to grant shell access between roster members,
+pins their SSH host keys, and registers direct routes in the default Herdr
+session. It keeps existing working routes and does not copy private keys.
+Commit and push any change to `onboard-hosts.txt` so the next machine gets the
+updated roster. If a machine was offline, rerun when it's back; the reachable
+machines are set up first. A changed host key or conflicting saved route needs
+manual review before retrying.
+
 ## Host updates (explicit mutation)
 
 ```sh
@@ -121,7 +139,7 @@ is a breaking redesign; review its operations documentation before using old dat
 
 The updater builds before applying changes. On Linux it also updates the lock
 file by default; `mac-mini` always uses pinned inputs. On
-`kotoko` and `deisslaptop`, it upgrades the existing workstation user-profile
+`desktop` (formerly `kotoko`) and `deisslaptop`, it upgrades the existing workstation user-profile
 entry. On `minibox-one`, it switches the full `firesquid@minibox-one` Home Manager
 configuration, including managed Pi skills. Use `--no-refresh` to keep pinned
 inputs. Review and commit lock/recipe changes; review the migration guide before

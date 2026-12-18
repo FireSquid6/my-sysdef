@@ -38,7 +38,7 @@ describe("Nix update script (mock Nix only)", () => {
     ]);
   });
   test("applies a local fix without refreshing locked inputs", () => {
-    expect(update("", "kotoko", false)).toEqual({ code: 0, calls: [
+    expect(update("", "desktop", false)).toEqual({ code: 0, calls: [
       "build --no-link --max-jobs 2 --cores 20 .#kotoko-apps",
       "profile upgrade --max-jobs 2 --cores 20 kotoko-apps",
     ] });

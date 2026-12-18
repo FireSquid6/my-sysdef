@@ -1,0 +1,4 @@
+desktop firesquid
+deisslaptop firesquid
+minibox-one firesquid
+mac-mini firesquid
