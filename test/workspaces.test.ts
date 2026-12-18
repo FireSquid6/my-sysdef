@@ -49,6 +49,13 @@ test("arrangement saves only after compositor success and restores for matching 
   snapshot.monitors.push(unplugged);
   await manager.refresh();
   expect(applied).toEqual([layout, layout]);
+
+  // A disconnect and reconnect can land in the same refresh window.
+  snapshot.monitors = snapshot.monitors.map((monitor, index) => ({ ...monitor, ...initial[index] }));
+  await manager.refresh();
+  expect(applied).toEqual([layout, layout, layout]);
+  await manager.refresh();
+  expect(applied).toHaveLength(3);
 });
 
 describe("workspace allocation", () => {
@@ -183,6 +190,34 @@ describe("workspace controller", () => {
     expect(manager.preferences.assignments.S).toBeUndefined();
     await expect(manager.command("assign", ["S", "missing"])).rejects.toThrow();
     expect(manager.preferences.assignments.S).toBeUndefined();
+  });
+  test("moving a workspace reapplies the saved arrangement before the next monitor reload", async () => {
+    const { manager, snapshot } = setup();
+    const defaults = snapshot.monitors.map(({ name, x, y }) => ({ name, x, y }));
+    const layout = defaults.map(position => ({ ...position, x: 0 - position.x }));
+    const setPositions = (positions: Position[]) => {
+      for (const position of positions) Object.assign(snapshot.monitors.find(m => m.name === position.name)!, position);
+    };
+    let reloadPending = false;
+    const io = manager.io;
+    manager.io = async (...args) => {
+      if (args[0] === "eval" && args[1].includes("hl.workspace_rule")) {
+        snapshot.workspaces.find(w => w.name === "S")!.monitor = "DP-1";
+        reloadPending = true;
+      }
+      return io(...args);
+    };
+    manager.configureOutputs = async positions => {
+      setPositions(positions);
+      reloadPending = false;
+      return manager.snapshot();
+    };
+    await manager.command("arrange", [JSON.stringify(layout)]);
+    const status = await manager.command("assign", ["S", "DP-1"]);
+    if (reloadPending) setPositions(defaults);
+    expect(snapshot.monitors.map(({ name, x, y }) => ({ name, x, y }))).toEqual(layout);
+    expect(status.workspaces.find(w => w.name === "S")).toMatchObject({ monitor: "DP-1", assignment: "DP-1" });
+    expect(JSON.parse(fs.readFileSync(manager.prefsFile, "utf8"))).toMatchObject({ layout, assignments: { S: "DP-1" } });
   });
   test("primary change keeps numeric locations while moving automatic letter workspaces", async () => {
     const { manager, snapshot, script } = setup();

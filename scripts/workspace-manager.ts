@@ -41,7 +41,6 @@ export class Manager {
   session: Session;
   previousPlacements: Record<string, string> = {};
   topology = "";
-  outputs = "";
   desktopCache = "";
   initial = true;
   constructor(public io = hypr, public prefsFile = preferencesPath, public runtimeDir = runtime, public hostname = os.hostname()) {
@@ -112,6 +111,8 @@ export class Manager {
     catch (error) { this.session.temporary = previousTemporary; throw error; }
     this.previousPlacements = planned;
     this.saveSession();
+    // Workspace rules schedule a monitor reload, even if positions still look correct.
+    await this.restoreLayout(snapshot, true);
   }
   async reconcile(snapshot: Snapshot, forceWorkspace?: string) {
     const code: string[] = [];
@@ -174,16 +175,17 @@ export class Manager {
     catch (error) { await this.configureOutputs(current); throw error; }
     this.preferences = preferences;
   }
-  async refresh() {
-    let snapshot = await this.snapshot();
+  async restoreLayout(snapshot: Snapshot, force = false) {
     const displays = monitorTiles(snapshot.monitors);
-    const outputs = displays.map(({ name }) => name).sort().join("|");
     const layout = this.preferences.layout;
-    if ((this.initial || outputs !== this.outputs) && layout && !layoutError(displays, layout) && !samePositions(displays, layout)) {
-      try { snapshot = await this.configureOutputs(layout); }
+    if (layout && (force || !samePositions(displays, layout)) && !layoutError(displays, layout)) {
+      try { return await this.configureOutputs(layout); }
       catch (error) { this.notify(String(error)); }
     }
-    this.outputs = outputs;
+    return snapshot;
+  }
+  async refresh() {
+    let snapshot = await this.snapshot();
     const topology = snapshot.monitors.map(m => `${m.name}:${m.width}:${m.height}:${m.scale}`).sort().join("|");
     if (this.initial || topology !== this.topology) {
       await this.applyPlacement(snapshot, this.initial ? "startup" : "topology");
@@ -191,6 +193,8 @@ export class Manager {
       this.initial = false;
       snapshot = await this.snapshot();
     } else {
+      // A quick reconnect can reset positions without changing the observed connector set.
+      snapshot = await this.restoreLayout(snapshot);
       // External workspace moves are temporary and must not be fought by the daemon.
       this.observeMoves(snapshot);
     }
