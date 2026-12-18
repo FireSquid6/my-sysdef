@@ -1,0 +1,67 @@
+# Copy to ~/.config/agent-safe/config.toml; chmod 600 the file.
+# Create ~/.config/agent-safe with mode 700 first. Policy is never read from a repo.
+# Replace the example project roots with existing directories before using this file.
+# This development milestone resolves policy only; client launches fail closed.
+
+[paths]
+source_root = "~/source"
+documents = "~/documents"
+documents_mode = "ro"
+worktrees_root = "~/worktrees"
+worktrees_mode = "rw"
+
+[defaults]
+profile = "default"
+allowed_profiles = ["default"]
+allowed_clients = ["pi", "claude", "opencode"]
+
+[limits.linux_hard]
+cpu_quota_percent = 200
+memory_max = "4G"
+memory_swap_max = "0"
+tasks_max = 256
+
+[limits.macos_supervised]
+accept_supervised = false
+cpu_percent_budget = 200
+memory_budget = "4G"
+tasks_budget = 256
+
+[profiles.default]
+packages = ["bashInteractive", "coreutils", "findutils", "gnugrep", "gnused", "gawk", "git", "ripgrep", "jq"]
+
+[profiles.rust]
+packages = ["bashInteractive", "coreutils", "findutils", "gnugrep", "gnused", "gawk", "git", "ripgrep", "jq", "cargo", "rustc"]
+
+[projects.cool-project]
+roots = ["~/source/cool-project"]
+profile = "rust"
+allowed_profiles = ["rust", "default"]
+documents_mode = "off"
+# Add an existing linked-worktree root to roots to select this policy there too.
+# extra_grants = [{ path = "~/datasets/test-fixtures", mode = "ro" }]
+
+[projects.cool-project.limits.linux_hard]
+cpu_quota_percent = 400
+memory_max = "8G"
+
+[projects.notes]
+roots = ["~/source/notes"]
+profile = "default"
+
+[github]
+enabled = true
+public_read = "allow"
+workspace_read = "allow"
+workspace_branch_push = "allow"
+issues = "allow"
+pull_requests = "allow"
+actions_view = "allow"
+workflow_definition_push = "ask"
+default_branch_update = "ask"
+other_private_read = "ask"
+other_repo_write = "ask"
+
+[projects.cool-project.github]
+repository = "example/cool-project"
+extra_protected_branches = ["release"]

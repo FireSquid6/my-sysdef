@@ -45,6 +45,13 @@ installation, profile upgrade, Home Manager activation or a graphical test.
 The retired TypeScript configuration engine and engine-only tests have been
 removed. Live dotfiles, backups and runtime state remain.
 
+## Agent-safe (in development)
+
+`nix run .#agent-safe -- pi --explain` inspects trusted project/profile policy.
+Client launches deliberately fail closed: isolation, native-auth adapters,
+approvals and scoped GitHub are not implemented yet. See [status and Linux
+backlog](docs/agent-safe.md) and the [native macOS handoff](docs/agent-safe-macos-handoff.md).
+
 ## Minibox desktop
 
 `minibox-one` keeps the core tools and adds a small DWM/X11 session, Alacritty

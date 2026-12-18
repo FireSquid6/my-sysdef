@@ -165,6 +165,18 @@
           ags-desktop = ags.packages.${system}.ags;
           inherit (home-manager-desktop.packages.${system}) home-manager;
           default = self.packages.${system}.home-manager;
+          agent-safe = import ./nix/packages/agent-safe.nix {
+            inherit pkgs;
+            resolverOrigin =
+              let
+                lock = builtins.fromJSON (builtins.readFile ./flake.lock);
+              in
+              lock.nodes.${lock.nodes.root.inputs.nixpkgs}.locked;
+          };
+          agent-safe-pi = self.packages.${system}.agent-safe.clients.pi;
+          agent-safe-claude = self.packages.${system}.agent-safe.clients.claude;
+          agent-safe-opencode = self.packages.${system}.agent-safe.clients.opencode;
+          agent-safe-resolver = self.packages.${system}.agent-safe.resolver;
           prepare-home = pkgs.writeShellApplication {
             name = "prepare-home";
             runtimeInputs = [
@@ -184,6 +196,10 @@
         prepare-home = {
           type = "app";
           program = "${self.packages.${system}.prepare-home}/bin/prepare-home";
+        };
+        agent-safe = {
+          type = "app";
+          program = "${self.packages.${system}.agent-safe}/bin/agent-safe";
         };
       });
       formatter = forAllSystems (system: (pkgsFor system).nixfmt-rfc-style);
@@ -214,6 +230,8 @@
           )
         ) (lib.filterAttrs (_: host: host.system == system) workstations)
         // {
+          agent-safe-policy = self.packages.${system}.agent-safe.tests.policy;
+          agent-safe-packages = self.packages.${system}.agent-safe.tests.packages;
           all-modules =
             (mkHome {
               inherit system;
