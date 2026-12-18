@@ -1,211 +1,381 @@
-# agent-safe (development milestone, not a usable sandbox yet)
+# agent-safe: Linux integration in development
 
-**Status: policy inspection, pinned client packages and audited closure resolver.**
-No client can currently launch through the CLI. `doctor` returns nonzero while
-Linux enforcement, adapters, approvals and scoped GitHub integration are in progress.
-Step 1 evidence and the resolver interface are in [the package report](agent-safe-packages.md). This is not the completed Linux
-deliverable or v1. Do not substitute `scripts/sandbox.sh`: its broader mounts,
-host configuration exposure and optional host networking do not meet this policy.
+**Not a completed Linux release.** The pinned client resolver, namespace/seccomp
+boundary and mandatory cgroup readback have independent real tests. The command
+surface now dispatches to an immutable packaged runtime, not ambient host tools.
+Native auth/session/approvals/GitHub acceptance is collected separately from CLI
+unit tests. The Root native worker and GitHub composition proofs below do not by
+themselves establish a release; no credential conversion, raw-store sharing or
+unconfined fallback is permitted. See [progress](agent-safe-progress.md),
+[Linux boundary](agent-safe-linux.md), [packages](agent-safe-packages.md),
+[adapters](agent-safe-adapters.md), [auth](agent-safe-auth.md),
+[approvals](agent-safe-approvals.md) and [channel contract](agent-safe-channel-contract.md).
 
-## Agreed changes to the original requirements
+macOS/Xcode/Simulator is deferred and cannot launch through this CLI. See the
+[native Mac handoff](agent-safe-macos-handoff.md). Herdr integration and optional
+port publishing remain out of scope. Do not substitute `scripts/sandbox.sh`.
 
-- Work on Linux first. Native macOS/Xcode/Simulator implementation and validation
-  are deferred; see [the Mac handoff](agent-safe-macos-handoff.md). Cross-platform
-  v1 cannot be declared released without that gate.
-- Leave Herdr launch integration unchanged for now.
-- Preserve existing native authentication, explicitly including Pi OAuth and
-  refresh. The original API-key-only/no-subscription-auth requirement is
-  superseded. Do not force users to switch providers or buy API access, copy a
-  stale read-only token snapshot, or claim auth parity without refresh testing.
-- Use the existing authenticated host `gh` and Git credentials through a scoped
-  broker. Do not expose host credential helpers, SSH agents, key material, or raw
-  authenticated GitHub networking to ordinary sandbox commands.
-- Optional preview/port publishing is deferred.
+## Commands
 
-Authentication parity does **not** imply permission to import all host settings,
-extensions, transcripts, sockets or environment. The precise narrow auth-store
-and refresh/network exception is still an implementation gate, not implemented
-security. Neither `--explain` nor `doctor` reads credential contents.
-
-## Commands available now
-
-From a tracked checkout:
+Build from the trusted sysdef configuration checkout with `nix build .#agent-safe`.
+From the intended workspace, use the installed CLI or the absolute path to that
+trusted build's `result/bin/agent-safe`; **never evaluate the workspace's flake**.
 
 ```sh
-nix run .#agent-safe -- --help
-nix run .#agent-safe -- pi --explain
-nix run .#agent-safe -- claude --explain --profile rust
-nix run .#agent-safe -- doctor opencode
+agent-safe pi --explain
+agent-safe claude --profile rust --model claude-sonnet-4-5
+agent-safe doctor pi
+agent-safe approvals
 ```
 
-For development without building the package:
+Run launch/doctor from the intended project. Accepted launch options are only `--profile`,
+`--project-key`, `--model`, `--explain`. No client flags, arbitrary configuration,
+URLs, environment, runtime modules, socket paths or resume IDs are forwarded.
+`--model` must be an exact allowlisted model for the trusted client/provider;
+it cannot change provider or authentication. Duplicate/unknown options fail.
 
-```sh
-bun scripts/agent-safe/cli.ts pi --explain
-bun test test/agent-safe.test.ts
-nix build .#checks.x86_64-linux.agent-safe-policy --no-link
-```
+`--explain` resolves trusted policy and asks only the runtime's **nonsecret**
+inspection API for actual artifact/helper pins, package roots/provenance,
+mounts, limits, network/auth exceptions and unresolved prerequisites. It creates
+no session, GC root, transcript or model call and reads no credential contents.
+Roots not yet resolved must be reported as unresolved, never guessed or called
+installed. Policy grants alone are not a runnable sandbox.
 
-Run from the intended project. An unmatched path outside `~/source` requires
-`--project-key KEY`; this only assigns the fallback worktrees key, never selects
-another project's policy. Register outside-source and linked-worktree roots in
-trusted configuration when they need a particular policy. No arbitrary client
-flags, config paths, environment overrides or resume IDs are forwarded.
+`doctor [client]` invokes packaged enforcement/auth prerequisite checks without
+starting a client, refreshing credentials or making model calls. It may privately
+validate the selected native credential schema; it never prints secret values. Executable presence/version
+alone is not proof of namespaces, seccomp, delegation, effective cgroup limits,
+audited closure or native refresh compatibility. Missing model routes, unsupported
+OpenCode auth and failed prerequisites return nonzero; launch cannot dispatch
+past a failed preflight. Errors identify the phase and required operator action.
+No flags disable enforcement. In particular, Bubblewrap must pass the actual
+namespace/private-loopback probe: some Nix builds are rejected by host AppArmor
+unprivileged-user-namespace policy despite working `--version`. An explicitly
+selected, validated distribution-owned AppArmor-integrated helper may be needed;
+do not disable AppArmor, drop network isolation, or use an unconfined fallback.
+Doctor should identify the required helper/profile installation for that host.
+Direct source invocation can inspect policy for trusted development, but cannot
+discover production tools or launch from ambient PATH/env. It is not the packaged
+startup boundary: use the Nix wrapper for untrusted workspaces, since a raw Bun
+invocation can load preloads before CLI code runs.
 
-`--explain` prints JSON with canonical cwd, mapping, profile/package attributes,
-mounts/modes, limits, decision provenance, GitHub/iOS declarations, warnings and
-explicit release blockers. It creates no session and resolves/builds no closure.
-It does not claim that listed packages are installed or isolated.
+Run `approvals` from a **separate host terminal**. The implemented bridge reads
+only the OS-account registry at `~/.local/state/agent-safe/control/RANDOM/`:
+owned canonical directories (0700), registry file (0600), Unix socket (0600). A random
+256-bit per-session capability remains in that private registry and host pipes,
+never guest mounts/environment, argv, transcripts, logs or Nix store metadata.
+Kernel `SO_PEERCRED` verifies UID and pins the actual connecting PID with pidfd;
+no PID supplied over the wire is trusted. Capability+session+sequence and a
+single-use connection/request-bound preview token protect decisions from
+forgery, cross-session use and replay. See [the identity contract](agent-safe-host-approval-contract.md).
+Unrestricted same-user host programs are outside the threat model; sandbox code
+has neither the capability, pathname-socket access nor inherited approval FDs.
 
-`doctor` additionally checks executable availability, advertised cgroup v2
-controllers, and communication with the systemd user manager. These are **not**
-namespace, controller-delegation, effective-limit, closure or auth proofs. Each
-missing implementation is a failing release gate; availability of host tools
-never makes this milestone ready. `approvals` reports unavailable, not success.
+The UI shares one typed host surface for file/GitHub list, preview and decision,
+and capability grant-list/revoke. Exact target/action, client/session/project,
+mode, duration, reason and disclosure/write warning are escaped for the terminal.
+Enter, Ctrl-C, EOF, unsupported duration, expiry or channel failure denies.
+File session grants are listed as **not individually revocable**: stop the whole
+session to end file access; deleting metadata cannot revoke a mounted grant.
+GitHub capability grants can be listed/revoked through their authority. No raw
+host commands, paths-to-open, `gh`, credentials or approval decisions are exposed
+on the guest request relay. Closing the session removes its registry/capability;
+stale/unsafe sockets or files fail closed. Historical transcripts do not register
+an active authority.
 
-## Trusted configuration
+## Trusted configuration and routes
 
-The sole policy location is the host account's
-`~/.config/agent-safe/config.toml`, using the OS account home, not `HOME`,
-`XDG_CONFIG_HOME` or repository configuration. Missing configuration uses built-in
-defaults; malformed or unknown settings fail closed. The file and its `.config`
-and `agent-safe` parent directories must be user-owned, nonsymlinked, and not
-writable by group/others. Nothing changes their permissions automatically.
-A group-writable existing `~/.config` currently causes policy inspection to fail
-as well; review that directory's sharing requirements before changing it.
+Only the OS account's `~/.config/agent-safe/config.toml` is read. `$HOME`, XDG
+variables, project flakes, `.envrc` and repository configuration cannot choose
+policy/tool/auth sources. Missing TOML uses built-in file policy; missing model
+routes still prevent launch. Unknown fields and malformed settings fail closed.
+The file and `.config`/`agent-safe` parents must be user-owned, nonsymlinked and
+not group/world-writable. The config must have exactly one hard link, preventing
+an existing RW-project alias from changing this trusted input. This is not a scan
+for every secret hardlink in ordinary grants. No automatic permission repair or
+migration occurs.
 
-Copy and customize [the sample](examples/agent-safe/config.toml), also installed
-at `<agent-safe-package>/share/agent-safe/config.toml.example`. Create the private
-`agent-safe` config directory with mode 0700 and the file with mode 0600. The
-sample's two project roots must exist; change them to your actual projects.
-Do not put secrets in TOML or the Nix store.
+Customize [the example](examples/agent-safe/config.toml), also installed under
+`share/agent-safe/config.toml.example`. Create the config directory mode 0700 and
+file mode 0600; replace registered project roots with actual existing directories.
+**Never put keys, tokens or credentials in TOML or Nix store outputs.**
 
-Supported schema:
+Schema:
 
 - `paths`: `source_root`, `documents`, `documents_mode`, `worktrees_root`,
-  `worktrees_mode`. Paths are absolute or `~/...`; modes are `ro`, `rw`, `off`.
+  `worktrees_mode`. Absolute or `~/...` paths; modes `ro`, `rw`, `off`.
 - `defaults`: `profile`, `allowed_profiles`, `allowed_clients`.
-- `profiles.NAME`: a full `packages` list of Nix attribute names, optional
-  `platforms`, optional `capabilities = ["ios_simulator"]`. Attributes are only
-  syntax-validated here; closure building/auditing is not implemented. Explicit
-  `gh` attributes are rejected, which is **not** a transitive-closure audit.
-- `projects.KEY`: nonempty canonical `roots`, required `profile`, optional
-  `allowed_profiles`, `allowed_clients`, `documents`, `documents_mode`, exact
-  `worktrees` relocation, `worktrees_mode`, `extra_grants`, `limits`, `github`,
-  `ios`. Explicit grants are `{ path = "...", mode = "ro" | "rw" }`.
-- `limits.linux_hard`: `cpu_quota_percent`, `memory_max`, `memory_swap_max`,
-  `tasks_max`; defaults 200, `"4G"`, `"0"`, 256. Memory strings accept integer
-  bytes or integer K/M/G/T suffixes. Project limit tables partially override
-  globals without resetting other fields.
-- `limits.macos_supervised`: `accept_supervised` (default false),
-  `cpu_percent_budget` (200), `memory_budget` (`"4G"`), `tasks_budget` (256).
-  Separate from hard limits; not currently enforced.
-- `github`: the sample's allow/ask/deny operation groups, optional `repository`,
-  `extra_protected_branches`, `directory_grants`. GitHub is disabled in built-in
-  defaults and explicitly enabled by the sample. Project overrides replace
-  directory-grant lists, not union them. Directory grants name `root`,
-  `repository`, `capabilities`; accepted capability declarations are `read`,
-  `workspace_branch_push`, `issues`, `pull_requests`, `actions_view`.
-  `default_branch_update = "allow"` is rejected: this exception must remain
-  one-shot approval or deny. These declarations are not runnable handlers yet.
-- `projects.KEY.ios`: `developer_dir`, exactly one `project`/`workspace`, `scheme`.
-  These are declarations only and do not enable a helper or host worker.
+- `clients.CLIENT`: required `provider`, `model`, `allowed_models`. Pi permits
+  `anthropic` or `openai-codex`; Claude declares `anthropic`; OpenCode may declare
+  `anthropic` or `openai` (official native worker prerequisites are mandatory).
+  Declarations are not a supported-auth claim. IDs contain only letters, digits,
+  dots, underscores and hyphens, start alphanumeric and are at most 128 characters.
+  Default model must belong to `allowed_models`; empty/duplicate lists fail.
+  Pi/Claude additionally accept `auth_source = "native_store"` (default) or
+  `"anthropic_api_key_env"` (Anthropic only). The latter explicitly selects the
+  existing host `ANTHROPIC_API_KEY`, never arbitrary environment names or a key
+  stored in TOML. The key stays in a private fixed-route host forwarder; the guest
+  receives only a non-OAuth placeholder, with no refresh or generic proxy route.
+  Native credential precedence/ambiguous sources must be checked, not silently
+  overridden. It is an optional existing-auth route, not an API-key fallback.
+  Only Claude additionally accepts `outside_securestorage_confirmed` boolean,
+  an explicit operator acknowledgment of the required outside securestorage
+  override, not an automatically applied environment change.
+- `profiles.NAME`: full `packages` list, optional `platforms`, `capabilities`.
+  Profiles replace package lists; they cannot override filesystem grants,
+  limits, provider, model, auth paths or environment. Package attributes are
+  syntax-validated here, then built/audited by the locked resolver. Real `gh`
+  selection is forbidden; transitive auditing is also mandatory.
+- `projects.KEY`: nonempty existing `roots`, required `profile`, optional
+  `allowed_profiles`, `allowed_clients`, `documents`, `documents_mode`,
+  `worktrees`, `worktrees_mode`, `extra_grants`, `limits`, `github`, `ios`.
+  Extra grants are `{ path = "...", mode = "ro" | "rw" }`.
+- `limits.linux_hard`: `cpu_quota_percent` (200), `memory_max` (`"4G"`),
+  `memory_swap_max` (`"0"`), `tasks_max` (256). Positive integer CPU/tasks;
+  memory integer bytes or K/M/G/T suffix, swap may be zero. Project partial
+  overrides retain other global fields. No resource opt-out.
+- `limits.macos_supervised`: separate deferred declarations
+  `accept_supervised`, `cpu_percent_budget`, `memory_budget`, `tasks_budget`.
+  These never enable Linux fallback or Mac support.
+- `github`: sample allow/ask/deny groups, `enabled`, optional `repository`,
+  `extra_protected_branches`, `directory_grants`. Disabled by default. Named
+  directory grants bind exact root/repository/capability; they do not grant files
+  or inherit to other repos/roots. Project lists replace global lists.
+  `default_branch_update = "allow"` is forbidden. Only scoped broker handlers,
+  never raw host `gh`/Git, may use existing native host credentials.
+- `projects.KEY.ios`: deferred `developer_dir`, exactly one project/workspace,
+  and scheme. This does not start a host worker or permit Mac launch.
 
-Canonical component matching selects the most specific registered root, without
-inheriting parent project settings. Duplicate canonical roots are rejected.
-An unmatched source directory uses its first component below `source_root` as
-key. A registered project permits only its default profile unless alternatives
-are explicitly listed. Unmatched projects use global alternatives. Selecting a
-profile changes only packages/capabilities, not file grants or resource limits.
+Most-specific canonical registered root wins without parent-policy inheritance.
+Otherwise the first component under `source_root` is the project key. An unmatched
+outside-source directory requires `--project-key`; this only names fallback
+worktrees, not another registered policy. Registered projects permit their default
+profile unless alternatives are explicitly listed. Selecting alternatives changes
+packages only, not the project's filesystem or resource policy.
 
-Baseline mounts are the launch directory RW, documents RO and project worktrees
-RW. Missing optional directories are warned about, never created. A nested launch
-does not add its checkout parent. The separately declared baseline worktrees
-mount may contain the launch directory; in that case it replaces the redundant
-launch mount. Other overlapping grants are rejected, including writable paths
-inside readonly ones. Filesystem root, whole home, broad host control/runtime
-paths, known auth stores and trusted configuration are protected. Redirected
-default roots require explicit configuration; redirected per-project worktrees
-require an exact project override. Ordinary policy canonicalization is **not**
-race-safe approval/enforcement: no launch or approval relies on it yet.
+Baseline grants: launch directory RW, documents RO, project worktrees RW. Missing
+optional directories are warned and omitted, not created. A nested cwd does not
+add its checkout parent. A containing baseline RW worktrees grant replaces the
+redundant launch grant; other overlaps fail. Filesystem root, whole home, known
+auth/config/control stores, private registry/cache and runtime paths are protected.
+Default redirected roots require explicit trusted overrides. Canonical policy
+paths are not race-safe authorization: backend binds pinned descriptors.
 
-Writable mounts in the eventual backend will be direct. Deletions persist and
-writes can fill the host disk. Granted-tree secrets remain visible by design.
+## Native auth exceptions and session lifecycle
 
-## Client compatibility research (not completed adapters)
+Existing native authentication, including supported subscription OAuth refresh,
+is required. Unsupported providers, helper-based credentials, arbitrary URLs and
+OpenCode host execution services fail closed, not converted to new API keys.
+Account-home-derived auth locations are fixed by auth integration. Pi uses its
+original `~/.pi/agent/auth.json` through a mediated auth filesystem, not a raw RW
+auth-directory grant or automatic migration. Pi Anthropic literal stored keys are
+recognized only with an explicitly matching read-only authfs adapter (no refresh,
+command/template credentials or raw mounts); metadata acceptance is not launch
+acceptance. Claude uses the explicitly prepared
+`~/.local/share/agent-safe/auth/claude` layout for its original
+`~/.claude/.credentials.json`. Nondefault outside auth layouts need separate
+review, not inherited environment.
 
-Local help/source inspection, without credential reads, auth commands or model
-calls, found:
+`agent-safe auth prepare-opencode` is the narrow named OpenCode approval action.
+It requires a host TTY and the exact confirmation phrase
+`PREPARE OPENCODE 2.2.5 DEFAULTS STOPPED`. The operator attests the already-prepared
+outside version, stopped clients and default XDG/database layout. The helper only
+validates existing canonical owned paths and writes a private metadata marker at
+`~/.config/agent-safe/opencode-native.json`; it does not open SQLite, read tokens,
+migrate databases or perform login. Doctor validates that marker and original
+launch environment read-only. A marker does not bypass worker/native acceptance.
+There are no path, environment, version or runtime flags for this command.
 
-| Client inspected locally | Relevant controls | Exact resume candidate | Remaining gates |
-|---|---|---|---|
-| Pi 1.5.2 | `--no-extensions --no-mcp --no-skills --no-prompt-templates --no-themes --no-context-files --no-approve`, private config, offline startup | absolute `--session PATH` | Verify package-resolution side effects, SYSTEM/APPEND_SYSTEM precedence, refresh locking, provider/custom-helper compatibility and real mock tool round trips |
-| Claude Code 2.1.232 | `--safe-mode` preserves auth; **not `--bare`**, which disables OAuth/keychain | `--resume FULL_ID` | Managed policy exception, version-specific auth directory overrides and refresh locks, startup/config precedence and mock tool round trips |
-| OpenCode v2.2.5 | `--standalone` to avoid execution through host service; project discovery controls require verification | `--session ID`, after verifying it exists | Credential/session SQLite coupling, refresh synchronization, complete config/plugin/instruction isolation and real mock tool round trips |
+Preparation is an explicit offline operator action, with outside clients stopped;
+never automatic at launch/doctor. Development tests use disposable fixture homes
+only. See [auth setup and exact locks](agent-safe-auth.md). Doctor checks
+path/permissions/alias and selected schema prerequisites without returning secret
+values; launch revalidates them. Neither check is proof of native refresh parity.
+The optional explicit Anthropic environment-key route has no native auth-file
+mount. It relies on the already-supplied trusted host environment; agent-safe does
+not load repository `.env`, `.envrc` or Bun preload configuration. Explain never
+reads that environment value. Unsupported or ambiguous outside auth precedence
+fails closed; it is never silently converted from subscription OAuth to a key.
 
-These are **installed versions inspected**, not selected, Nix-pinned or validated
-adapter releases. The repository's Pi flake input is a different version;
-reverify controls against the actual packaged artifact before supporting it.
-No client/platform row is approved for release.
+Native auth access is a material exception; rotating tokens must retain native
+shared locks. Raw writable Pi sharing is **not** a production route: command-valued
+credential writes could later cause host execution by outside Pi. Its production
+gate requires validated mediated storage that rejects executable credential
+mutations while retaining native refresh/locking. Structural field checks alone
+are insufficient: arbitrary OAuth-token replacement can switch the outside
+client to an attacker account and expose future context. Real native-store launch
+therefore remains closed pending integrated receipt/inference/account-bound proof;
+a mounted FUSE view or warnings do not satisfy that gate. Missing authfs support
+also fails closed. Claude also requires mediated credential-only writes and the same native
+lock/outside-override guarantees; a prepared directory or warnings alone do not
+authorize raw RW auth mounts. No user risk acceptance was requested or granted.
+Do not claim generic selected-field secret isolation. The older
+Pi directory-preparation utility is a fixture-tested alternative, not a production
+CLI setup command.
 
-Pi's writable `auth.json` and adjacent canonical lock are needed to coordinate
-refresh with host Pi. Snapshot copying can break rotating refresh tokens.
-Claude safe mode keeps managed policies; bare mode changes authentication and
-is not an acceptable transparent substitute. OpenCode v2 keeps credentials in
-its primary SQLite database and ordinarily uses a host background service;
-sharing that database can also share conversations, while copying it does not
-solve credential rotation. Do not mount the host state wholesale or attach to
-the host worker to make a test pass.
+Trusted generated client config/HOME are readonly; only private transcripts/data/
+cache are writable. The protected authorization snapshot, native association,
+registry, sockets and GC roots must remain outside **every** guest grant, including
+auth mounts. Native tools never inherit host sockets or raw operation pipe FDs.
+Model and access use the separate anonymous lanes in the channel contract; the
+ordinary Bash `request_access` helper reaches only a private request-only loopback
+service, never approval authority.
 
-Provider network routes depend on the existing auth mechanism. Narrow API-only
-relaying cannot simply be assumed to support subscription/OAuth protocols,
-refresh, custom provider endpoints or command-based credential helpers. Version-
-gate supported routes and fail closed on unsupported ones; no generic proxy,
-host-network or new API-key requirement as fallback.
+Session file grants require the native tool result to persist before stopping
+all old scope descendants. Restart uses the same verified native conversation,
+original policy snapshot and explicitly approved descriptors only; it must not
+reread TOML to widen the session, choose the latest conversation, or repin paths.
+Historical transcripts confer no filesystem/GitHub authorization. Cleanup closes
+channels, pending approvals and retained descriptors, kills the full scope, and
+removes GC roots only after all clients and host workers stop. Separate private
+`host-tools-root` and `host-app-root` retain the immutable host metadata/dependency
+closure and packaged source, even if an installed profile generation is removed.
+They never enter the exact guest manifest or its `runtime-root`. Uncertain
+teardown retains the roots for repair. Writable grants are direct: writes,
+deletions and disk filling affect the host. Granted content may reach the model.
 
-## Remaining Linux implementation, in order
+## CLI API and verification
 
-1. Pin all three official client artifacts and supported provider/auth modes;
-   resolve full package closures from locked trusted Nix inputs; root them for
-   session lifetime; audit executable contents including transitive `gh`.
-2. Implement empty namespace Bubblewrap boundary, direct canonical mounts,
-   nested-host-mount rejection, minimal proc/dev/private HOME and temp, sanitized
-   environment/descriptors and an isolated terminal. Prove pathname Unix socket
-   connections are denied from every descendant and syscall variant; a network
-   namespace alone is insufficient. Block privilege and namespace escalation.
-3. Apply and read back cgroup v2 quota, memory, zero swap and tasks before client
-   execution. Verify controllers/delegation and kill the entire old scope on
-   failure, exit, restart and interrupt. No resource opt-out or shell fallback.
-4. Implement shared session engine plus the three version-gated adapters,
-   synthetic trusted config, narrow auth/refresh integration, restricted model
-   network transports and bounded brokers. Test startup, streaming and native
-   tools through each real binary with deterministic mock upstreams.
-5. Implement request-only in-sandbox transport, separate host approval interface,
-   expiry/rate limiting/replay protection, descriptor-pinned target validation,
-   capped UTF-8 one-time reads and exact-conversation restarts. Policy snapshots
-   must not expand when TOML changes. Do not reuse host sessions.
-6. Implement documented scoped `gh` handlers and authenticated HTTPS Git
-   transport, both bound to canonical GitHub repo identity. Verify public reads,
-   live default branch metadata, exact ref updates, workflow changes, cross-repo
-   operations and host-only duration/revocation controls. Unsupported commands
-   must not fall through to raw host `gh` or Git. Keep existing host auth/config
-   unchanged; no token/agent forwarding.
-7. Run the full Linux acceptance suite against every pinned client and fixture
-   home, including native tools, load/cleanup, adversarial project config,
-   grants/resume, sockets and denied direct networking. Keep tests deterministic.
+`cli.ts` exports `runCLI(argv, runtime): Promise<number>` and `CLIRuntime` for a
+statically generated immutable Nix entrypoint. Runtime supplies account identity,
+cwd, output, `inspect(policy)`, `doctor(policy)`, `launch(policy)`, `approvals()`.
+`host-ui/runtime.ts` exports `createRuntime({resolverBinary,hostToolsPath,helperRoot})`;
+only the generated immutable entrypoint supplies these fixed paths. It reads
+`helperRoot/helper.json` and packaged host metadata for actual artifact/helper
+roots and source pins. Doctor resolves and checks an actual rooted profile closure,
+then calls the shared Linux runner with a Bun-only readonly-bind/AF_UNIX/private-
+loopback/seccomp/cgroup probe, never a native client. The native distribution helper
+must also match recorded ownership, mode, version and SHA256. Probe state and GC
+roots are cleaned after whole-scope teardown.
 
-Verified for this milestone: 50 policy/CLI tests pass directly and in the Nix
-check; the existing sandbox regression test passes; targeted strict TypeScript
-checking and `git diff --check` pass. Nix was built from a filtered temporary
-source snapshot because this live checkout contains an unrelated socket and the
-new files were not staged. No credentials were inspected, no live model requests
-were made, and no host permissions/settings were changed. A real invocation on
-this host correctly refuses the existing group-writable `~/.config` (mode 0771).
-Codehygiene formatting feedback was applied; six remaining long-diagnostic-string
-warnings were retained for clarity. Its available update is 0.8.0 (used 0.5.0).
+The factory composes resolver, native-auth inspection, TLS material and shared
+session APIs; native launch remains gated by the engine's actual support report.
+For mediated routes it starts the pinned host-only authfs helper, passes only its
+branded handle to the engine, and lets the engine stop the namespace before
+closing that view. Constructor failures close the caller-owned view; failed
+setup/teardown retains private state/GC roots for repair rather than traversing a
+possibly live FUSE mount.
 
-Current tests exercise policy and fail-closed command behavior, **not security
-acceptance**. Nix exposes `packages.<linux-system>.agent-safe`,
-`apps.<linux-system>.agent-safe` and `checks.<linux-system>.agent-safe-policy`.
-It does not install a workstation default, modify Herdr, or modify existing
-sandbox scripts. Production installation should wait for working enforcement.
+The GitHub factory composes the bounded host service before namespace launch,
+using only the repository from trusted account policy, not workspace Git config.
+Bounded preflight fixes account/repository/node identity before registering the
+combined file/capability host bridge. Its separate host-only TLS material and
+service lifetime never become guest authority. The engine owns service shutdown
+after guests die; the root also retains an idempotent failure-cleanup handle.
+The original outside GitHub auth selection is checked before service creation;
+competing token/environment paths fail explicitly rather than selecting a different
+stored account. Only a validated fixed account session bus is handed to the host
+credential helper, never guests. OS keyring parity is not established by file-token
+fixtures. Protection is live remote default branch (unknown blocks writes) plus the
+trusted extra-branch snapshot, not automatic server ruleset discovery.
+The independently accepted third lane and real Root native-source assembly now
+permit `github.enabled` with trusted repository policy and successful actual
+preflight. File-token assembly and SecretService component verification remain
+separate evidence, not a claim of complete OS keyring pipeline parity.
+
+`host-ui/controller.ts` registers the engine's sticky approved-result observer
+before launch, waits for the exact persisted native tool-result barrier, and
+tracks `restartApproved()` as a transition rather than treating the old scope's
+exit as final. It drains each new private PTY and sanitized backend diagnostic
+stream, pauses/backpressures input across transitions, restores terminal state,
+and closes the full engine on failure/interrupt. The old model request is held
+before upstream forwarding, not followed by a guessed sleep or duplicate call.
+The exact native conversation/scope is restored; interactive clients may await
+normal user input. Automatic pending-turn continuation is not claimed or driven
+by fake prompts/timed terminal typing.
+The implemented host bridge registers only the engine's actual host authority,
+and closes/revokes its control endpoint on teardown. Native-store refresh,
+receipt/account binding and the GitHub guest transport have their own engine
+acceptance matrix; Root production worker/operator preparation and native-source
+composition have separate concrete proofs below. Neither matrix is inferred
+from mocked session objects.
+No runtime implementation is loaded from CLI flags or environment. CLI dispatch
+unit tests use injected fixtures; they are not native client security acceptance.
+
+```sh
+APPROVALS_PYTHON=/PINNED/HOST/PYTHON/bin/python3 \
+  bun test --timeout 0 test/agent-safe.test.ts test/agent-safe-cli.test.ts
+# Optional real backend/closure probe; still uses a disposable fixture account home:
+APPROVALS_PYTHON=/PINNED/HOST/PYTHON/bin/python3 \
+AGENT_SAFE_TEST_RUNTIME_PACKAGE=/ABSOLUTE/BUILT/AGENT-SAFE-PACKAGE \
+AGENT_SAFE_TEST_ROOT_TUI_PACKAGE=/ABSOLUTE/BUILT/AGENT-SAFE-PACKAGE \
+  bun test --timeout 0 test/agent-safe.test.ts test/agent-safe-cli.test.ts
+```
+
+Verified source-factory receipt: **95 pass, 370 assertions, no skips**, including
+both actual native TUI tests and the real fixture doctor against immutable
+package metadata from `/nix/store/a5cx137bjkqzayh66a71bi0x7qy0bk9l-agent-safe`. It resolved/audited and
+rooted the selected closure, validated native helper integrity, and passed actual
+readonly-bind, direct libc AF_UNIX denial, private TCP loopback, seccomp/capability
+and effective cgroup readback checks. Probe state/roots were removed; the fixture's
+absent native auth correctly kept it not ready. Six real host-socket tests cover
+separate CLI/registry/peer binding, forged/cross-session/replayed requests,
+exact preview/duration, disconnect denial, shared GitHub capability revoke,
+non-revocable file-session grants, permissions and deterministic expiry. Three
+controller event-flow tests cover queued transitions, failure and interruption;
+these are not native-client acceptance. The native AF_UNIX positive control
+outside the boundary also passed. No real client credential or model call was
+used. Strict targeted TypeScript and scoped `git diff --check` pass.
+
+Both optional **actual immutable-root Pi and Claude TUI tests passed
+(11 assertions each)** against that same package: real
+factory/doctor/registry/controller, explicit host grant, old-scope stop, same native
+conversation and persisted tool result, normal user continuation after restored
+UI, approved file read, final rendering and normal Ctrl-D exit zero. Host roots
+remain through awaited descriptor-worker close; all owned children are reaped
+before CLI return, then all runtime/host roots and registry entries are gone.
+It uses a generated fixture account/key and trusted fixed-route fetch mock, not
+fake sessions or public fixture flags. Claude's initial onboarding connectivity
+failure was fixed with synthetic private onboarding/public-placeholder approval
+state, not a health allowlist or imported host state. The fixture explicitly
+confirms only its rendered workspace and normal exit dialog as a user; it does
+not seed project trust or add native permission-acceptance flags. These two proofs
+cover only the approved Anthropic existing-environment-key route. Stored OAuth,
+OpenCode and GitHub require their separately collected evidence.
+
+Additional independently repeated Root proofs use immutable
+`hm895nmp53xc62vr6kcixfj3bviba1xy-agent-safe`:
+
+- **OpenCode production assembly and standalone TUI:** generated official native
+  DB at the fake account's actual default data path, named preparation marker,
+  real shared state, static production controller and bounded SDK worker. A real
+  native model turn uses the stored Anthropic key through finite TLS transport.
+  Standalone launch supplies no preset prompt: rendered input readiness precedes
+  ordinary user input; rendered final output precedes normal Ctrl-D exit zero.
+  Exact worker PID/preload and fetch records, bootstrap realpath, missing-control
+  rejection before native client construction, worker reap and three removed GC
+  roots are asserted. The same Root assembly separately passes the stored OpenAI
+  key/Bearer branch (`gpt-6.1-sol`), asserting no Anthropic header, while the
+  Anthropic branch asserts no Bearer header. The two provider cases pass together
+  with 14 assertions plus child-process invariants; no diagnostic direct-SDK or
+  standalone-fetch probe contributes to the model-turn count. These Root key
+  proofs do not establish stored OAuth refresh by themselves.
+- **GitHub native-source assembly:** real gh status, credential helper and `/user`
+  account binding, trusted repository and Root host-bus selection, bounded service,
+  separate capability authority; account/login drift refuses further target work.
+- **Combined Root CLI:** real native Pi model/tool execution reaches the dedicated
+  GitHub lane and actual bounded native credential/service assembly, returns its
+  native tool result to the model, exits normally and removes registry/GC roots
+  after worker reap. Only the private immutable fixture constructor instruments
+  transport; authority and credential callbacks are not fabricated.
+
+The latest scoped source suite passes **97 tests, 385 assertions**, including
+actual Pi/Claude TUI and immutable doctor probes against that package. Four
+private credential-assembly cases intentionally skip without their immutable
+fixture inputs; their separately collected Root provider, GitHub source and
+combined CLI proofs above are not included in that count. Strict targeted
+TypeScript, formatting and scoped diff checks pass.
+
+The OpenCode private fixture must copy the byte-identical supervisor into its own
+immutable directory: a rejected earlier symlink fixture resolved the production
+worker and bypassed TLS instrumentation. Obvious fake credentials may have reached
+the vendor in that failed attempt; it is not mocked-egress acceptance. Current
+proofs reject that bootstrap realpath and require the actual worker PID's preload
+and finite TLS fetch. No real credentials or live model charges were used.
+
+The real Unix-socket host bridge has independent fixture/Nix verification; full
+native authentication/controller/client acceptance must still be verified for
+each enabled route before advertising launch support. Do not mark complete
+because command dispatch tests pass. No real host credentials, setup mutations,
+live model charges, workstation default installation or Herdr changes are needed
+for these deterministic command tests.

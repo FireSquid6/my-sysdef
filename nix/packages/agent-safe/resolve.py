@@ -36,7 +36,7 @@ def forbidden_name(name, selected):
     return False
 
 
-def audit_closure(store_paths, selected):
+def audit_closure(store_paths, selected, scoped_github=None):
     for store_path in store_paths:
         root = Path(store_path)
         package_name = root.name.partition("-")[2]
@@ -49,12 +49,26 @@ def audit_closure(store_paths, selected):
         for directory, _, files in os.walk(root, followlinks=False):
             for filename in files:
                 executable = Path(directory) / filename
+                if scoped_github and executable == Path(scoped_github) / "bin/gh":
+                    continue
                 if forbidden_name(filename, selected) and os.access(
                     executable, os.X_OK
                 ):
                     raise ValueError(
                         f"forbidden executable in runtime closure: {executable}"
                     )
+
+
+def profile_git(package_roots, store_paths):
+    for root in package_roots:
+        executable = Path(root) / "bin/git"
+        if not executable.is_file() or not os.access(executable, os.X_OK):
+            continue
+        canonical = executable.resolve(strict=True)
+        if not any(canonical.is_relative_to(Path(path)) for path in store_paths):
+            raise ValueError("selected profile Git is outside the audited closure")
+        return str(executable)
+    return None
 
 
 def run(command):
@@ -69,7 +83,7 @@ def run(command):
     ).strip()
 
 
-def resolve(config, client, attributes, session_root):
+def resolve(config, client, attributes, session_root, github=False):
     validate_attributes(attributes)
     if client not in CLIENTS:
         raise ValueError("unsupported client")
@@ -88,15 +102,19 @@ def resolve(config, client, attributes, session_root):
         raise ValueError("runtime-root already exists; use a fresh session")
     # JSON is not Nix syntax (notably booleans); fromJSON keeps data out of code.
     expression = """
-      let pkgs = import %s { system = %s; config.allowUnfree = true; };
+      let pkgs = import %s { system = %s; config.allowUnfree = true; overlays = []; };
       in import %s { inherit pkgs; client = %s;
-        attributes = builtins.fromJSON %s; }
+        attributes = builtins.fromJSON %s;
+        integration = builtins.fromJSON %s;
+        scopedGithub = builtins.fromJSON %s; }
     """ % (
         config["nixpkgsPath"],
         json.dumps(config["system"]),
         config["runtimeExpression"],
         json.dumps(client),
         json.dumps(json.dumps(attributes)),
+        json.dumps(json.dumps(config.get("integration"))),
+        json.dumps(json.dumps(config["scopedGithub"] if github else None)),
     )
     try:
         run(
@@ -119,8 +137,15 @@ def resolve(config, client, attributes, session_root):
                 [config["nixStore"], "--query", "--requisites", str(manifest_path)]
             ).splitlines()
         )
-        audit_closure(store_paths, client)
-        roots = [manifest["clientRoot"], *manifest["packageRoots"]]
+        audit_closure(store_paths, client, config["scopedGithub"] if github else None)
+        if github:
+            manifest["githubGitBinary"] = profile_git(manifest["packageRoots"], store_paths)
+        roots = [
+            *([manifest["githubRoot"]] if "githubRoot" in manifest else []),
+            *([manifest["helperRoot"]] if "helperRoot" in manifest else []),
+            manifest["clientRoot"],
+            *manifest["packageRoots"],
+        ]
         manifest.update(
             {
                 "storePaths": store_paths,
@@ -149,6 +174,7 @@ def main():
     parser.add_argument("--client", required=True, choices=sorted(CLIENTS))
     parser.add_argument("--packages-json", required=True)
     parser.add_argument("--session-root", required=True)
+    parser.add_argument("--github", action="store_true", help="include the fixed scoped gh client")
     args = parser.parse_args()
     config = json.loads(Path(os.environ["AGENT_SAFE_RESOLVER_CONFIG"]).read_text())
     try:
@@ -159,6 +185,7 @@ def main():
                     args.client,
                     json.loads(args.packages_json),
                     args.session_root,
+                    args.github,
                 ),
                 sort_keys=True,
             )

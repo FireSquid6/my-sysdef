@@ -1,23 +1,24 @@
 #!/usr/bin/env bun
-import fs from "node:fs";
 import os from "node:os";
-import { spawnSync } from "node:child_process";
 import { CLIENTS, resolvePolicy, type Client, type Policy } from "./policy";
 
 const HELP = `Usage:
-  agent-safe <pi|claude|opencode> [--profile NAME] [--project-key KEY] [--explain]
+  agent-safe <pi|claude|opencode> [--profile NAME] [--project-key KEY] [--model MODEL] [--explain]
   agent-safe doctor [pi|claude|opencode] [--profile NAME] [--project-key KEY]
   agent-safe approvals
+  agent-safe auth prepare-opencode
 
-Configuration: ~/.config/agent-safe/config.toml (host account home, not $HOME).
---explain prints resolved policy as JSON, without creating a session or reading auth.
-This development milestone does not launch clients. Unverified enforcement fails closed.
+Configuration: ~/.config/agent-safe/config.toml (OS account home, never repository/env).
+--model selects only an exact model allowed by trusted clients configuration.
+--explain reads no credentials, starts no client and creates no session.
+Linux only; unsupported native authentication/enforcement fails closed.
 `;
 export interface Arguments {
-  command: "launch" | "doctor" | "approvals" | "help";
+  command: "launch" | "doctor" | "approvals" | "prepare-opencode" | "help";
   client: Client;
   profile?: string;
   projectKey?: string;
+  model?: string;
   explain: boolean;
 }
 export function parseArguments(argv: string[]): Arguments {
@@ -27,6 +28,11 @@ export function parseArguments(argv: string[]): Arguments {
   if (command === "--help" || command === "-h" || command === undefined) {
     if (args.length) throw Error("--help does not accept arguments");
     return { ...result, command: "help" };
+  }
+  if (command === "auth") {
+    if (args.length !== 1 || args[0] !== "prepare-opencode")
+      throw Error("auth accepts only prepare-opencode, with no flags");
+    return { ...result, command: "prepare-opencode", client: "opencode" };
   }
   if (command === "doctor") {
     result.command = "doctor";
@@ -47,7 +53,11 @@ export function parseArguments(argv: string[]): Arguments {
       result.explain = true;
       continue;
     }
-    if (flag !== "--profile" && flag !== "--project-key")
+    if (
+      flag !== "--profile" &&
+      flag !== "--project-key" &&
+      !(flag === "--model" && result.command === "launch")
+    )
       throw Error(
         `Unsupported option: ${flag}; client flags are not forwarded`,
       );
@@ -55,159 +65,68 @@ export function parseArguments(argv: string[]): Arguments {
     if (!value || value.startsWith("-") || /[\x00-\x1f\x7f]/.test(value))
       throw Error(`${flag} needs a value`);
     if (flag === "--profile") result.profile = value;
+    else if (flag === "--model") result.model = value;
     else result.projectKey = value;
   }
   return result;
 }
-export const RELEASE_BLOCKERS = [
-  "Audited package resolver is available; launcher/session closure wiring is not yet implemented.",
-  "Linux namespace/seccomp boundary, isolated PTY and verified hard cgroup lifecycle are not implemented.",
-  "Native-auth adapters, restricted authenticated networking and exact conversation resume are not implemented.",
-  "Host-only approvals, race-safe reads and session-grant restarts are not implemented.",
-  "Scoped GitHub/Git transport using existing host credentials is not implemented.",
-  "Native macOS isolation, supervised budgets and iOS broker are deferred to the Mac handoff.",
-];
-interface Check {
+export interface Check {
   name: string;
   ok: boolean;
   detail: string;
 }
-function commandCheck(program: string, args: string[], name: string): Check {
-  const executable = Bun.which(program);
-  if (!executable)
-    return {
-      name,
-      ok: false,
-      detail: `Install ${program} through Nix or the platform's required host services.`,
-    };
-  const result = spawnSync(executable, args, {
-    encoding: "utf8",
-    timeout: 15_000,
-    maxBuffer: 64 * 1024,
-    env: {
-      PATH: process.env.PATH,
-      HOME: os.userInfo().homedir,
-      XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR,
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  return {
-    name,
-    ok: result.status === 0,
-    detail:
-      result.status === 0
-        ? executable
-        : `${program} probe failed (${result.error?.message ?? `exit ${result.status}`}): ${result.stderr.trim()}`,
-  };
+/** Packaged trusted code only. No command-line/environment module or tool injection. */
+export interface CLIRuntime {
+  platform: string;
+  account: { home: string; uid: number };
+  cwd(): string;
+  stdout(text: string): void;
+  stderr(text: string): void;
+  /** Nonsecret inspection: exact package/helper pins, roots, provenance and exceptions.
+   * Must not create sessions, GC roots or read auth; unresolved roots must be explicit. */
+  inspect(policy: Policy): Promise<Record<string, unknown>>;
+  /** Actual namespace/seccomp/resource/closure/native-auth checks, never client startup. */
+  doctor(policy: Policy): Promise<Check[]>;
+  /** Owns resolver roots, private registry, engine, PTY, signals and whole-scope cleanup.
+   * Only native auth is permitted; fixture auth is not a production fallback. */
+  launch(policy: Policy): Promise<number>;
+  /** Host-only registry/socket UI; no sandbox authority or arbitrary socket option. */
+  approvals(): Promise<number>;
+  /** Explicit host-TTY confirmation; named native setup metadata only, never migration/login. */
+  prepareOpencode(): Promise<number>;
 }
-export function doctor(policy: Policy): Check[] {
-  const checks: Check[] = [
-    {
-      name: "trusted policy",
-      ok: true,
-      detail: policy.configPresent
-        ? policy.config
-        : "Built-in defaults (config missing)",
-    },
-  ];
-  const architecture =
-    process.arch === "arm64"
-      ? "aarch64"
-      : process.arch === "x64"
-        ? "x86_64"
-        : process.arch;
-  const platform = `${architecture}-${process.platform === "darwin" ? "darwin" : process.platform}`;
-  checks.push({
-    name: "profile platform",
-    ok: !policy.platforms.length || policy.platforms.includes(platform),
-    detail: platform,
-  });
-  checks.push(
-    commandCheck(
-      "nix",
-      ["--version"],
-      "Nix executable (not closure validation)",
-    ),
-  );
-  if (process.platform === "linux") {
-    const controllersFile = "/sys/fs/cgroup/cgroup.controllers";
-    let controllers: string[] = [];
-    try {
-      controllers = fs
-        .readFileSync(controllersFile, "utf8")
-        .trim()
-        .split(/\s+/);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    }
-    checks.push({
-      name: "cgroup v2 controllers (not delegation)",
-      ok: ["cpu", "memory", "pids"].every((controller) =>
-        controllers.includes(controller),
-      ),
-      detail:
-        controllers.join(" ") ||
-        "Missing cgroup v2; require cpu, memory and pids controllers.",
-    });
-    checks.push(
-      commandCheck(
-        "bwrap",
-        ["--version"],
-        "Bubblewrap executable (not isolation validation)",
-      ),
-    );
-    checks.push(
-      commandCheck(
-        "systemctl",
-        ["--user", "show-environment"],
-        "systemd user manager (not resource verification)",
-      ),
-    );
-    if (policy.capabilities.includes("ios_simulator"))
-      checks.push({
-        name: "iOS profile",
-        ok: false,
-        detail:
-          "iOS Simulator requires validated native Apple silicon macOS; no Linux fallback.",
-      });
-  } else {
-    checks.push({
-      name: "native platform enforcement",
-      ok: false,
-      detail:
-        "No validated native backend. See docs/agent-safe-macos-handoff.md.",
-    });
-  }
-  for (const detail of RELEASE_BLOCKERS)
-    checks.push({ name: "release gate", ok: false, detail });
-  return checks;
-}
-
-export function main(argv: string[]): number {
+export const RELEASE_BLOCKERS = [
+  "Production native authentication must pass its supported-route gate; no API-key or fixture fallback.",
+  "Concrete root credential/worker assembly and GitHub account-source parity require separate acceptance; source invocation is not a production launcher.",
+];
+export async function runCLI(
+  argv: string[],
+  runtime: CLIRuntime,
+): Promise<number> {
   const args = parseArguments(argv);
   if (args.command === "help") {
-    process.stdout.write(HELP);
+    runtime.stdout(HELP);
     return 0;
   }
-  if (args.command === "approvals")
+  if (runtime.platform !== "linux")
     throw Error(
-      "Approval service is not implemented; no session or grant was created.",
+      "Platform: only verified Linux enforcement is supported; no macOS launch or fallback",
     );
+  if (args.command === "approvals") return runtime.approvals();
+  if (args.command === "prepare-opencode") return runtime.prepareOpencode();
   const policy = resolvePolicy({
-    home: os.userInfo().homedir,
-    cwd: process.cwd(),
+    home: runtime.account.home,
+    uid: runtime.account.uid,
+    cwd: runtime.cwd(),
     client: args.client,
     profile: args.profile,
     projectKey: args.projectKey,
+    model: args.model,
   });
   if (args.explain) {
-    process.stdout.write(
+    runtime.stdout(
       JSON.stringify(
-        {
-          status: "policy-only; not a validated runnable sandbox",
-          ...policy,
-          blockers: RELEASE_BLOCKERS,
-        },
+        { ...policy, runtime: await runtime.inspect(policy) },
         null,
         2,
       ) + "\n",
@@ -215,25 +134,78 @@ export function main(argv: string[]): number {
     return 0;
   }
   for (const warning of policy.warnings)
-    process.stderr.write(`Warning: ${JSON.stringify(warning)}\n`);
-  if (args.command === "doctor") {
-    const checks = doctor(policy);
-    process.stdout.write(
-      JSON.stringify(
-        { ready: checks.every((check) => check.ok), policy, checks },
-        null,
-        2,
-      ) + "\n",
+    runtime.stderr(`Warning: ${JSON.stringify(warning)}\n`);
+  const checks = await runtime.doctor(policy);
+  if (!checks.length)
+    throw Error(
+      "Preflight: packaged runtime returned no enforcement checks; no client started",
     );
-    return checks.every((check) => check.ok) ? 0 : 1;
+  checks.push({
+    name: "trusted model route",
+    ok: policy.route !== null,
+    detail:
+      policy.route?.source ??
+      "configure trusted clients provider/model route first",
+  });
+  const ready = checks.every((check) => check.ok);
+  if (args.command === "doctor") {
+    runtime.stdout(JSON.stringify({ ready, policy, checks }, null, 2) + "\n");
+    return ready ? 0 : 1;
   }
-  throw Error(
-    `Launch refused: ${RELEASE_BLOCKERS.slice(0, -1).join(" ")} No client was started. Use --explain or doctor.`,
-  );
+  if (!ready)
+    throw Error(
+      `Preflight refused: ${checks
+        .filter((check) => !check.ok)
+        .map((check) => `${check.name}: ${check.detail}`)
+        .join("; ")}. No client started; run doctor.`,
+    );
+  return runtime.launch(policy);
+}
+
+/** Source invocation is intentionally not a production tool resolver. Use the Nix entrypoint. */
+export async function main(argv: string[]): Promise<number> {
+  const user = os.userInfo();
+  return runCLI(argv, {
+    platform: process.platform,
+    account: { home: user.homedir, uid: user.uid },
+    cwd: () => process.cwd(),
+    stdout: (text) => {
+      process.stdout.write(text);
+    },
+    stderr: (text) => {
+      process.stderr.write(text);
+    },
+    inspect: async () => ({
+      status: "unpackaged; not a validated runnable sandbox",
+      blockers: RELEASE_BLOCKERS,
+      roots: null,
+      reason:
+        "Use the immutable Nix entrypoint for actual package/helper provenance.",
+    }),
+    doctor: async () => [
+      {
+        name: "packaged runtime",
+        ok: false,
+        detail:
+          "Use nix run .#agent-safe; source invocation cannot discover host tools from PATH/environment.",
+      },
+    ],
+    launch: async () => {
+      throw Error("Packaged runtime required; no client started");
+    },
+    approvals: async () => {
+      throw Error("Packaged host approval service required; no decision made");
+    },
+    prepareOpencode: async () => {
+      throw Error(
+        "Packaged named OpenCode preparation required; no metadata or native store changed",
+      );
+    },
+  });
 }
 if (import.meta.main) {
   try {
-    process.exitCode = main(process.argv.slice(2));
+    process.exitCode = await main(process.argv.slice(2));
   } catch (error) {
     process.stderr.write(
       `agent-safe: ${JSON.stringify(error instanceof Error ? error.message : String(error))}\n`,

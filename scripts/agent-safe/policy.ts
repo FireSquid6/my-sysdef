@@ -46,7 +46,16 @@ export interface Grant {
   mode: Mode;
   source: string;
 }
+export interface ClientRoute {
+  provider: "anthropic" | "openai-codex" | "openai";
+  model: string;
+  allowedModels: string[];
+  authSource: "native_store" | "anthropic_api_key_env";
+  outsideSecurestorageConfirmed: boolean;
+  source: string;
+}
 export interface Policy {
+  route: ClientRoute | null;
   client: Client;
   cwd: string;
   config: string;
@@ -86,6 +95,14 @@ function text(value: unknown, label: string): string {
     );
   }
   return value;
+}
+function modelName(value: unknown, label: string): string {
+  const model = text(value, label);
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(model))
+    throw Error(
+      `${label} must be an exact provider model ID, not a URL, path or flag`,
+    );
+  return model;
 }
 function strings(value: unknown, label: string): string[] {
   if (!Array.isArray(value)) throw Error(`${label} must be an array`);
@@ -281,9 +298,70 @@ function validate(raw: unknown): Table {
   const config = table(raw, "config");
   keys(
     config,
-    ["paths", "defaults", "limits", "profiles", "projects", "github"],
+    [
+      "paths",
+      "defaults",
+      "limits",
+      "profiles",
+      "projects",
+      "github",
+      "clients",
+    ],
     "config",
   );
+  if (config.clients !== undefined) {
+    const clients = table(config.clients, "clients");
+    keys(clients, [...CLIENTS], "clients");
+    for (const [client, value] of Object.entries(clients)) {
+      const label = `clients.${client}`;
+      const route = table(value, label);
+      keys(
+        route,
+        [
+          "provider",
+          "model",
+          "allowed_models",
+          ...(client !== "opencode" ? ["auth_source"] : []),
+          ...(client === "claude" ? ["outside_securestorage_confirmed"] : []),
+        ],
+        label,
+      );
+      if (route.outside_securestorage_confirmed !== undefined)
+        boolean(
+          route.outside_securestorage_confirmed,
+          `${label}.outside_securestorage_confirmed`,
+        );
+      choice(
+        route.provider,
+        client === "pi"
+          ? ["anthropic", "openai-codex"]
+          : client === "opencode"
+            ? ["anthropic", "openai"]
+            : ["anthropic"],
+        `${label}.provider`,
+      );
+      if (route.auth_source !== undefined) {
+        choice(
+          route.auth_source,
+          ["native_store", "anthropic_api_key_env"],
+          `${label}.auth_source`,
+        );
+        if (
+          route.auth_source === "anthropic_api_key_env" &&
+          route.provider !== "anthropic"
+        )
+          throw Error(
+            `${label}.auth_source environment key route requires Anthropic`,
+          );
+      }
+      const models = strings(route.allowed_models, `${label}.allowed_models`);
+      const model = modelName(route.model, `${label}.model`);
+      for (const allowed of models)
+        modelName(allowed, `${label}.allowed_models`);
+      if (!models.includes(model))
+        throw Error(`${label}.allowed_models must include model`);
+    }
+  }
   if (config.paths) {
     const paths = table(config.paths, "paths");
     keys(
@@ -461,6 +539,10 @@ function readConfig(
       throw Error(
         `Config must be an owned regular file, not group/world-writable: ${file}`,
       );
+    if (info.nlink !== 1)
+      throw Error(
+        "Trusted config must have exactly one hard link; aliases inside grants are forbidden",
+      );
     if (info.size > 1024 * 1024) throw Error("Config exceeds 1 MiB");
     const config = validate(
       Bun.TOML.parse(fs.readFileSync(descriptor, "utf8")),
@@ -477,6 +559,7 @@ export function resolvePolicy(options: {
   client: Client;
   profile?: string;
   projectKey?: string;
+  model?: string;
   uid?: number;
 }): Policy {
   if (options.projectKey !== undefined) projectKey(options.projectKey);
@@ -491,6 +574,29 @@ export function resolvePolicy(options: {
     configPath,
     options.uid ?? process.getuid!(),
   );
+  const selectedRoute = table(config.clients ?? {}, "clients")[options.client];
+  let route: ClientRoute | null = null;
+  if (selectedRoute !== undefined) {
+    const settings = table(selectedRoute, `clients.${options.client}`);
+    const allowedModels = [...(settings.allowed_models as string[])];
+    const model =
+      options.model === undefined
+        ? String(settings.model)
+        : modelName(options.model, "--model");
+    if (!allowedModels.includes(model))
+      throw Error(`Model ${model} is not allowed by clients.${options.client}`);
+    route = {
+      provider: settings.provider as ClientRoute["provider"],
+      model,
+      allowedModels,
+      authSource: (settings.auth_source ??
+        "native_store") as ClientRoute["authSource"],
+      outsideSecurestorageConfirmed:
+        settings.outside_securestorage_confirmed === true,
+      source: `clients.${options.client}${options.model === undefined ? ".model" : ".allowed_models (validated --model)"}`,
+    };
+  } else if (options.model !== undefined)
+    throw Error("--model requires a trusted clients route and allowed_models");
   const paths = table(config.paths ?? {}, "paths");
   const source = configuredPath(
     paths.source_root ?? "~/source",
@@ -683,6 +789,8 @@ export function resolvePolicy(options: {
       ".git-credentials",
       ".netrc",
       ".local/share/agent-safe",
+      ".local/state/agent-safe",
+      ".cache/agent-safe",
       ".local/share/opencode",
     ].map((entry) => path.join(home, entry)),
   ];
@@ -744,8 +852,15 @@ export function resolvePolicy(options: {
     root: canonical(expand(grant.root, home)),
   }));
   decisions.github =
-    "built-in defaults → github → matched project github; not yet enforced";
+    "built-in defaults → github → matched project github; broker enforcement required";
+  decisions.route = route?.source ?? "not configured; native launch denied";
+  decisions.auth_source =
+    selectedRoute &&
+    Object.hasOwn(table(selectedRoute, "selected client"), "auth_source")
+      ? `clients.${options.client}.auth_source`
+      : "built-in native_store; explain reads no authentication values";
   return {
+    route,
     client: options.client,
     cwd,
     config: configPath,
@@ -761,7 +876,7 @@ export function resolvePolicy(options: {
     github: effectiveGithub,
     ios: settings.ios ? table(settings.ios, "ios") : null,
     authentication:
-      "Existing native client authentication required; routing/isolation not yet implemented. No credentials read by explain.",
+      "Existing native authentication required; safe native storage/refresh integration remains a release gate. No API-key fallback and no credential reads by explain.",
     decisions,
     warnings,
   };

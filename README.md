@@ -49,10 +49,13 @@ removed. Live dotfiles, backups and runtime state remain.
 
 ## Agent-safe (in development)
 
-`nix run .#agent-safe -- pi --explain` inspects trusted project/profile policy.
-Client launches deliberately fail closed: isolation, native-auth adapters,
-approvals and scoped GitHub are not implemented yet. See [status and Linux
-backlog](docs/agent-safe.md) and the [native macOS handoff](docs/agent-safe-macos-handoff.md).
+From this trusted checkout, `nix run .#agent-safe -- pi --explain` inspects
+project/profile/model policy without credentials or sessions. From another
+workspace, use the built CLI's absolute path—never that workspace's flake. The Linux CLI accepts only narrow trusted
+options and gates launch on packaged enforcement/native-auth prerequisites.
+Real Root native-client, bounded OpenCode SDK and GitHub assembly proofs are
+collected separately from CLI unit tests. This is not a full release. See [commands, setup and limitations](docs/agent-safe.md) and the
+[deferred native macOS handoff](docs/agent-safe-macos-handoff.md).
 
 ## Minibox desktop
 
@@ -66,20 +69,20 @@ Apply with `./nix-update.sh --no-refresh`, then log in on a **local Linux TTY**
 and run `start-minibox-desktop`. It deliberately refuses SSH/terminal-window
 launches. Display `:0` must be free. Existing SSH/agent sessions are not stopped.
 
-| Shortcut | Action |
-| --- | --- |
-| Super+T or Super+Shift+T | Open Alacritty |
-| Super+Shift+Q | Close focused window |
-| Super+H/K, Super+J/L | Previous/next window (DWM stack, not spatial focus) |
-| Super+1–9 | Switch workspace/tag |
-| Super+Shift+1–9 | Move window and follow |
-| Super+Ctrl+1–9 | Move window without following |
-| Super+Enter | Promote window to master |
-| Super+Space | Switch tiled/floating layout |
-| Super+Shift+Space or Super+Shift+F | Toggle floating window |
-| Super+Ctrl+H/L | Resize master area |
-| Alt+Shift+left/right drag | Move/resize floating window |
-| Super+Ctrl+Shift+Q | End desktop session |
+| Shortcut                           | Action                                              |
+| ---------------------------------- | --------------------------------------------------- |
+| Super+T or Super+Shift+T           | Open Alacritty                                      |
+| Super+Shift+Q                      | Close focused window                                |
+| Super+H/K, Super+J/L               | Previous/next window (DWM stack, not spatial focus) |
+| Super+1–9                          | Switch workspace/tag                                |
+| Super+Shift+1–9                    | Move window and follow                              |
+| Super+Ctrl+1–9                     | Move window without following                       |
+| Super+Enter                        | Promote window to master                            |
+| Super+Space                        | Switch tiled/floating layout                        |
+| Super+Shift+Space or Super+Shift+F | Toggle floating window                              |
+| Super+Ctrl+H/L                     | Resize master area                                  |
+| Alt+Shift+left/right drag          | Move/resize floating window                         |
+| Super+Ctrl+Shift+Q                 | End desktop session                                 |
 
 DWM's compiled bindings live in `nix/packages/dwm/config.h`; rebuild after edits.
 `nix build .#checks.x86_64-linux.minibox-desktop` checks workspace bindings,

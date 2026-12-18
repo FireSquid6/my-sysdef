@@ -1,7 +1,8 @@
 # Copy to ~/.config/agent-safe/config.toml; chmod 600 the file.
 # Create ~/.config/agent-safe with mode 700 first. Policy is never read from a repo.
 # Replace the example project roots with existing directories before using this file.
-# This development milestone resolves policy only; client launches fail closed.
+# Integration is in development; native route prerequisites must pass before launch.
+# Never put tokens/keys here. Existing native auth requires explicit offline preparation.
 
 [paths]
 source_root = "~/source"
@@ -14,6 +15,29 @@ worktrees_mode = "rw"
 profile = "default"
 allowed_profiles = ["default"]
 allowed_clients = ["pi", "claude", "opencode"]
+
+# Provider/model selection is trusted, not imported from project/native executable settings.
+# These examples declare routes; they do not enable unsupported authentication.
+[clients.pi]
+provider = "anthropic"
+# Default native_store preserves native auth. Optional Anthropic-only existing
+# host ANTHROPIC_API_KEY route: auth_source = "anthropic_api_key_env" (no key here).
+auth_source = "native_store"
+model = "claude-sonnet-4-5"
+allowed_models = ["claude-sonnet-4-5", "claude-opus-4-5"]
+
+[clients.claude]
+provider = "anthropic"
+model = "claude-sonnet-4-5"
+allowed_models = ["claude-sonnet-4-5"]
+# Set true only after explicit outside securestorage setup; never auto-applied.
+outside_securestorage_confirmed = false
+
+# OpenCode native auth/service boundary is not supported yet; no fixture/key fallback.
+# [clients.opencode]
+# provider = "anthropic"
+# model = "claude-sonnet-4-5"
+# allowed_models = ["claude-sonnet-4-5"]
 
 [limits.linux_hard]
 cpu_quota_percent = 200

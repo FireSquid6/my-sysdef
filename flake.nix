@@ -174,6 +174,15 @@
           ags-desktop = ags.packages.${system}.ags;
           agent-safe = import ./nix/packages/agent-safe.nix {
             inherit pkgs;
+            helperBun = (desktopPkgsFor system).bun;
+            helperBunOrigin =
+              let
+                lock = builtins.fromJSON (builtins.readFile ./flake.lock);
+              in
+              lock.nodes.${lock.nodes.root.inputs.nixpkgs-desktop}.locked
+              // {
+                version = (desktopPkgsFor system).bun.version;
+              };
             resolverOrigin =
               let
                 lock = builtins.fromJSON (builtins.readFile ./flake.lock);
@@ -184,6 +193,12 @@
           agent-safe-claude = self.packages.${system}.agent-safe.clients.claude;
           agent-safe-opencode = self.packages.${system}.agent-safe.clients.opencode;
           agent-safe-resolver = self.packages.${system}.agent-safe.resolver;
+          agent-safe-integration = self.packages.${system}.agent-safe.integration;
+          agent-safe-authfs = self.packages.${system}.agent-safe.authfs;
+          agent-safe-scoped-github = self.packages.${system}.agent-safe.scopedGithub;
+        }
+        // lib.optionalAttrs (system == "x86_64-linux") {
+          agent-safe-opencode-auth-worker = self.packages.${system}.agent-safe.opencodeAuth;
         }
         // {
           home-manager =
@@ -218,15 +233,27 @@
       });
       formatter = forAllSystems (system: (pkgsFor system).nixfmt-rfc-style);
       devShells = forAllSystems (system: {
-        default = (pkgsFor system).mkShell {
-          packages = with (pkgsFor system); [
-            nixfmt-rfc-style
-            statix
-            deadnix
-            python3
-            bun
-          ];
-        };
+        default = (pkgsFor system).mkShell (
+          {
+            packages = with (pkgsFor system); [
+              nixfmt-rfc-style
+              statix
+              deadnix
+              (python3.withPackages (packages: [
+                packages.numpy
+                packages.tomlkit
+              ]))
+              (if stdenv.hostPlatform.isLinux then (desktopPkgsFor system).bun else bun)
+            ];
+          }
+          // lib.optionalAttrs ((pkgsFor system).stdenv.hostPlatform.isLinux) {
+            AGENT_SAFE_TEST_CC =
+              let
+                compiler = (pkgsFor system).pkgsStatic.stdenv.cc;
+              in
+              "${compiler}/bin/${compiler.targetPrefix}cc";
+          }
+        );
       });
       checks = forAllSystems (
         system:

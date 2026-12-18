@@ -59,11 +59,18 @@ function projects() {
 describe("agent-safe trusted policy", () => {
   test("the shipped sample selects two profiles and validates without credentials", () => {
     directory("source/notes");
-    config(fs.readFileSync(new URL("../docs/examples/agent-safe/config.toml", import.meta.url), "utf8"));
+    config(
+      fs.readFileSync(
+        new URL("../docs/examples/agent-safe/config.toml", import.meta.url),
+        "utf8",
+      ),
+    );
     expect(resolve().profile).toBe("rust");
     expect(resolve().github.repository).toBe("example/cool-project");
     expect(resolve().limits.linux_hard.memory_max).toBe("8G");
-    expect(resolve({ cwd: path.join(home, "source/notes") }).profile).toBe("default");
+    expect(resolve({ cwd: path.join(home, "source/notes") }).profile).toBe(
+      "default",
+    );
   });
   test("missing config uses defaults without creating directories or sessions", () => {
     const policy = resolve();
@@ -234,6 +241,13 @@ profile = "default"
       expect(() => resolve()).toThrow();
     }
   });
+  test("rejects a trusted config hardlink aliased into a writable project", () => {
+    config("");
+    const file = path.join(home, ".config/agent-safe/config.toml");
+    fs.linkSync(file, path.join(project, "alias.toml"));
+    expect(fs.statSync(file).nlink).toBe(2);
+    expect(() => resolve()).toThrow("exactly one hard link");
+  });
   test("rejects config symlinks and insecure permissions", () => {
     config("");
     const file = path.join(home, ".config/agent-safe/config.toml");
@@ -388,7 +402,7 @@ scheme = "Cool"
 });
 
 describe("agent-safe fail-closed entry point", () => {
-  test("explain uses account home, not HOME/XDG_CONFIG_HOME, and creates no state", () => {
+  test("explain uses account home, not HOME/XDG_CONFIG_HOME, and creates no state", async () => {
     const user = os.userInfo();
     const account = spyOn(os, "userInfo").mockReturnValue({
       ...user,
@@ -410,12 +424,14 @@ describe("agent-safe fail-closed entry point", () => {
     process.env.XDG_CONFIG_HOME = fixture;
     try {
       const before = fs.readdirSync(home);
-      expect(main(["pi", "--explain"])).toBe(0);
+      expect(await main(["pi", "--explain"])).toBe(0);
       const result = JSON.parse(output);
       expect(result.config).toBe(
         path.join(home, ".config/agent-safe/config.toml"),
       );
-      expect(result.status).toContain("not a validated runnable sandbox");
+      expect(result.runtime.status).toContain(
+        "not a validated runnable sandbox",
+      );
       expect(fs.readdirSync(home)).toEqual(before);
     } finally {
       for (const [key, value] of Object.entries(environment)) {
@@ -428,7 +444,7 @@ describe("agent-safe fail-closed entry point", () => {
     }
   });
   for (const client of CLIENTS) {
-    test(`${client} refuses launch and never creates session state`, () => {
+    test(`${client} refuses launch and never creates session state`, async () => {
       const account = spyOn(os, "userInfo").mockReturnValue({
         ...os.userInfo(),
         homedir: home,
@@ -439,9 +455,11 @@ describe("agent-safe fail-closed entry point", () => {
       );
       try {
         const before = fs.readdirSync(home);
-        expect(() => main([client])).toThrow("Launch refused");
+        await expect(main([client])).rejects.toThrow("Preflight refused");
         expect(fs.readdirSync(home)).toEqual(before);
-        expect(() => main(["approvals"])).toThrow("not implemented");
+        await expect(main(["approvals"])).rejects.toThrow(
+          "Packaged host approval service required",
+        );
       } finally {
         stderr.mockRestore();
         cwd.mockRestore();
