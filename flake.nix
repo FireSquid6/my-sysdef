@@ -172,33 +172,6 @@
         ) (lib.filterAttrs (_: host: host.system == system) workstations)
         // lib.optionalAttrs (pkgs.stdenv.hostPlatform.isLinux) {
           ags-desktop = ags.packages.${system}.ags;
-          agent-safe = import ./nix/packages/agent-safe.nix {
-            inherit pkgs;
-            helperBun = (desktopPkgsFor system).bun;
-            helperBunOrigin =
-              let
-                lock = builtins.fromJSON (builtins.readFile ./flake.lock);
-              in
-              lock.nodes.${lock.nodes.root.inputs.nixpkgs-desktop}.locked
-              // {
-                version = (desktopPkgsFor system).bun.version;
-              };
-            resolverOrigin =
-              let
-                lock = builtins.fromJSON (builtins.readFile ./flake.lock);
-              in
-              lock.nodes.${lock.nodes.root.inputs.nixpkgs}.locked;
-          };
-          agent-safe-pi = self.packages.${system}.agent-safe.clients.pi;
-          agent-safe-claude = self.packages.${system}.agent-safe.clients.claude;
-          agent-safe-opencode = self.packages.${system}.agent-safe.clients.opencode;
-          agent-safe-resolver = self.packages.${system}.agent-safe.resolver;
-          agent-safe-integration = self.packages.${system}.agent-safe.integration;
-          agent-safe-authfs = self.packages.${system}.agent-safe.authfs;
-          agent-safe-scoped-github = self.packages.${system}.agent-safe.scopedGithub;
-        }
-        // lib.optionalAttrs (system == "x86_64-linux") {
-          agent-safe-opencode-auth-worker = self.packages.${system}.agent-safe.opencodeAuth;
         }
         // {
           home-manager =
@@ -225,35 +198,18 @@
           type = "app";
           program = "${self.packages.${system}.prepare-home}/bin/prepare-home";
         };
-      } // lib.optionalAttrs ((pkgsFor system).stdenv.hostPlatform.isLinux) {
-        agent-safe = {
-          type = "app";
-          program = "${self.packages.${system}.agent-safe}/bin/agent-safe";
-        };
       });
       formatter = forAllSystems (system: (pkgsFor system).nixfmt-rfc-style);
       devShells = forAllSystems (system: {
-        default = (pkgsFor system).mkShell (
-          {
-            packages = with (pkgsFor system); [
-              nixfmt-rfc-style
-              statix
-              deadnix
-              (python3.withPackages (packages: [
-                packages.numpy
-                packages.tomlkit
-              ]))
-              (if stdenv.hostPlatform.isLinux then (desktopPkgsFor system).bun else bun)
-            ];
-          }
-          // lib.optionalAttrs ((pkgsFor system).stdenv.hostPlatform.isLinux) {
-            AGENT_SAFE_TEST_CC =
-              let
-                compiler = (pkgsFor system).pkgsStatic.stdenv.cc;
-              in
-              "${compiler}/bin/${compiler.targetPrefix}cc";
-          }
-        );
+        default = (pkgsFor system).mkShell {
+          packages = with (pkgsFor system); [
+            nixfmt-rfc-style
+            statix
+            deadnix
+            python3
+            bun
+          ];
+        };
       });
       checks = forAllSystems (
         system:
@@ -271,8 +227,6 @@
           )
         ) (lib.filterAttrs (_: host: host.system == system) workstations)
         // lib.optionalAttrs ((pkgsFor system).stdenv.hostPlatform.isLinux) {
-          agent-safe-policy = self.packages.${system}.agent-safe.tests.policy;
-          agent-safe-packages = self.packages.${system}.agent-safe.tests.packages;
           all-modules =
             (mkHome {
               inherit system;

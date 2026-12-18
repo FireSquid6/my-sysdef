@@ -1,7 +1,0 @@
-{
-  "path": "/usr/bin/bwrap",
-  "version": "0.11.1",
-  "sha256": "523da3e7399044be5163aee6f57a77a6bef7454376e28f0a0627920bae1b76b6",
-  "owner": 0,
-  "purpose": "Distribution-owned AppArmor/kernel security integration; diagnostic fixture requires exact validated helper, never falls back or disables network isolation."
-}
