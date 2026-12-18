@@ -11,8 +11,8 @@ check. Unrelated `hermes/config.yaml` changes are excluded from all commits.
 | Step | Status | Required evidence |
 | --- | --- | --- |
 | 1. Pinned official clients and profile closures | Complete; pushed | Build locked artifacts, root exact runtime closure, audit executables including transitive gh, profile-switch tests |
-| 2. Linux isolation | Verified; commit/push pending | Actual namespace probes: filesystem modes, symlinks/traversal, nested mounts, Unix sockets/alternate syscalls, sanitized environment, private PTY, no privilege escalation |
-| 3. Resources/lifecycle | In progress | Verify cgroup settings before execution; aggregate quota/memory/tasks and zero swap; cleanup kills all descendants on every exit/restart/failure |
+| 2. Linux isolation | Complete; pushed `4bd3a24` | Actual namespace probes: filesystem modes, symlinks/traversal, nested mounts, Unix sockets/alternate syscalls, sanitized environment, private PTY, no privilege escalation |
+| 3. Resources/lifecycle | Verified; commit/push pending | Verify cgroup settings before execution; aggregate quota/memory/tasks and zero swap; cleanup kills all descendants on every exit/restart/failure |
 | 4. Native auth and restricted model networking | In progress | Existing provider auth/refresh works inside and outside; no broad host-state import or unrestricted proxy; actual streamed mock protocol tests |
 | 5. Three real client adapters | In progress | Real Pi/Claude/OpenCode start, streamed tool round trips, malicious discovery sentinels, exact known conversation resume with decoy |
 | 6. Host-only approvals | In progress | Race-safe pinned targets, denial/expiry/replay, one-time UTF-8 regular-file read ≤1 MiB, exact grants/restarts, no inherited authorization |
@@ -61,4 +61,22 @@ path traversal/symlinks, actual host socket denial, alternate syscall ABIs,
 loopback-only networking, exact store mounts, private HOME/temp/PTY, pinned source
 rename identity and actual nested-mount rejection. Shared runner prerequisites
 include mandatory resource enforcement; there is no public no-cgroup fallback.
-Resource acceptance is recorded in the separate step 3 checkpoint.
+Resource acceptance is recorded in the separate step 3 checkpoint. Step 2
+commit `4bd3a24` was pushed successfully.
+
+## Step 3 verification
+
+The same independent run passed all 13 dedicated resource/lifecycle tests:
+actual default quota/memory/zero-swap/tasks before execution; exact configured
+finite swap override; denied mismatched/missing cgroup enforcement; actual
+aggregate CPU throttling, tasks denial and memory OOM under bounded fixture
+limits; detached descendants removed on exit, stop, supervisor lease loss,
+restart and interrupt. Additional fixtures prove 256 KiB PTY input/output
+backpressure without truncation and anonymous operation pipes closed before
+native client spawn. No sleep/deadline assertions are used. Targeted strict
+TypeScript checks pass for runner and both suites.
+
+The mandatory cgroup/readback implementation landed with the shared step 2
+runner so no intermediate public runner bypasses limits. Step 3 adds its separate
+resource acceptance suite and this verification receipt. No authentication,
+provider networking or three-client product acceptance is implied yet.
