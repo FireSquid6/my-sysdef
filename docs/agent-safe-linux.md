@@ -10,7 +10,7 @@ Initial probes on this host found:
 
 - `/usr/bin/bwrap` 0.11.1 successfully creates the required empty boundary with
   explicit `--unshare-all --unshare-user --disable-userns
-  --assert-userns-disabled`. Raw `unshare --user --map-root-user` fails writing
+--assert-userns-disabled`. Raw `unshare --user --map-root-user` fails writing
   `uid_map`; this is not equivalent to the working Bubblewrap invocation.
 - The inherited Herdr service initially advertised only memory/pids controllers,
   with no `cpu.max`. **That is not a system-wide CPU delegation blocker.**
@@ -139,16 +139,19 @@ not proof that the approval product is complete.
 Import `scripts/agent-safe/linux/runner.ts`:
 
 ```ts
-const session = await runLinux({
-  grants: policy.grants,                 // already canonical policy grants
-  closure: resolved.storePaths,         // exact audited, rooted closure
-  path: resolved.pathRoots,
-  argv: [resolved.binary, ...trustedArgs],
-  cwd: policy.cwd,
-  state: privateCanonicalMode0700Dir,
-  limits: policy.limits.linux_hard,
-}, hostTools);
-await session.enforced;                 // actual readback, not client readiness
+const session = await runLinux(
+  {
+    grants: policy.grants, // already canonical policy grants
+    closure: resolved.storePaths, // exact audited, rooted closure
+    path: resolved.pathRoots,
+    argv: [resolved.binary, ...trustedArgs],
+    cwd: policy.cwd,
+    state: privateCanonicalMode0700Dir,
+    limits: policy.limits.linux_hard,
+  },
+  hostTools,
+);
+await session.enforced; // actual readback, not client readiness
 // Drain session.process.stdout; await input(Uint8Array) backpressures its private PTY.
 await session.exited;
 // session.stop(), stopLinuxSession(state, hostTools): whole service teardown.
@@ -169,8 +172,21 @@ Approved trusted-only additions (never copied from host env or client flags):
 - `env` is an explicit adapter allowlist (Pi/Claude/OpenCode discovery controls,
   XDG paths, CA and fixed namespace-loopback HTTPS_PROXY). HOME override is only
   the readonly `/agent-safe/config/home`; host PATH and loader hook environment
-  are not accepted. Shared native auth roots are **not implemented** as generic
-  grants: they need a separate narrow, reviewed locking contract.
+  are not accepted. Host control subprocesses also use a constructed environment,
+  not project loader, shell, Python or proxy overrides.
+- `nativeConfigLocks:"pi"` creates a fresh private Pi configuration parent for
+  native settings read-lock directories. Settings/models/prompts remain individual
+  readonly mounts; the auth link is reconstructed from trusted input each launch.
+  Extra files and replaced links cannot survive namespace restart.
+- `nativeAuthViews` accepts at most one exact internal descriptor record:
+  `{client,provider,source,destination,identity:{device,inode,filesystemType}}`.
+  The host session must first validate the producer's branded authfs handle and
+  match its client/provider/destination to the trusted auth plan. The backend pins
+  the source with O_PATH and verifies private ownership/mode, dev/inode,
+  FUSE magic and the exact `agent-safe-authfs` mount identity. Raw directories,
+  generic FUSE mounts and overlaps with grants/runtime/control paths are refused.
+  This is a mediated credential view, not an ordinary writable directory grant.
+  Stop the whole guest scope before closing the authfs handle.
 - `relay:true` gives a trusted bootstrap two anonymous pipe descriptors through
   `AGENT_SAFE_RELAY_READ_FD` (responses) and `AGENT_SAFE_RELAY_WRITE_FD` (requests).
   `session.relayRequests` is a backpressured byte stream;
@@ -180,6 +196,17 @@ Approved trusted-only additions (never copied from host env or client flags):
   policy and auth are external responsibilities. Its runtime must be in the
   audited guest closure, and it runs inside the same scope/namespace. No host
   Unix socket is inherited. Queue overflow/transport failure stops the scope.
+- `access:true` creates a different anonymous pipe pair exposed through
+  `AGENT_SAFE_ACCESS_READ_FD`/`AGENT_SAFE_ACCESS_WRITE_FD`, with
+  `session.accessRequests`/`accessResponse`. Input/model/access acknowledgements
+  have independent queues: a completely full model response pipe cannot block
+  the access response needed by the native tool to proceed. Both channels remain
+  request-only, with host-side policy validation; noninheritance is not a claim
+  that same-namespace processes cannot inspect their bootstrap parent.
+- `session.process.stderr` is a bounded presentation stream, never the raw
+  private control wire. Model/access frames (including credentials/payloads) and
+  acknowledgements are consumed internally. Unknown reserved frames are redacted.
+  Do not forward or log a raw worker stderr stream.
 
 ## Step 6 descriptor handoff contract (integration pending)
 
@@ -194,7 +221,10 @@ SCM_RIGHTS packet, truncation/extra-packet denial and EOF. Nonrecursive director
 grants are rejected. The socket is closed before Bubblewrap starts; transferred
 descriptors are mounted directly. The sender must additionally validate the
 pinned target chain, worker PID/pidfd, single-use token, session and replay rules.
-Approval authorization cannot safely be converted to serialized canonical paths.
+Transfer also requires the exact authoritative `restartPlan.requests` IDs in
+order, after durable native results for every request have been verified; a new
+concurrent approval invalidates that verified set. Approval authorization cannot
+safely be converted to serialized canonical paths.
 
 ## Verification receipt / remaining gates
 
@@ -213,11 +243,21 @@ user-facing approval/restart feature. Reproduce the specific transfer test with:
 APPROVALS_PYTHON=/nix/store/6434pdz2i2plxrd1kndl8cbpwwqx4h2x-python3-3.13.12-env/bin/python3 \
   /home/firesquid/.nix-profile/bin/bun test test/agent-safe-approvals.test.ts -t session-only
 ```
+
 Codehygiene0.5.0 ran on runner/receiver; formatting diagnostics are advisory and
 intentional observed-promise catches prevent unhandled rejections without hiding
 exit/enforcement errors from callers. Version0.8.0 is available; no update made.
 
-Still not claimed: real native authentication/refresh, three client adapters,
+A later independent parent run passed **27 tests / 98 assertions**, including
+actual branded FUSE mounting and filtered/validated refresh writes, native Pi
+readonly-file/private-lock layout, response-pipe backpressure independence,
+presentation-wire redaction, host environment sanitization and collected-unit
+stop races. The authfs positive test requires explicit `AGENT_SAFE_TEST_AUTHFS`
+and pinned systemd tools; it was enabled for that receipt. See
+`agent-safe-progress.md` for later component and client integration checkpoints.
+
+Still not claimed by this backend receipt: complete native authentication parity,
+three-client product acceptance,
 provider relay policy, live model calls, host GitHub transport, integrated approval
 restart UI, non-x86 Linux or native macOS. Parent owns CLI integration and packaged
 end-to-end acceptance. No commits/pushes or files outside delegated scope changed.

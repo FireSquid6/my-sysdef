@@ -12,11 +12,33 @@
 #include <sys/socket.h>
 #include <sys/syscall.h>
 #include <sys/types.h>
+#include <sys/un.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 static void require(int condition, const char *message) {
     if (!condition) { fprintf(stderr, "probe failed: %s errno=%d\n", message, errno); exit(90); }
+}
+
+static void channel_backpressure(void) {
+    int capacity = fcntl(5, F_GETPIPE_SZ);
+    require(capacity >= 4096 && capacity <= 1048576, "model pipe capacity");
+    require(fcntl(5, F_SETFL, fcntl(5, F_GETFL) & ~O_NONBLOCK) == 0, "blocking model reader");
+    require(fcntl(7, F_SETFL, fcntl(7, F_GETFL) & ~O_NONBLOCK) == 0, "blocking access reader");
+    printf("MODEL_CAPACITY %d\n", capacity); fflush(stdout);
+    char decision[16];
+    require(read(7, decision, sizeof(decision)) == 6 && !memcmp(decision, "allow\n", 6), "independent access response");
+    size_t received = 0;
+    char buffer[4096];
+    while (received < (size_t)capacity + sizeof(buffer)) {
+        ssize_t count = read(5, buffer, sizeof(buffer));
+        require(count > 0, "model response after access");
+        for (ssize_t index = 0; index < count; index++)
+            require(buffer[index] == (received + index < (size_t)capacity ? 'a' : 'b'), "model response integrity");
+        received += count;
+    }
+    puts("LANES_UNBLOCKED"); fflush(stdout);
+    require(read(0, buffer, sizeof(buffer)) > 0, "explicit host release");
 }
 
 static void security(void) {
@@ -27,7 +49,27 @@ static void security(void) {
     require(socket(AF_NETLINK, SOCK_RAW, 0) == -1 && errno == EPERM, "non-INET domain");
     require(connect(-1, 0, 0) == -1 && errno == EBADF, "libc connect has no inherited socket");
     require(syscall(SYS_connect, -1, 0, 0) == -1 && errno == EBADF, "direct connect has no inherited socket");
-    const long denied[] = {SYS_socketpair, SYS_io_uring_setup, SYS_io_uring_enter, SYS_io_uring_register,
+    int pair[2];
+    require(socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, pair) == 0, "anonymous native pipe pair");
+    struct sockaddr_un host = {.sun_family = AF_UNIX};
+    strcpy(host.sun_path, "host.sock");
+    require(connect(pair[0], (struct sockaddr *)&host, sizeof(host)) == -1, "pair cannot connect host pathname");
+    struct sockaddr disconnect = {.sa_family = AF_UNSPEC};
+    require(connect(pair[0], &disconnect, sizeof(disconnect)) == -1, "STREAM pair cannot disconnect");
+    require(sendto(pair[0], "x", 1, MSG_DONTWAIT | MSG_NOSIGNAL, (struct sockaddr *)&host, sizeof(host)) == -1,
+            "pair sendto cannot select host pathname");
+    struct iovec vector = {.iov_base = "x", .iov_len = 1};
+    struct msghdr message = {.msg_name = &host, .msg_namelen = sizeof(host), .msg_iov = &vector, .msg_iovlen = 1};
+    require(sendmsg(pair[0], &message, MSG_DONTWAIT | MSG_NOSIGNAL) == -1, "pair sendmsg cannot select host pathname");
+    require(listen(pair[0], 1) == -1, "connected pair cannot become pathname listener");
+    require(shutdown(pair[0], SHUT_RDWR) == 0, "pair shutdown");
+    require(syscall(SYS_connect, pair[0], &host, sizeof(host)) == -1, "shutdown pair cannot reconnect host");
+    close(pair[0]); close(pair[1]);
+    require(syscall(SYS_socketpair, AF_UNIX, SOCK_DGRAM, 0, pair) == -1 && errno == EPERM, "no reconnectable datagram pair");
+    require(socketpair(AF_UNIX, SOCK_SEQPACKET, 0, pair) == -1 && errno == EPERM, "no other Unix pair type");
+    require(socketpair(AF_INET, SOCK_STREAM, 0, pair) == -1 && errno == EPERM, "no other pair domain");
+    require(socketpair(AF_UNIX, SOCK_STREAM, 1, pair) == -1 && errno == EPERM, "no other pair protocol");
+    const long denied[] = {SYS_io_uring_setup, SYS_io_uring_enter, SYS_io_uring_register,
         SYS_unshare, SYS_setns, SYS_mount, SYS_open_tree, SYS_move_mount,
         SYS_mount_setattr, SYS_ptrace, SYS_pidfd_getfd};
     for (size_t index = 0; index < sizeof(denied) / sizeof(denied[0]); index++) {
@@ -106,7 +148,8 @@ int main(int argc, char **argv) {
         syscall(0x40000000 | SYS_socket, AF_UNIX, SOCK_STREAM, 0); return 93;
     } else if (!strcmp(argv[1], "i386")) {
         __asm__ volatile ("int $0x80" : : "a"(102), "b"(1), "c"(0) : "memory"); return 94;
-    } else if (!strcmp(argv[1], "detach-exit")) detached(0);
+    } else if (!strcmp(argv[1], "channel-backpressure")) channel_backpressure();
+    else if (!strcmp(argv[1], "detach-exit")) detached(0);
     else if (!strcmp(argv[1], "detach-hold")) detached(1);
     else {
         if (!strcmp(argv[1], "tasks")) tasks();

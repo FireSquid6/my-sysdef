@@ -40,15 +40,21 @@ def run(spec, fixture_only=False):
         if set(command) != {'pins'}:
             raise EnforcementError('approved descriptor bootstrap is required before launch')
         approved_fds = receive_grants(spec['approvedGrants'], spec['approvalSession'], command['pins'])
-    relay = spec.get('relay', False)
-    request_read = request_write = response_read = response_write = None
-    if relay:
-        request_read, request_write = os.pipe2(os.O_CLOEXEC)
-        response_read, response_write = os.pipe2(os.O_CLOEXEC)
-    responses = queue.Queue(maxsize=16)
+    channels = {}
+    for name in ['relay', 'access', 'github']:
+        if spec.get(name, False):
+            request_read, request_write = os.pipe2(os.O_CLOEXEC)
+            response_read, response_write = os.pipe2(os.O_CLOEXEC)
+            channels[name] = {'request_read': request_read, 'request_write': request_write,
+                              'response_read': response_read, 'response_write': response_write,
+                              'responses': queue.Queue(maxsize=16)}
+    def guest_fds(name):
+        channel = channels.get(name)
+        return (channel['response_read'], channel['request_write']) if channel else None
     inputs = queue.Queue(maxsize=16)
     cancel_read, cancel_write = os.pipe2(os.O_CLOEXEC | os.O_NONBLOCK)
-    boundary = Boundary(spec, (response_read, request_write) if relay else None, approved_fds)
+    boundary = Boundary(spec, guest_fds('relay'), approved_fds,
+                        access_fds=guest_fds('access'), github_fds=guest_fds('github'))
     master, slave = pty.openpty()
     os.set_blocking(master, False)
     process = None
@@ -84,11 +90,14 @@ def run(spec, fixture_only=False):
                         if len(payload) > 65536 or type(message['id']) is not int or message['id'] < 0:
                             raise EnforcementError('invalid terminal input frame')
                         inputs.put_nowait((message['id'], payload))
-                    elif set(message) == {'relayResponse', 'id'} and relay:
-                        payload = base64.b64decode(message['relayResponse'], validate=True)
+                    elif (set(message) - {'id'}) in [{'relayResponse'}, {'accessResponse'}, {'githubResponse'}]:
+                        name = next(name for name in ['relay', 'access', 'github'] if name + 'Response' in message)
+                        if set(message) != {name + 'Response', 'id'} or name not in channels:
+                            raise EnforcementError('unavailable operation channel')
+                        payload = base64.b64decode(message[name + 'Response'], validate=True)
                         if len(payload) > 65536 or type(message['id']) is not int or message['id'] < 0:
-                            raise EnforcementError('invalid relay response frame')
-                        responses.put_nowait((message['id'], payload))
+                            raise EnforcementError('invalid operation response frame')
+                        channels[name]['responses'].put_nowait((message['id'], payload))
                     elif message == {'stop': True}:
                         return
                     else:
@@ -116,24 +125,26 @@ def run(spec, fixture_only=False):
         except OSError:
             stop()
 
-    def relay_requests():
+    def channel_requests(name, channel):
         try:
             while True:
-                chunk = os.read(request_read, 3000)
+                chunk = os.read(channel['request_read'], 3000)
                 if not chunk:
+                    if name == 'github':
+                        os.write(2, b'AGENT_SAFE_GITHUB_EOF\n')
                     break
-                os.write(2, b'AGENT_SAFE_RELAY ' + base64.b64encode(chunk) + b'\n')
+                os.write(2, f'AGENT_SAFE_{name.upper()} '.encode() + base64.b64encode(chunk) + b'\n')
         except OSError:
             stop()
 
-    def relay_responses():
+    def channel_responses(name, channel):
         try:
             while not cancelled.is_set():
-                identity, payload = responses.get()
+                identity, payload = channel['responses'].get()
                 offset = 0
                 while offset < len(payload):
-                    offset += os.write(response_write, payload[offset:])
-                os.write(2, f'AGENT_SAFE_RELAY_ACK {identity}\n'.encode())
+                    offset += os.write(channel['response_write'], payload[offset:])
+                os.write(2, f'AGENT_SAFE_{name.upper()}_ACK {identity}\n'.encode())
         except OSError:
             stop()
 
@@ -148,12 +159,12 @@ def run(spec, fixture_only=False):
                                    start_new_session=True, preexec_fn=terminal, env={})
         os.close(slave)
         slave = -1
-        if relay:
-            os.close(request_write)
-            os.close(response_read)
-            request_write = response_read = None
-            threading.Thread(target=relay_requests, daemon=True).start()
-            threading.Thread(target=relay_responses, daemon=True).start()
+        for name, channel in channels.items():
+            for descriptor_name in ['request_write', 'response_read']:
+                os.close(channel[descriptor_name])
+                channel[descriptor_name] = None
+            threading.Thread(target=channel_requests, args=(name, channel), daemon=True).start()
+            threading.Thread(target=channel_responses, args=(name, channel), daemon=True).start()
         if cancelled.is_set():
             stop()
         threading.Thread(target=control, daemon=True).start()
@@ -181,9 +192,12 @@ def run(spec, fixture_only=False):
         if slave >= 0:
             os.close(slave)
         boundary.close()
-        for descriptor in [request_read, request_write, response_read, response_write, cancel_read, cancel_write]:
-            if descriptor is not None:
-                os.close(descriptor)
+        for channel in channels.values():
+            for name in ['request_read', 'request_write', 'response_read', 'response_write']:
+                if channel[name] is not None:
+                    os.close(channel[name])
+        os.close(cancel_read)
+        os.close(cancel_write)
         for sig, handler in previous.items():
             signal.signal(sig, handler)
 

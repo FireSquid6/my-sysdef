@@ -3,6 +3,7 @@ import ctypes
 import errno
 import os
 import platform
+import pwd
 import re
 import stat
 import struct
@@ -19,7 +20,7 @@ def contains(root, target):
 
 
 def canonical_path(value):
-    if not isinstance(value, str) or not value.startswith('/') or '\0' in value:
+    if not isinstance(value, str) or not value.startswith('/') or re.search(r'[\x00-\x1f\x7f-\x9f]', value):
         raise EnforcementError('expected absolute path')
     if os.path.normpath(value) != value:
         raise EnforcementError('path must already be normalized')
@@ -72,7 +73,20 @@ def seccomp_filter():
     emit(0x15, jt=1, value=10)
     emit(0x06, value=0x50000 | errno.EPERM)
     emit(0x06, value=0x7fff0000)
-    denied = [53, 425, 426, 427,
+    # Native subprocess pipes need anonymous connected STREAM pairs, never pathname sockets.
+    emit(0x15, jf=11, value=53)
+    emit(0x20, value=16)
+    emit(0x15, jt=1, value=1)  # AF_UNIX
+    emit(0x06, value=0x50000 | errno.EPERM)
+    emit(0x20, value=24)
+    emit(0x54, value=0xfff7f7ff)  # Strip only SOCK_CLOEXEC | SOCK_NONBLOCK.
+    emit(0x15, jt=1, value=1)  # SOCK_STREAM
+    emit(0x06, value=0x50000 | errno.EPERM)
+    emit(0x20, value=32)
+    emit(0x15, jt=1, value=0)  # Default protocol only.
+    emit(0x06, value=0x50000 | errno.EPERM)
+    emit(0x06, value=0x7fff0000)
+    denied = [425, 426, 427,
               101, 155, 161, 165, 166, 248, 249, 250, 272, 303, 304, 308,
               310, 311, 312, 317, 321, 428, 429, 430, 431, 432, 433, 438, 442]
     for syscall in denied:
@@ -87,6 +101,27 @@ def seccomp_filter():
     emit(0x06, value=0x50000 | errno.EPERM)
     emit(0x06, value=0x7fff0000)
     return b''.join(instructions)
+
+
+def mediated_auth_mount(root):
+    with open('/proc/self/mountinfo') as stream:
+        for line in stream:
+            fields = line.split()
+            target = re.sub(r'\\([0-7]{3})', lambda match: chr(int(match[1], 8)), fields[4])
+            if target != root:
+                continue
+            separator = fields.index('-')
+            kind, source = fields[separator + 1:separator + 3]
+            return (kind == 'fuse' or kind.startswith('fuse.')) and source == 'agent-safe-authfs'
+    return False
+
+
+def filesystem_type(descriptor):
+    buffer = ctypes.create_string_buffer(256)
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.fstatfs(descriptor, ctypes.byref(buffer)) != 0:
+        raise EnforcementError('cannot verify native auth filesystem')
+    return ctypes.c_long.from_buffer(buffer).value
 
 
 def private_state(path):
@@ -111,14 +146,14 @@ TRUSTED_ENV = {
 
 
 class Boundary:
-    def __init__(self, spec, relay_fds=None, approved_fds=None):
+    def __init__(self, spec, relay_fds=None, approved_fds=None, access_fds=None, github_fds=None):
         self.stack = ExitStack()
         self.fds = []
         self.approved_fds = approved_fds or {}
         for descriptor in self.approved_fds.values():
             self.stack.callback(os.close, descriptor)
         try:
-            self.args = self.prepare(spec, relay_fds)
+            self.args = self.prepare(spec, relay_fds, access_fds, github_fds)
         except BaseException:
             self.stack.close()
             raise
@@ -139,7 +174,7 @@ class Boundary:
             raise EnforcementError('mount source must be a regular file or directory')
         return str(descriptor)
 
-    def prepare(self, spec, relay_fds):
+    def prepare(self, spec, relay_fds, access_fds, github_fds):
         if platform.system() != 'Linux' or platform.machine() != 'x86_64':
             raise EnforcementError('reviewed backend requires Linux x86_64')
         private_state(spec['state'])
@@ -197,10 +232,11 @@ class Boundary:
             if name == 'HTTPS_PROXY' and not re.fullmatch(r'http://127\.0\.0\.1:[1-9][0-9]{0,4}', value):
                 raise EnforcementError('relay proxy must be namespace IPv4 loopback')
             environment[name] = value
-        if relay_fds is not None:
-            environment['AGENT_SAFE_RELAY_READ_FD'] = str(relay_fds[0])
-            environment['AGENT_SAFE_RELAY_WRITE_FD'] = str(relay_fds[1])
-            self.fds.extend(relay_fds)
+        for name, descriptors in [('RELAY', relay_fds), ('ACCESS', access_fds), ('GITHUB', github_fds)]:
+            if descriptors is not None:
+                environment[f'AGENT_SAFE_{name}_READ_FD'] = str(descriptors[0])
+                environment[f'AGENT_SAFE_{name}_WRITE_FD'] = str(descriptors[1])
+                self.fds.extend(descriptors)
         for name, value in environment.items():
             args.extend(['--setenv', name, value])
         if spec.get('trustedState', False):
@@ -210,6 +246,61 @@ class Boundary:
                 private_state(source)
                 reject_nested_mounts(source)
                 args.extend([mode, self.source(source), destination])
+        views = spec.get('nativeAuthViews', [])
+        if not isinstance(views, list) or len(views) > 1:
+            raise EnforcementError('at most one mediated native auth view is allowed')
+        home = os.path.realpath(pwd.getpwuid(os.getuid()).pw_dir)
+        for view in views:
+            if (not isinstance(view, dict) or set(view) != {'client', 'provider', 'source', 'destination', 'identity'}
+                    or view['client'] not in ['pi', 'claude']
+                    or view['provider'] not in ['anthropic', 'openai-codex']
+                    or (view['client'] == 'claude' and view['provider'] != 'anthropic')):
+                raise EnforcementError('invalid mediated native auth view')
+            source = canonical_path(view['source'])
+            destination = canonical_path(view['destination'])
+            identity = view['identity']
+            if (not isinstance(identity, dict) or set(identity) != {'device', 'inode', 'filesystemType'}
+                    or any(type(value) is not int or value < 0 for value in identity.values())
+                    or identity['filesystemType'] != 0x65735546):
+                raise EnforcementError('native auth requires verified FUSE identity')
+            if (destination in ['/', '/tmp', '/home', home]
+                    or any(contains(destination, root) or contains(root, destination)
+                           for root in protected if root != '/tmp')
+                    or contains(destination, spec['state']) or contains(spec['state'], destination)):
+                raise EnforcementError('native auth view overlaps runtime/control paths')
+            if any(contains(root['path'], target) or contains(target, root['path'])
+                   for root in grants for target in [source, destination]):
+                raise EnforcementError('native auth view overlaps a policy grant')
+            reject_nested_mounts(source)
+            descriptor = self.source(source)
+            info = os.fstat(int(descriptor))
+            if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+                    or stat.S_IMODE(info.st_mode) != 0o700
+                    or info.st_dev != identity['device'] or info.st_ino != identity['inode']
+                    or filesystem_type(int(descriptor)) != identity['filesystemType']
+                    or not mediated_auth_mount(source)):
+                raise EnforcementError('native auth view identity changed or is not mediated FUSE')
+            args.extend(['--bind-fd', descriptor, destination])
+        if spec.get('nativeConfigLocks') is not None:
+            if (spec['nativeConfigLocks'] != 'pi' or not spec.get('trustedState')
+                    or environment.get('PI_CODING_AGENT_DIR') != '/agent-safe/config/pi'):
+                raise EnforcementError('unsupported native configuration lock view')
+            config = os.path.join(spec['state'], 'config', 'pi')
+            args.extend(['--tmpfs', '/agent-safe/config/pi'])
+            for name in ['settings.json', 'models.json', 'SYSTEM.md', 'APPEND_SYSTEM.md']:
+                descriptor = self.source(os.path.join(config, name))
+                if not stat.S_ISREG(os.fstat(int(descriptor)).st_mode):
+                    raise EnforcementError('native configuration must be regular immutable files')
+                args.extend(['--ro-bind-fd', descriptor, '/agent-safe/config/pi/' + name])
+            auth = os.path.join(config, 'auth.json')
+            if not stat.S_ISLNK(os.lstat(auth).st_mode):
+                raise EnforcementError('Pi auth requires an explicit native auth link')
+            target = canonical_path(os.readlink(auth))
+            if (not contains('/agent-safe/state', target)
+                    and not any(view['client'] == 'pi' and target == view['destination'] + '/auth.json'
+                                for view in views)):
+                raise EnforcementError('Pi auth link must target private state or mediated native auth')
+            args.extend(['--symlink', target, '/agent-safe/config/pi/auth.json'])
         for root in closure:
             args.extend(['--ro-bind-fd', self.source(root), root])
         for grant in grants:
