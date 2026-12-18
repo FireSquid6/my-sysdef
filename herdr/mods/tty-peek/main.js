@@ -65,6 +65,7 @@ export default class Peek extends View {
       .when(Boolean(st), (el) => el.child(div().flex_none().text_color(t[st] ?? t.dim).child(WORDS[st] ?? st)))
       .when(Boolean(parent), (el) => el.child(div().truncate().text_color(t.dim).child(`from ${parent.name || parent.address}`)))
       .child(div().flex_1())
+      .child(div().flex_none().text_color(t.muted).child("Alt+Escape to exit"))
       .child(
         this.button(t, "keep", home ? "↗ go to" : "↗ keep", () => {
           run(home ? "pane.focus" : "terminal.keep", { terminal });

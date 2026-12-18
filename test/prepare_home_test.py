@@ -15,7 +15,8 @@ class PrepareHomeTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        # macOS exposes /var/folders through the /var -> /private/var symlink.
+        self.root = Path(self.temporary.name).resolve()
         self.home = self.root / "home"
         self.checkout = self.root / "checkout"
         self.home.mkdir()

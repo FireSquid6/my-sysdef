@@ -2,11 +2,10 @@ import { spawn } from "node:child_process"
 import { Plugin } from "@opencode/plugin"
 
 function notify(summary: string, body: string, urgency = "normal") {
-  const child = spawn(
-    "notify-send",
-    ["--app-name=OpenCode", `--urgency=${urgency}`, summary, body],
-    { stdio: "ignore" },
-  )
+  const [command, args] = process.platform === "darwin"
+    ? ["terminal-notifier", ["-title", summary, "-message", body]] as const
+    : ["notify-send", ["--app-name=OpenCode", `--urgency=${urgency}`, summary, body]] as const
+  const child = spawn(command, args, { stdio: "ignore" })
   child.on("error", () => {})
   child.unref()
 }

@@ -3,6 +3,9 @@ import { spaces, panes, exec, run } from "herdr";
 // Neovim's TUI may spawn a separate embedded Neovim server. Inspect this
 // process and its Neovim children, never an unrelated editor from /tmp.
 const SOCKETS = `import json, os, sys
+if sys.platform != 'linux':
+    print('[]')
+    sys.exit(0)
 pid = int(sys.argv[1])
 pids = [pid]
 for current in pids:

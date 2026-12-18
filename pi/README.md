@@ -32,7 +32,7 @@ The 11 skills from `pi-matt-pocock-skills` 0.2.0 are maintained directly in
 `pi/skills/`, including their supporting references. Attribution and license are
 preserved in `skills/MATT-POCOCK-NOTICE` and `skills/MATT-POCOCK-LICENSE`.
 The npm plugin is no longer loaded; its extension, agent runner and prompt
-chains are not vendored. The separate `pi-subagents` package remains configured.
+chains are not vendored.
 
 Home Manager automatically links each skill directory on every managed host;
 apply the configuration with `nix-update.sh` after pulling these changes, then
@@ -152,8 +152,8 @@ with a warning if no installation is available.
 
 ## Herdr orchestration skill
 
-Run `/reload`, then use `/skill:herdr-orchestration` to coordinate agents through
-Herdr Core's `hc` CLI. Pi can also load it automatically for relevant requests.
+Run `/reload` to load the Herdr-first delegation policy. Pi uses the
+`herdr-orchestration` skill and Herdr Core's `hc` CLI for delegation.
 It covers discovery, safe messaging, bounded delegation, remote agents, result
 verification, and cleanup. The skill reads `hc --skill` for current CLI behavior.
 Only this individual skill is linked; other local and package skills are preserved.
@@ -196,21 +196,31 @@ a desktop shell, or install packages.
 
 Tests: `bun test test/pi-skills.test.ts`.
 
+## Herdr tab titles
+
+For each interactive text prompt in a Herdr tab, `herdr-tab-title.ts` uses the
+available authenticated text model with the lowest estimated request cost to
+choose whether to keep the title or replace it with `pi-` and up to three words.
+The request includes only the current title and the first 6,000 characters of
+the prompt, not conversation history or attachments. If the request fails or
+no model is available, the title stays put.
+
+The extension targets its own tab, never the selected tab, and skips pane-less
+children and tabs already in `pi-N-panes` mode. Only Pi panes count toward that
+mode; shells and other agents don't count. Run `/reload` in existing Pi sessions
+to pick up the extension.
+
 ## Delegation policy
 
 Work directly by default. Subagents remain available for explicit requests,
 substantial independent parallel work, and useful independent review—not as the
 normal path for research, exploration, or implementation.
 
-`subagents.json` selects the custom Agent description in
-`agent-tool-description.md`. `extensions/direct-work-policy.ts` replaces the
-plugin's delegation-first prompt guidelines using Pi's structured prompt hook;
-it leaves spawning, steering, resuming, and the agents UI intact. Workflows
-require an explicit request for workflow/multi-agent orchestration.
-
-Run `/reload` (or restart Pi) after changing these files. Project-level
-`.pi/subagents.json` and `.pi/agent-tool-description.md` can override the plugin's
-global settings; the global policy extension still supplies direct-work guidance.
+`pi-subagents` is no longer loaded by the shared Pi settings. Same-branch helpers
+run as Herdr children; different-branch helpers get a worktree and a Ctrl+O-style
+workspace. `scripts/herdr-delegate.ts` implements both paths and the Herdr skill
+describes when to use them.
+Run `/reload` (or restart Pi) in existing sessions to pick up the policy.
 
 Credentials (`auth.json`), sessions, model cache (`models-store.json`), and the
 Pi installation remain in `~/.pi/agent`, outside this repository. Do not put

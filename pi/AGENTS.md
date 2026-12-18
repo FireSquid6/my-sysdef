@@ -11,3 +11,8 @@
 - When no language or runtime is specified, default to TypeScript with Bun. Follow an existing project's language and tooling conventions unless asked to change them.
 - If a required tool is missing and you cannot install it, stop immediately and report the blocker to the user. Explain which tool is needed and why you cannot install it; do not silently skip the blocked work or substitute an unverified workaround.
 - Prefer stable, maintained existing libraries over building equivalent functionality yourself. Follow the project's dependency conventions and use custom code when no suitable library fits.
+
+## Herdr agents
+
+- Work directly by default. When delegating, load the `herdr-orchestration` skill and use Herdr rather than Pi subagent or workflow tools. Use a background Herdr child in the current checkout unless the task requires another branch. For a different branch, use the skill's worktree and workspace workflow.
+- When a background child finishes its assigned task, collect and verify its result, then close its terminal (`hc kill` if it is still live, then `hc rm`). Do not leave completed children running unless the user asks you to keep them. Only close children you launched, not separate branch workspaces or user-owned agents.

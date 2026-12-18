@@ -1,26 +1,26 @@
 {
-  description = "Shared Linux desktop/user configuration with standalone Nix and Home Manager";
+  description = "Shared Linux and macOS user configuration with standalone Nix and Home Manager";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
     hermes.url = "github:NousResearch/hermes-agent";
     pi.url = "github:earendil-works/pi/v1.10.0";
     pi-chat.url = "git+https://github.com/FireSquid6/pi-chat?ref=main";
-    adm.url = "git+https://github.com/FireSquid6/agent-workspace-interface";
+    adm.url = "git+https://github.com/FireSquid6/agent-workspace-interface?ref=main&rev=321cddf16c946e6b8935e3992f65c276893aff66";
     nanosync = {
       url = "github:firesquid6/nanosync";
       inputs.nixpkgs.follows = "nixpkgs-desktop";
     };
     herdr-app = {
-      url = "git+https://github.com/firesquid6/herdr-app?submodules=1";
+      url = "git+https://github.com/firesquid6/herdr-app?ref=merge/desktop-default&rev=3902de508e4afde5b2f4d03beba0dedad144c6c3&submodules=1";
       flake = false;
     };
     herdr-browser = {
-      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=412a0e1653c7667d5d1624450d2baabe3794e455";
+      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=fd5c7059fffca097fbaee06d64cb03696937b94e";
       flake = false;
     };
     herdr-core = {
-      url = "git+https://github.com/firesquid6/herdr-core?submodules=1";
+      url = "git+https://github.com/firesquid6/herdr-core?ref=master&rev=d7a7d2d6a31637f7f40db9388b9f8e4a54bcf787&submodules=1";
       flake = false;
     };
     nixgl = {
@@ -68,6 +68,7 @@
       systems = [
         "x86_64-linux"
         "aarch64-linux"
+        "aarch64-darwin"
       ];
       forAllSystems = lib.genAttrs systems;
       hosts = import ./nix/hosts.nix;
@@ -131,6 +132,14 @@
             inherit nixgl;
             graphicsSettings = spec.graphics or null;
           }
+          // lib.optionalAttrs (spec.system == "aarch64-darwin") {
+            agentPkgs = desktopPkgsFor spec.system;
+            piPackage = pi.packages.${spec.system}.pi;
+            hermesPackage = import ./nix/packages/hermes/darwin.nix {
+              inherit lib;
+              upstream = hermes;
+            };
+          }
           // lib.optionalAttrs workstation {
             workstationBundle = workstationBundles."${spec.username}@${spec.hostname}";
           };
@@ -161,9 +170,40 @@
         // lib.mapAttrs' (
           name: host: lib.nameValuePair "${host.hostname}-apps" workstationBundles.${name}
         ) (lib.filterAttrs (_: host: host.system == system) workstations)
-        // {
+        // lib.optionalAttrs (pkgs.stdenv.hostPlatform.isLinux) {
           ags-desktop = ags.packages.${system}.ags;
-          inherit (home-manager-desktop.packages.${system}) home-manager;
+          agent-safe = import ./nix/packages/agent-safe.nix {
+            inherit pkgs;
+            helperBun = (desktopPkgsFor system).bun;
+            helperBunOrigin =
+              let
+                lock = builtins.fromJSON (builtins.readFile ./flake.lock);
+              in
+              lock.nodes.${lock.nodes.root.inputs.nixpkgs-desktop}.locked
+              // {
+                version = (desktopPkgsFor system).bun.version;
+              };
+            resolverOrigin =
+              let
+                lock = builtins.fromJSON (builtins.readFile ./flake.lock);
+              in
+              lock.nodes.${lock.nodes.root.inputs.nixpkgs}.locked;
+          };
+          agent-safe-pi = self.packages.${system}.agent-safe.clients.pi;
+          agent-safe-claude = self.packages.${system}.agent-safe.clients.claude;
+          agent-safe-opencode = self.packages.${system}.agent-safe.clients.opencode;
+          agent-safe-resolver = self.packages.${system}.agent-safe.resolver;
+          agent-safe-integration = self.packages.${system}.agent-safe.integration;
+          agent-safe-authfs = self.packages.${system}.agent-safe.authfs;
+          agent-safe-scoped-github = self.packages.${system}.agent-safe.scopedGithub;
+        }
+        // lib.optionalAttrs (system == "x86_64-linux") {
+          agent-safe-opencode-auth-worker = self.packages.${system}.agent-safe.opencodeAuth;
+        }
+        // {
+          home-manager =
+            (if pkgs.stdenv.hostPlatform.isDarwin then home-manager else home-manager-desktop)
+            .packages.${system}.home-manager;
           default = self.packages.${system}.home-manager;
           prepare-home = pkgs.writeShellApplication {
             name = "prepare-home";
@@ -185,18 +225,35 @@
           type = "app";
           program = "${self.packages.${system}.prepare-home}/bin/prepare-home";
         };
+      } // lib.optionalAttrs ((pkgsFor system).stdenv.hostPlatform.isLinux) {
+        agent-safe = {
+          type = "app";
+          program = "${self.packages.${system}.agent-safe}/bin/agent-safe";
+        };
       });
       formatter = forAllSystems (system: (pkgsFor system).nixfmt-rfc-style);
       devShells = forAllSystems (system: {
-        default = (pkgsFor system).mkShell {
-          packages = with (pkgsFor system); [
-            nixfmt-rfc-style
-            statix
-            deadnix
-            python3
-            bun
-          ];
-        };
+        default = (pkgsFor system).mkShell (
+          {
+            packages = with (pkgsFor system); [
+              nixfmt-rfc-style
+              statix
+              deadnix
+              (python3.withPackages (packages: [
+                packages.numpy
+                packages.tomlkit
+              ]))
+              (if stdenv.hostPlatform.isLinux then (desktopPkgsFor system).bun else bun)
+            ];
+          }
+          // lib.optionalAttrs ((pkgsFor system).stdenv.hostPlatform.isLinux) {
+            AGENT_SAFE_TEST_CC =
+              let
+                compiler = (pkgsFor system).pkgsStatic.stdenv.cc;
+              in
+              "${compiler}/bin/${compiler.targetPrefix}cc";
+          }
+        );
       });
       checks = forAllSystems (
         system:
@@ -213,7 +270,9 @@
             }
           )
         ) (lib.filterAttrs (_: host: host.system == system) workstations)
-        // {
+        // lib.optionalAttrs ((pkgsFor system).stdenv.hostPlatform.isLinux) {
+          agent-safe-policy = self.packages.${system}.agent-safe.tests.policy;
+          agent-safe-packages = self.packages.${system}.agent-safe.tests.packages;
           all-modules =
             (mkHome {
               inherit system;
@@ -225,6 +284,8 @@
                 personal.modules.gamedev.enable = true;
               };
             }).activationPackage;
+        }
+        // {
           migration-tests =
             (pkgsFor system).runCommand "home-migration-tests"
               {
@@ -247,10 +308,12 @@
             let
               package = self.packages.${system}.nanosync;
             in
-            assert lib.all (bundle: builtins.elem "nanosync" bundle.managedPackages)
-              (builtins.attrValues workstationBundles);
-            assert builtins.elem (toString package)
-              (map toString homes."firesquid@minibox-one".config.home.packages);
+            assert lib.all (bundle: builtins.elem "nanosync" bundle.managedPackages) (
+              builtins.attrValues workstationBundles
+            );
+            assert builtins.elem (toString package) (
+              map toString homes."firesquid@minibox-one".config.home.packages
+            );
             (pkgsFor system).runCommand "nanosync-smoke" { } ''
               ${package}/bin/nanosync --help > "$out"
               grep -q 'Usage: nanosync' "$out"

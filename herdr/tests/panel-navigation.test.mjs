@@ -74,26 +74,49 @@ test("Changes keyboard activates buttons and Escape closes upstream preview", ()
   view.remoteDiff = true; view.navigate(event("escape"), cx);
   assert.equal(view.remoteDiff, false); assert.equal(view.focusArea, "files");
 });
-test("panel commands reveal the panel and terminal return has cross-tab fallback", async () => {
-  const calls = [], shared = [], commands = ["files", "changes", "repo", "terminal"];
+test("tool shortcuts open popups and terminal return keeps its cross-tab fallback", async () => {
+  const calls = [], tools = [], commands = ["yazi", "lazygit", "gh-dash", "terminal"];
   const Tabs = await load("tty-tabs", {
     QuickTerminal: class { hide() {} }, WorktreePopup: class {},
-    ScrollHandle: { new() { return {}; } }, localStorage: { getItem() { return null; } },
+    ToolPopup: class { open(program) { tools.push(program); } },
+    ScrollHandle: { new() { return {}; } },
     nextCommand: () => commands.length ? Promise.resolve(commands.shift()) : new Promise(() => {}),
-    run: (command, args) => calls.push([command, args]), setShared: (key, value) => shared.push([key, value]),
+    run: (command, args) => calls.push([command, args]),
     focused: () => ({ tab: "mod-only" }), panes: () => [{ tab: "terminal-tab", terminal: "t1" }],
   });
   new Tabs().init({}, { spawn(task) { task(cx); }, ...cx });
   for (let i = 0; i < 5; i++) await Promise.resolve();
-  assert.deepEqual(calls, [
-    ["layout.select", { stack: "panel-body", child: "files" }], ["layout.show", { id: "panel" }],
-    ["layout.select", { stack: "panel-body", child: "changes" }], ["layout.show", { id: "panel" }],
-    ["layout.select", { stack: "panel-body", child: "repo" }], ["layout.show", { id: "panel" }],
-    ["tab.select", { id: "terminal-tab" }], ["pane.focus", { terminal: "t1" }],
-  ]);
-  assert.equal(shared[0][1].id, "files"); assert.equal(shared[1][1].id, "changes");
-  assert.equal(shared[2][1].id, "repo"); assert.equal(shared[3][1], null);
+  assert.deepEqual(tools, ["yazi", "lazygit", "gh-dash"]);
+  assert.deepEqual(calls, [["tab.select", { id: "terminal-tab" }], ["pane.focus", { terminal: "t1" }]]);
 });
+test("child peek uses the TTY header and closes without a terminal command", async () => {
+  const overlays = [], closed = [], calls = [];
+  const Tabs = await load("tty-tabs", {
+    openOverlay: spec => { overlays.push(spec); return "child-peek"; },
+    closeOverlay: id => closed.push(id),
+    run: (command, args) => calls.push([command, args]),
+  });
+  const tabs = new Tabs();
+  tabs.peekChild("remote/t2");
+  assert.deepEqual(overlays[0].layout.children.map(block => block.content), [
+    { mod: "tty-peek", props: { terminal: "remote/t2" } }, { terminal: "remote/t2" },
+  ]);
+  tabs.closeChildPeek();
+  assert.deepEqual(closed, ["child-peek"]);
+  assert.ok(calls.every(([command]) => command === "overlay.close"));
+});
+
+test("tab titles count only Pi-controlled panes and retain the task name with one Pi", async () => {
+  const Tabs = await load("tty-tabs");
+  const tabs = new Tabs();
+  const pi = { terminal: "t1", program: { key: "pi", agent: true } };
+  const other = { terminal: "t2", program: { key: "claude", agent: true } };
+  const task = { name: "pi-fix-parser" };
+  assert.equal(tabs.tabTitle(task, [pi, other]), "pi-fix-parser");
+  assert.equal(tabs.tabTitle(task, [pi, other, { ...pi, terminal: "t3" }]), "pi-2-panes");
+  assert.equal(tabs.tabTitle(task, [pi, { program: pi.program }]), "pi-fix-parser");
+});
+
 test("numeric prefixes move Files by 10j and 4k and then reset", () => {
   const view = files();
   view.visible = Array.from({ length: 30 }, (_, i) => ({ path: `file-${i}`, dir: false }));

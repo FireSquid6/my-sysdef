@@ -32,19 +32,21 @@ export class ProjectLaunchError extends Error {
 /**
  * Create agent/editor/two shell tabs in one explicitly targeted space.
  * The agent tab starts a plain shell unless an agent command is supplied.
- * Returns { space, agentTab }; failures retain all resources and expose known IDs.
+ * Returns { space, agentTab, agentTerminal }; failures retain resources and expose known IDs.
  *
  * dependencies: { exec } or { command(name, args) }, optional selectTab(id).
  * focus:false requests non-focusing creation on EVERY command and skips selection.
- * Legacy herdr-app ignores focus:false: external callers must preserve/restore selection.
+ * Older herdr-app versions may reject focus:false; omit it for Ctrl+O behavior.
  * The separate newer `herdr workspace.create` protocol is not a compatible transport.
  *
- * @param {{ folder: string, machine?: string, name: string, agentArgv?: string[], focus?: boolean,
+ * @param {{ folder: string, machine?: string, name: string, agentArgv?: string[], agentTask?: string,
+ * agentTabName?: string, focus?: boolean,
  * existing?: { space: string, agentTab?: string, tabNames?: string[] } | null }} options
  * @param {{ command?: Function, exec?: Function, selectTab?: Function }} dependencies
  */
 export async function launchProject(
-  { folder, machine = "", name, agentArgv, focus = true, existing = null }, dependencies,
+  { folder, machine = "", name, agentArgv, agentTask, agentTabName = "agent", focus = true, existing = null },
+  dependencies,
 ) {
   if (typeof folder !== "string" || !folder.startsWith("/")) throw new TypeError("Project folder must be an absolute path");
   if (typeof name !== "string" || !name.trim()) throw new TypeError("Project name is required");
@@ -54,11 +56,12 @@ export async function launchProject(
     throw new TypeError("Agent argv must be a non-empty array of strings");
   }
   const agentCommand = agentArgv ? { argv: [...agentArgv] } : {};
+  if (agentTask) agentCommand.task = agentTask;
   const command = dependencies.command ?? projectCommand(dependencies.exec);
   const selectTab = dependencies.selectTab ?? (id => command("tab.select", { id }));
   const noFocus = focus ? {} : { focus: false };
   const tabs = [];
-  let space = existing?.space, agentTab = existing?.agentTab, step, operation, args;
+  let space = existing?.space, agentTab = existing?.agentTab, agentTerminal, step, operation, args;
   const invoke = async (stage, name, params) => {
     step = stage; operation = name; args = params;
     return command(name, params);
@@ -66,12 +69,13 @@ export async function launchProject(
   try {
     if (!agentTab) {
       const project = space
-        ? await invoke("agent", "tab.new", { name: "agent", space, folder, ...agentCommand, ...noFocus })
+        ? await invoke("agent", "tab.new", { name: agentTabName, space, folder, ...agentCommand, ...noFocus })
         : await invoke("agent", "space.new", {
-          name, folder, machine, tab: "agent", ...agentCommand, ...noFocus,
+          name, folder, machine, tab: agentTabName, ...agentCommand, ...noFocus,
         });
       space = project?.space ?? space;
       agentTab = project?.tab;
+      agentTerminal = project?.terminal;
     }
     if (agentTab) tabs.push(agentTab);
     if (typeof space !== "string" || !space || typeof agentTab !== "string" || !agentTab) throw new Error("Missing new space/tab IDs in space.new response");
@@ -85,7 +89,7 @@ export async function launchProject(
       step = "select agent tab"; operation = "tab.select"; args = { id: agentTab };
       await selectTab(agentTab);
     }
-    return { space, agentTab };
+    return { space, agentTab, agentTerminal };
   } catch (cause) {
     // Never roll back: successfully launched tabs may already contain user work.
     throw new ProjectLaunchError(cause, { step, command: operation, args, space, agentTab, tabs });

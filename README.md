@@ -1,7 +1,7 @@
-# Personal Linux configuration
+# Personal machine configuration
 
-This checkout uses a **Nix flake for userspace on existing Linux hosts**. It does
-not install an operating system or manage OS deployment.
+This checkout uses a **Nix flake for userspace on existing Linux and macOS hosts**.
+It does not install an operating system or manage OS deployment.
 
 - **Shared workstation:** kotoko and deisslaptop use the same desktop runtime,
   applications, development tools and editable configuration, with minor explicit
@@ -11,6 +11,8 @@ not install an operating system or manage OS deployment.
 - **Standalone Home Manager:** the shared workstation home uses current desktop
   Home Manager/Nixpkgs and the same package bundle. Headless/core homes retain
   stable Home Manager. Neither mode changes the kernel, bootloader or services.
+- **Mac mini:** `firesquid@mac-mini` uses standalone Home Manager on Apple
+  Silicon. See the [macOS adoption and update guide](docs/nix-macos.md).
 
 **kotoko's shared package profile is installed.** Fresh shells resolve Bun, Pi,
 Claude, OpenCode, AGS, Hyprland and editors through `~/.nix-profile/bin`. User
@@ -45,6 +47,16 @@ installation, profile upgrade, Home Manager activation or a graphical test.
 The retired TypeScript configuration engine and engine-only tests have been
 removed. Live dotfiles, backups and runtime state remain.
 
+## Agent-safe (in development)
+
+From this trusted checkout, `nix run .#agent-safe -- pi --explain` inspects
+project/profile/model policy without credentials or sessions. From another
+workspace, use the built CLI's absolute path—never that workspace's flake. The Linux CLI accepts only narrow trusted
+options and gates launch on packaged enforcement/native-auth prerequisites.
+Real Root native-client, bounded OpenCode SDK and GitHub assembly proofs are
+collected separately from CLI unit tests. This is not a full release. See [commands, setup and limitations](docs/agent-safe.md) and the
+[deferred native macOS handoff](docs/agent-safe-macos-handoff.md).
+
 ## Minibox desktop
 
 `minibox-one` keeps the core tools and adds a small DWM/X11 session, Alacritty
@@ -57,20 +69,20 @@ Apply with `./nix-update.sh --no-refresh`, then log in on a **local Linux TTY**
 and run `start-minibox-desktop`. It deliberately refuses SSH/terminal-window
 launches. Display `:0` must be free. Existing SSH/agent sessions are not stopped.
 
-| Shortcut | Action |
-| --- | --- |
-| Super+T or Super+Shift+T | Open Alacritty |
-| Super+Shift+Q | Close focused window |
-| Super+H/K, Super+J/L | Previous/next window (DWM stack, not spatial focus) |
-| Super+1–9 | Switch workspace/tag |
-| Super+Shift+1–9 | Move window and follow |
-| Super+Ctrl+1–9 | Move window without following |
-| Super+Enter | Promote window to master |
-| Super+Space | Switch tiled/floating layout |
-| Super+Shift+Space or Super+Shift+F | Toggle floating window |
-| Super+Ctrl+H/L | Resize master area |
-| Alt+Shift+left/right drag | Move/resize floating window |
-| Super+Ctrl+Shift+Q | End desktop session |
+| Shortcut                           | Action                                              |
+| ---------------------------------- | --------------------------------------------------- |
+| Super+T or Super+Shift+T           | Open Alacritty                                      |
+| Super+Shift+Q                      | Close focused window                                |
+| Super+H/K, Super+J/L               | Previous/next window (DWM stack, not spatial focus) |
+| Super+1–9                          | Switch workspace/tag                                |
+| Super+Shift+1–9                    | Move window and follow                              |
+| Super+Ctrl+1–9                     | Move window without following                       |
+| Super+Enter                        | Promote window to master                            |
+| Super+Space                        | Switch tiled/floating layout                        |
+| Super+Shift+Space or Super+Shift+F | Toggle floating window                              |
+| Super+Ctrl+H/L                     | Resize master area                                  |
+| Alt+Shift+left/right drag          | Move/resize floating window                         |
+| Super+Ctrl+Shift+Q                 | End desktop session                                 |
 
 DWM's compiled bindings live in `nix/packages/dwm/config.h`; rebuild after edits.
 `nix build .#checks.x86_64-linux.minibox-desktop` checks workspace bindings,
@@ -103,9 +115,12 @@ is a breaking redesign; review its operations documentation before using old dat
 ./nix-update.sh
 # Optional build parallelism:
 ./nix-update.sh --max-jobs 2 --cores 20
+# Apple Silicon Mac (explicit, pinned inputs; adopt existing files first):
+./nix-update.sh --host mac-mini
 ```
 
-The updater updates the flake lock and builds before applying changes. On
+The updater builds before applying changes. On Linux it also updates the lock
+file by default; `mac-mini` always uses pinned inputs. On
 `kotoko` and `deisslaptop`, it upgrades the existing workstation user-profile
 entry. On `minibox-one`, it switches the full `firesquid@minibox-one` Home Manager
 configuration, including managed Pi skills. Use `--no-refresh` to keep pinned

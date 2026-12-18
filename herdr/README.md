@@ -13,6 +13,19 @@ For another location, configure home-relative `personal.paths.herdr`; HM exports
 matching `HERDR_APP_HOME`. The historical `modules/herdr.ts` writer is retired.
 This flake targets Linux, not Windows.
 
+## Workspace search
+
+Press **Alt+Space** to search local and remote workspaces and background
+child agents. Results show the machine and workspace. Type
+`des/sys` to match `desktop/sysdef`, add a second slash (`des/sys/`) to list
+its tabs and child agents, or type `des/sys/foo` to filter their names. Select
+with **Up/Down** and **Enter**, or click: workspaces and tabs are selected,
+while a child agent opens in a terminal peek. **Escape** closes the search.
+
+In TTY, **Ctrl+Shift+Space** searches just the current workspace's live child
+agents. If there's only one, it opens directly. **Alt+Escape** closes a terminal
+peek without stopping the agent; plain **Escape** still goes to the program.
+
 ## Arcade
 
 Press **Ctrl+Alt+T** to choose Tetris, Minesweeper, Klondike Solitaire, 2048,

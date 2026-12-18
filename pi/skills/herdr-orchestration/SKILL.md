@@ -55,7 +55,25 @@ Use `--if idle` when the message should start only on an idle agent; a status mi
 
 ## Start a bounded helper
 
-Check `hc templates` first. Prefer a suitable installed template. Launch interactively with `--bg`, never a one-shot print mode such as `pi -p`. Give each helper a short unique name and explicit working directory.
+For Pi delegation, default to the same branch and checkout. Start the helper
+from your Herdr terminal so it appears as your child in the Agents sidebar and
+in Alt+Space search. Do not swap branches in a shared checkout. Give concurrent
+editors non-overlapping file ownership.
+
+```sh
+bun "$SCRIPTS_DIR/herdr-delegate.ts" same pi-review-parser 'Review src/parser.ts read-only. Report findings to the parent.'
+bun "$SCRIPTS_DIR/herdr-delegate.ts" branch pi-fix-parser 'Fix the parser and run its tests. Report the result and commit SHA.' fix/parser
+```
+
+Use `branch` only when the task needs a different branch. It reuses the
+`worktree.ts` worktree model and the Ctrl+O launcher (agent, editor, and two
+shell tabs) and selects the new agent tab, like Ctrl+O. It does not copy
+uncommitted work or merge anything. The branch agent has its
+own persistent workspace, not a child terminal; collect its result by address,
+not with `hc wait --children`. For tasks on another machine, follow the actual
+host's configuration and don't assume the local script can open its workspace.
+
+For non-Pi agents, check `hc templates` first. Prefer a suitable installed template. Launch interactively with `--bg`, never a one-shot print mode such as `pi -p`. Give each helper a short unique name and explicit working directory.
 
 ```sh
 # Replace the paths and address with values verified on the target machine.
@@ -95,7 +113,9 @@ For remote commands/files use `hc exec --on <machine> --cwd /absolute/repo ...` 
 
 Summarize confirmed results, tests actually run, and unresolved blockers. Inspect and integrate changes before reporting completion. Keep long reports in files rather than flooding terminal input.
 
-Once results are accepted, close only helpers you started and no longer need:
+When a child finishes its task, collect and verify the result, then close its
+terminal promptly. Kill it only if still live, then remove the finished record.
+Do not defer cleanup until your own session ends.
 
 ```sh
 hc kill review-example

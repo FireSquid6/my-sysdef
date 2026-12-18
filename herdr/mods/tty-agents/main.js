@@ -170,7 +170,7 @@ export default class Agents extends View {
   }
 
   peek(addr) {
-    run("terminal.peek", { terminal: addr });
+    run(`tty-tabs.peek:${addr}`);
   }
 
   // Live sub-agents of `addr`, depth first, each with the tree lines in front of it.

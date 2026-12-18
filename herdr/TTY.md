@@ -21,8 +21,6 @@ Clones are not automatically refreshed with upstream mod changes.
 
 - **Ctrl+Shift+B:** collapse the left sidebar to its narrow rail, or restore its
   previous width. There is no hide-sidebar shortcut.
-- **Ctrl+Shift+H:** hide/show the right Files/Changes/Repo panel, retaining its
-  selected tab. Combine with the collapsed left rail for focus mode.
 - **Alt+Shift+F:** open Go To (spaces and tabs). Alt+Shift+Enter is unbound.
 
 The top-left search and collapse buttons are removed; use these shortcuts.
@@ -84,8 +82,8 @@ been removed; action labels, safety warnings and editable Tetris binding values
 remain. The status-bar palette action is simply **Commands**.
 
 Context uses explicit overlay lifetimes, live pane focus handles and input
-focus/blur notifications, not the last panel-open request. Layout-panel focus is
-sampled every 80 ms because this API has no focus-change subscription for handles.
+focus/blur notifications. Focus handles are sampled every 80 ms because this API
+has no focus-change subscription for handles.
 Unknown/native interfaces fall back to General or Terminal. Help uses the current
 Tokyo Night theme colors and a window-relative centered dialog.
 
@@ -100,57 +98,18 @@ own directory. `mods/tty-help/context.js` is therefore mirrored as local
 `node --test tests/help.test.mjs` checks synchronization and context dispatch.
 No shipped or app-generated files are involved.
 
-## Keyboard panels
+## Terminal tool popups
 
-- Alt+F / Alt+C / Alt+R: show and focus Files / Changes / Repo.
-- Alt+Enter: return to the last terminal in this tab (or the last available
-  terminal in another tab if this tab has none).
-- Files: j/k or arrows move; h collapses or selects the parent; l expands
-  or descends; Enter toggles a directory or previews a file; h/Escape returns
-  from the preview; g/G select the first/last row.
-- Numeric prefixes work in both panels and in diff scrolling: `10j`, `4k`.
-- `/` in Files fuzzy-filters the currently listed names, ignoring case.
-  Enter finishes typing the query; j/k select results and Enter previews.
-  Escape returns to the unfiltered tree. Only entries already listed in the
-  tree (including expanded folders' children) are searched; no recursive scan.
-- Changes: j/k select files; Enter previews; l enters diff scrolling, where
-  j/k and g/G scroll; h/Escape returns to the file list. i focuses the commit
-  message; Escape returns to navigation. Enter in the message commits.
-- Changes Ctrl+Tab cycles through files → preview → commit message →
-  Commit → Push → Pull → Diff → Close (when an upstream diff is open).
-  Buttons have an accent focus border; Enter/Space activates them, and arrows
-  or h/j/k/l move between controls. Shift+Tab is not a navigation binding. Escape closes an upstream diff or returns
-  to file navigation. Alt+Enter still returns to the terminal.
+- **Alt+F:** Yazi (files).
+- **Alt+C:** Lazygit (changes).
+- **Alt+R:** gh-dash (GitHub dashboard).
+- **Alt+Enter:** return to the last terminal in this tab, or another tab if needed.
 
-### Remote sync
-
-The bottom of Changes shows the current branch, tracked upstream, and local
-`↑ahead ↓behind` counts (updated after fetch/pull/push, otherwise from cached
-remote-tracking refs). There are no branch-changing controls.
-
-- **Push** runs normal `git push`, never force-push.
-- **Pull** runs `git pull --ff-only`, refusing diverged history rather than
-  automatically merging or rebasing.
-- **Diff** fetches, then previews the tracked upstream versus the local working
-  tree, including committed and uncommitted changes to tracked files. Untracked
-  files remain in the normal Changes list. Close the preview or pick a file to
-  return to local changes. Previews are limited to 1,500 lines.
-
-Actions run on the workspace's machine. They are disabled while Git is busy or
-when no upstream is configured; configure one outside this panel first. Git
-failures appear above the commit input. Network operations time out after two
-minutes. Merely opening the panel does not contact the remote.
-
-Checks: `node --test tests/panel-navigation.test.mjs tests/changes-sync.test.mjs`.
-
-Opening a text file from Files uses an existing Neovim pane anywhere in the
-current workspace, preferring the current tab, and switches to that pane.
-No Neovim, an unreachable server, or a refused edit falls back to the built-in
-preview. Binary files are never sent to Neovim. Modified buffers are not
-force-discarded. Restoring an old preview does not trigger an external open.
-Socket discovery uses Python 3 and Linux `/proc` on the file's machine;
-otherwise the preview remains available. Neovim needs its normal listening
-server (enabled by default); no configuration changes are required.
+Tools run on the active workspace's machine, in the focused terminal's directory
+when available, otherwise in the workspace folder. Exiting a tool automatically
+closes its popup; the **Close** button stops a running tool. The Nix profile provides
+all three programs. On other machines, install the tools there before opening a
+popup, and run `gh auth login` to use gh-dash.
 
 ## Arcade
 
@@ -330,32 +289,6 @@ ball never starts moving unexpectedly. Progress and best score are stored as
 
 Arcade checks: `node --test tests/arcade.test.mjs tests/tetris-*.test.mjs tests/minesweeper*.test.mjs tests/solitaire*.test.mjs tests/2048*.test.mjs tests/breakout*.test.mjs`
 from this directory; `herdr-app check` can validate each `mods/tty-*` game.
-
-## GitHub Repo panel
-
-Alt+R opens and focuses Repo alongside Files and Changes. The sections are
-Overview (repository identity, description, default branch, GitHub URL), PRs
-(open pull requests with draft/review state), Issues (open issues and labels),
-and Workflow runs (status/conclusion). This first version is read-only.
-
-- Ctrl+Tab or l: next section; h: previous section (or back from details).
-- j/k: move through items or scroll detail body lines; numeric prefixes work
-  (`10j`, `4k`). g/G: first/last; `5g` jumps to item/line 5.
-- Enter: show PR/issue body or workflow summary; h/Escape returns to the list.
-- `/`: filter the current list; Enter applies and returns to navigation;
-  Escape clears the filter and leaves search.
-- r: refresh GitHub data; o: open the selected item or repository in the local
-  browser (Linux `xdg-open`, best effort). Alt+Enter returns to the terminal.
-
-The panel uses `gh` authenticated on the workspace's machine (`gh auth login`),
-with local browser handoff even for remote repositories. Only github.com is
-supported. Data is cached by workspace location; r explicitly refreshes it.
-The lists show up to 50 open PRs, 50 open issues, and 30 workflow runs; the panel
-states these limits and surfaces authentication, network, or missing-tool errors.
-Detail bodies are line-oriented text so all content is keyboard-scrollable.
-No GitHub mutations, branch changes, or automatic periodic polling are performed.
-
-Repo checks: `node --test tests/repo.test.mjs tests/repo-integration.test.mjs`.
 
 ## Pane and tab shortcuts
 

@@ -2,6 +2,7 @@
   "global": {
     "ctrl-alt-t": "mod.open:tty-arcade",
     "ctrl-alt-h": "mod.open:tty-help",
+    "alt-space": "mod.open:tty-workspace-search",
     "alt-1": "tab.select:1",
     "alt-2": "tab.select:2",
     "alt-3": "tab.select:3",
@@ -64,6 +65,8 @@
   },
   "layout:tty": {
     "ctrl-space": "mod.open:tty-pane-commands",
+    "ctrl-shift-space": "tty-tabs.children",
+    "alt-escape": "tty-tabs.close-peek",
     "ctrl-shift-o": "terminal",
     "ctrl-shift-e": "terminal",
     "ctrl-shift-t": "terminal",
@@ -75,13 +78,12 @@
     "alt-s": "tty-tabs.quick",
     "alt-w": "tty-tabs.worktree",
     "ctrl-tab": "tty-tabs.quick-cycle",
-    "alt-f": "tty-tabs.files",
-    "alt-c": "tty-tabs.changes",
-    "alt-r": "tty-tabs.repo",
+    "alt-f": "tty-tabs.yazi",
+    "alt-c": "tty-tabs.lazygit",
+    "alt-r": "tty-tabs.gh-dash",
     "alt-enter": "tty-tabs.terminal",
     "alt-shift-f": "mod.open:tty-picker",
     "ctrl-shift-b": "tty-workspace-chrome.toggle-sidebar",
-    "ctrl-shift-h": "layout.toggle:panel",
     "ctrl-?": "tty-tabs.help",
     "ctrl-shift-/": "tty-tabs.help",
     "ctrl-shift-?": "tty-tabs.help"

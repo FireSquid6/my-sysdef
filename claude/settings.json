@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "input=$(cat); type=$(echo \"$input\" | jq -r '.notification_type'); dir=$(echo \"$input\" | jq -r '.cwd | split(\"/\") | last'); notify-send \"Claude Code ($dir)\" \"[$type] Claude code needs attention!\""
+            "command": "input=$(cat); type=$(echo \"$input\" | jq -r '.notification_type'); dir=$(echo \"$input\" | jq -r '.cwd | split(\"/\") | last'); if [ \"$(uname -s)\" = Darwin ]; then terminal-notifier -title \"Claude Code ($dir)\" -message \"[$type] Claude code needs attention!\"; else notify-send \"Claude Code ($dir)\" \"[$type] Claude code needs attention!\"; fi"
           }
         ]
       }

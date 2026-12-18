@@ -11,7 +11,9 @@ function harness(failAt) {
     const [name, args] = [argv[1], JSON.parse(argv[2])];
     calls.push([name, args]);
     if (calls.length === failAt) return { code: 1, stderr: "permission denied", stdout: "" };
-    return { code: 0, stdout: JSON.stringify(name === "space.new" ? { space: "remote/sp1", tab: "remote/tb1" } : { tab: `remote/tb${calls.length}` }) };
+    const next = name === "space.new" ? { space: "remote/sp1", tab: "remote/tb1", terminal: "remote/t1" }
+      : { tab: `remote/tb${calls.length}` };
+    return { code: 0, stdout: JSON.stringify(next) };
   };
   return { calls, exec };
 }
@@ -19,11 +21,16 @@ function harness(failAt) {
 for (const machine of ["", "remote"]) test(`external caller uses same launcher without focus (${machine || "local"})`, async () => {
   const { calls, exec } = harness();
   const agentArgv = ["pi", "--session", "/srv/sessions/fork session.jsonl"];
-  const result = await launchProject({ ...options, machine, agentArgv, focus: false }, { exec, selectTab() { assert.fail("must not select"); } });
-  assert.deepEqual(result, { space: "remote/sp1", agentTab: "remote/tb1" });
+  const agentTask = "Review this worktree.";
+  const result = await launchProject({ ...options, machine, agentArgv, agentTask,
+    agentTabName: "pi-review-project", focus: false },
+    { exec, selectTab() { assert.fail("must not select"); } });
+  assert.deepEqual(result, { space: "remote/sp1", agentTab: "remote/tb1", agentTerminal: "remote/t1" });
+  assert.deepEqual(calls.map(([, args]) => args.task), [agentTask, undefined, undefined, undefined]);
   assert.deepEqual(calls.map(([name]) => name), ["space.new", "tab.new", "tab.new", "tab.new"]);
   assert.deepEqual(calls.map(([, args]) => args.name), ["a project", "editor", "term1", "term2"]);
   assert.deepEqual(calls[0][1].argv, agentArgv);
+  assert.equal(calls[0][1].tab, "pi-review-project");
   assert.equal(calls[0][1].machine, machine);
   for (const [, args] of calls) {
     assert.equal(args.focus, false);
@@ -79,7 +86,7 @@ test("retry fills only missing tabs in the retained workspace", async () => {
   const result = await launchProject({ ...options, focus: false,
     existing: { space: "retained-space", agentTab: "retained-agent", tabNames: ["agent", "editor", "term1"] },
   }, { command: async (name, args) => { calls.push([name, args]); return { tab: "new-term2" }; } });
-  assert.deepEqual(result, { space: "retained-space", agentTab: "retained-agent" });
+  assert.deepEqual(result, { space: "retained-space", agentTab: "retained-agent", agentTerminal: undefined });
   assert.deepEqual(calls.map(([name, args]) => [name, args.name, args.space]), [["tab.new", "term2", "retained-space"]]);
 });
 

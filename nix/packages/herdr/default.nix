@@ -3,13 +3,42 @@ let
   # Reuse nixpkgs' native dependencies, desktop integration and sandbox patches.
   # Source and dependency hashes are pinned independently of nixpkgs releases.
   core = pkgs.herdr-core.overrideAttrs (old: {
-    version = "0.1.20";
+    version = "0.1.23";
     src = packageSources.herdr-core;
-    # The fork added foreground tests that generate executable Bash scripts.
-    # patchShebangs cannot see those scripts until the test creates them.
-    postPatch = old.postPatch + ''
-      substituteInPlace crates/herdr-core/tests/foreground.rs \
-        --replace-fail '#!/bin/bash' '#!${pkgs.bash}/bin/bash'
+    buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.aws-lc ];
+    nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.pkg-config ];
+    nativeCheckInputs = old.nativeCheckInputs ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.util-linux;
+    postPatch = pkgs.lib.replaceStrings
+      [
+        "src/runtime/tests.rs,src/viewers/tests.rs,"
+        ",tests/macos_distribution.rs"
+        "'run(&s, &[&agent])' 'run(&s, &[\"bash\", &agent])'"
+      ]
+      [
+        ""
+        ""
+        "'#!/bin/bash' '#!${pkgs.bash}/bin/bash'"
+      ]
+      old.postPatch
+      + pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+        # Fake SSH needs an interactive shell even when the build user has none.
+        substituteInPlace crates/herdr-core/tests/common/mod.rs \
+          --replace-fail 'env -i HOME={r} PATH=' 'env -i HOME={r} SHELL=${pkgs.bash}/bin/bash PATH='
+        substituteInPlace crates/herdr-core/tests/resume.rs \
+          --replace-fail 'Path::new("/bin/bash")' 'Path::new("${pkgs.bash}/bin/bash")'
+        substituteInPlace crates/herdr-core/tests/login_environment.rs \
+          --replace-fail '/bin/bash' '${pkgs.bash}/bin/bash' \
+          --replace-fail 'sleep 60' '${pkgs.coreutils}/bin/sleep 60' \
+          --replace-fail 'sleep 30' '${pkgs.coreutils}/bin/sleep 30' \
+          --replace-fail 'head -c' '${pkgs.coreutils}/bin/head -c' \
+          --replace-fail 'touch ' '${pkgs.coreutils}/bin/touch '
+        substituteInPlace crates/herdr-core/tests/distribution.rs \
+          --replace-fail '/usr/bin/sh' '${pkgs.runtimeShell}' \
+          --replace-fail '.program("unshare")' '.program("${pkgs.util-linux}/bin/unshare")' \
+          --replace-fail 'set -e; mount --make-rprivate' 'set -e; PATH=${pkgs.util-linux}/bin:$PATH; mount --make-rprivate'
+      '';
+    preCheck = old.preCheck + ''
+      export HC_TEST_TMPDIR="$TMPDIR"
     '';
     # Like nixpkgs' two existing exclusions, this new remote-bootstrap test
     # expects to copy this ELF to another machine. Nix deliberately disables
@@ -19,43 +48,60 @@ let
     ];
     cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
       pname = "herdr-core";
-      version = "0.1.20";
+      version = "0.1.23";
       src = packageSources.herdr-core;
-      hash = "sha256-v+0gGNHJX1tWTBBg4F5kUeu7QHHG9A+0ZagvpiIeQeE=";
+      hash = "sha256-FOWMO4473hR/wqS4P7zgcGMuEMvAkUQc9K47KhzzoK4=";
     };
   });
   browserEnabled = pkgs.stdenv.hostPlatform.system == "x86_64-linux";
   cef = import "${packageSources.herdr-browser}/nix/cef.nix" { inherit pkgs; };
   desktop = (pkgs.herdr-desktop.override { herdr-core = core; }).overrideAttrs (old: {
-    version = "0.1.15";
+    version = "0.1.21";
     src = packageSources.herdr-app;
-    # 0.1.15 uses a shell builtin test instead of executing /bin/test.
-    # Keep the sandbox path patch, but target the fork's new implementation.
-    postPatch =
-      pkgs.lib.replaceStrings
-        [
-          ''Command::new("/bin/test")''
-          ''Command::new("${pkgs.lib.getExe' pkgs.coreutils "test"}")''
-        ]
-        [
-          ''Command::new("/bin/sh")''
-          ''Command::new("${pkgs.runtimeShell}")''
-        ]
-        old.postPatch;
+    buildInputs = old.buildInputs ++ [ pkgs.aws-lc ] ++ pkgs.lib.optional browserEnabled pkgs.ffmpeg-headless;
+    nativeCheckInputs = old.nativeCheckInputs ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.util-linux;
+    postPatch = pkgs.lib.replaceStrings
+      [
+        "defaults/frame/settings/main.js"
+        "A build from source: it updates with git, not here."
+        "mod_files.rs,mods.rs,"
+        "mods/render_tests.rs,"
+      ]
+      [
+        "defaults/frame/settings/pages/updates.js"
+        "This build updates with git."
+        "main.rs,"
+        "programs.rs,"
+      ]
+      old.postPatch
+      + pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+        substituteInPlace src/core_bin.rs \
+          --replace-fail 'Command::new("/bin/sh").args(["-c", "test -w' \
+            'Command::new("${pkgs.runtimeShell}").args(["-c", "test -w'
+        substituteInPlace src/mods.rs \
+          --replace-fail '/bin/bash' '${pkgs.bash}/bin/bash'
+      '';
+    preCheck = old.preCheck
+      + pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+        substituteInPlace src/wsl/find-core.sh \
+          --replace-fail 'command -p od ' '${pkgs.coreutils}/bin/od '
+      ''
+      + pkgs.lib.optionalString browserEnabled ''
+        substituteInPlace src/window/browser_review_tests.rs \
+          --replace-fail 'slot.browser_peer = ' 'slot.network_peer = '
+        export LD_LIBRARY_PATH=${cef.runtime}:"$LD_LIBRARY_PATH"
+      '';
     cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
       pname = "herdr-desktop";
-      version = "0.1.15";
+      version = "0.1.21";
       src = packageSources.herdr-app;
-      hash = "sha256-zlM5znXgU3Ruoln0enbjw/yfXWXYncZbwUDlioDmZj8=";
+      hash = "sha256-TsFZCwTYYSanyuSCIwO5N+5FwvrDhcLNxT7E0AkFsss=";
     };
   } // pkgs.lib.optionalAttrs browserEnabled {
     cargoBuildFeatures = (old.cargoBuildFeatures or [ ]) ++ [ "browser" ];
     cargoCheckFeatures = (old.cargoCheckFeatures or [ ]) ++ [ "browser" ];
     env = (old.env or { }) // { CEF_PATH = "${cef.sdk}"; };
     nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.makeWrapper ];
-    preCheck = old.preCheck + ''
-      export LD_LIBRARY_PATH=${cef.runtime}:"$LD_LIBRARY_PATH"
-    '';
     postFixup = old.postFixup + ''
       # Point CEF at the staged libcef so it can resolve sibling ICU data.
       stage="$out/libexec/herdr"
