@@ -30,7 +30,8 @@ test("onboarding enrolls a new node and registers both reachable directions desp
     mock("ssh", `
       case "$*" in
         *-fN*) exit 0 ;;
-        *'exec hc exec --on offline'*) exit 1 ;;
+        *"bash -c 'unset HC_SESSION;"*'--on offline'*) exit 1 ;;
+        *'--on offline'*) echo 'Expected a Bash wrapper for the bootstrap command' >&2; exit 99 ;;
       esac
       while [ "$1" != bash ]; do shift; done
       NODE=desktop exec "$@"`);
@@ -40,6 +41,7 @@ test("onboarding enrolls a new node and registers both reachable directions desp
       env: { ...process.env, HOME: home, CALLS: calls, NODE: "new-node" },
     });
     expect(result.stderr.toString()).toContain("Could not prepare offline");
+    expect(result.stderr.toString()).not.toContain("Expected a Bash wrapper");
     expect(result.exitCode).toBe(1);
     expect(fs.readFileSync(roster, "utf8").trimEnd()).toEndWith("new-node firesquid");
     expect(fs.readFileSync(calls, "utf8").trimEnd().split("\n")).toEqual([

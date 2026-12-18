@@ -68,8 +68,8 @@ run_node() {
     { declare -f node; printf 'node "$@"\n'; } | hc exec --on "$host" --timeout 25 --stdin bash -s -- "$@"
   else
     { declare -f node; printf 'node "$@"\n'; } | ssh -S "$socket" -o BatchMode=yes "$bootstrap_target" \
-      'unset HC_SESSION; export PATH="$HOME/.nix-profile/bin:$HOME/.local/bin:/etc/profiles/per-user/$(id -un)/bin:$PATH"; exec hc exec --on' \
-      "$host" --timeout 25 --stdin bash -s -- "$@"
+      "bash -c 'unset HC_SESSION; export PATH=\"\$HOME/.nix-profile/bin:\$HOME/.local/bin:/etc/profiles/per-user/\$(id -un)/bin:\$PATH\"; exec hc exec \"\$@\"' bash" \
+      --on "$host" --timeout 25 --stdin bash -s -- "$@"
   fi
 }
 
