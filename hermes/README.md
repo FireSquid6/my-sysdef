@@ -29,11 +29,10 @@ service state stay local. Never put secrets in the shared config. Messaging IDs,
 model/provider selections, and enabled-plugin settings in it are shared.
 No installation, updater, or service restart runs during sync.
 
-The Linux desktop link is `~/.config/Hermes/translucency.json`. On macOS, link
-`~/Library/Application Support/Hermes/translucency.json` to the same repository
-file; on Windows the destination is `%APPDATA%\\Hermes\\translucency.json`.
-Only settings are portable; translucency support depends on the platform.
-Home Manager currently declares the Linux destination, not those other paths.
+Home Manager links `~/.config/Hermes/translucency.json` on Linux and
+`~/Library/Application Support/Hermes/translucency.json` on macOS. On Windows,
+use `%APPDATA%\\Hermes\\translucency.json` manually. Only settings are portable;
+translucency support depends on the platform.
 The main config links from `$HERMES_HOME/config.yaml` (default `~/.hermes/config.yaml`).
 
 ## Editing and rollback

@@ -1,7 +1,7 @@
-# Personal Linux configuration
+# Personal machine configuration
 
-This checkout uses a **Nix flake for userspace on existing Linux hosts**. It does
-not install an operating system or manage OS deployment.
+This checkout uses a **Nix flake for userspace on existing Linux and macOS hosts**.
+It does not install an operating system or manage OS deployment.
 
 - **Shared workstation:** kotoko and deisslaptop use the same desktop runtime,
   applications, development tools and editable configuration, with minor explicit
@@ -11,6 +11,8 @@ not install an operating system or manage OS deployment.
 - **Standalone Home Manager:** the shared workstation home uses current desktop
   Home Manager/Nixpkgs and the same package bundle. Headless/core homes retain
   stable Home Manager. Neither mode changes the kernel, bootloader or services.
+- **Mac mini:** `firesquid@mac-mini` uses standalone Home Manager on Apple
+  Silicon. See the [macOS adoption and update guide](docs/nix-macos.md).
 
 **kotoko's shared package profile is installed.** Fresh shells resolve Bun, Pi,
 Claude, OpenCode, AGS, Hyprland and editors through `~/.nix-profile/bin`. User
@@ -103,9 +105,12 @@ is a breaking redesign; review its operations documentation before using old dat
 ./nix-update.sh
 # Optional build parallelism:
 ./nix-update.sh --max-jobs 2 --cores 20
+# Apple Silicon Mac (explicit, pinned inputs; adopt existing files first):
+./nix-update.sh --host mac-mini
 ```
 
-The updater updates the flake lock and builds before applying changes. On
+The updater builds before applying changes. On Linux it also updates the lock
+file by default; `mac-mini` always uses pinned inputs. On
 `kotoko` and `deisslaptop`, it upgrades the existing workstation user-profile
 entry. On `minibox-one`, it switches the full `firesquid@minibox-one` Home Manager
 configuration, including managed Pi skills. Use `--no-refresh` to keep pinned

@@ -25,7 +25,9 @@ in
     hostname = "deisslaptop";
     # Confirmed on deisslaptop: AMD Phoenix1 [1002:15bf], amdgpu kernel driver.
     # One DRM GPU; native Mesa/RADV, no NVIDIA or hybrid offload requirement.
-    graphics = { backend = "mesa"; };
+    graphics = {
+      backend = "mesa";
+    };
   };
   "firesquid@minibox-one" = user // {
     checkout = "/home/firesquid/my-sysdef";
@@ -34,6 +36,15 @@ in
     graphics = {
       backend = "mesa";
     };
+  };
+  # Stable sysdef key matches the Tailscale name, not macOS hostname -s.
+  "firesquid@mac-mini" = {
+    hostname = "mac-mini";
+    system = "aarch64-darwin";
+    username = "firesquid";
+    homeDirectory = "/Users/firesquid";
+    checkout = "/Users/firesquid/sysdef";
+    profile = ./profiles/macos.nix;
   };
   # Portable headless example, not an assumed physical machine.
   "firesquid@aarch64-linux" = user // {

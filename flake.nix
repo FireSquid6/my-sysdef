@@ -1,5 +1,5 @@
 {
-  description = "Shared Linux desktop/user configuration with standalone Nix and Home Manager";
+  description = "Shared Linux and macOS user configuration with standalone Nix and Home Manager";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
@@ -68,6 +68,7 @@
       systems = [
         "x86_64-linux"
         "aarch64-linux"
+        "aarch64-darwin"
       ];
       forAllSystems = lib.genAttrs systems;
       hosts = import ./nix/hosts.nix;
@@ -131,6 +132,14 @@
             inherit nixgl;
             graphicsSettings = spec.graphics or null;
           }
+          // lib.optionalAttrs (spec.system == "aarch64-darwin") {
+            agentPkgs = desktopPkgsFor spec.system;
+            piPackage = pi.packages.${spec.system}.pi;
+            hermesPackage = import ./nix/packages/hermes/darwin.nix {
+              inherit lib;
+              upstream = hermes;
+            };
+          }
           // lib.optionalAttrs workstation {
             workstationBundle = workstationBundles."${spec.username}@${spec.hostname}";
           };
@@ -161,9 +170,13 @@
         // lib.mapAttrs' (
           name: host: lib.nameValuePair "${host.hostname}-apps" workstationBundles.${name}
         ) (lib.filterAttrs (_: host: host.system == system) workstations)
-        // {
+        // lib.optionalAttrs (pkgs.stdenv.hostPlatform.isLinux) {
           ags-desktop = ags.packages.${system}.ags;
-          inherit (home-manager-desktop.packages.${system}) home-manager;
+        }
+        // {
+          home-manager =
+            (if pkgs.stdenv.hostPlatform.isDarwin then home-manager else home-manager-desktop)
+            .packages.${system}.home-manager;
           default = self.packages.${system}.home-manager;
           prepare-home = pkgs.writeShellApplication {
             name = "prepare-home";
@@ -213,7 +226,7 @@
             }
           )
         ) (lib.filterAttrs (_: host: host.system == system) workstations)
-        // {
+        // lib.optionalAttrs ((pkgsFor system).stdenv.hostPlatform.isLinux) {
           all-modules =
             (mkHome {
               inherit system;
@@ -225,6 +238,8 @@
                 personal.modules.gamedev.enable = true;
               };
             }).activationPackage;
+        }
+        // {
           migration-tests =
             (pkgsFor system).runCommand "home-migration-tests"
               {
@@ -247,10 +262,12 @@
             let
               package = self.packages.${system}.nanosync;
             in
-            assert lib.all (bundle: builtins.elem "nanosync" bundle.managedPackages)
-              (builtins.attrValues workstationBundles);
-            assert builtins.elem (toString package)
-              (map toString homes."firesquid@minibox-one".config.home.packages);
+            assert lib.all (bundle: builtins.elem "nanosync" bundle.managedPackages) (
+              builtins.attrValues workstationBundles
+            );
+            assert builtins.elem (toString package) (
+              map toString homes."firesquid@minibox-one".config.home.packages
+            );
             (pkgsFor system).runCommand "nanosync-smoke" { } ''
               ${package}/bin/nanosync --help > "$out"
               grep -q 'Usage: nanosync' "$out"

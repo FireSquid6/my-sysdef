@@ -1,6 +1,13 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.personal;
+  inherit (pkgs.stdenv.hostPlatform) isDarwin;
+  hermesDesktopDir = if isDarwin then "Library/Application Support/Hermes" else ".config/Hermes";
   # Inventory from the flake's tracked sources; links point to the editable checkout.
   directories =
     directory:
@@ -70,7 +77,7 @@ in
       {
         "${cfg.paths.hermes}/SOUL.md" = "hermes/SOUL.md";
         "${cfg.paths.hermes}/config.yaml" = "hermes/config.yaml";
-        ".config/Hermes/translucency.json" = "hermes/translucency.json";
+        "${hermesDesktopDir}/translucency.json" = "hermes/translucency.json";
         "${cfg.paths.hermes}/skins/tokyonight-night.yaml" = "hermes/skins/tokyonight-night.yaml";
         "${cfg.paths.hermes}/skills/aihero/AIHERO-LICENSE.txt" = "hermes/skills/aihero/AIHERO-LICENSE.txt";
         "${cfg.paths.hermes}/skills/creative/impeccable" = "hermes/skills/creative/impeccable";

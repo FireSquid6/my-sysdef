@@ -6,6 +6,7 @@
 }:
 let
   cfg = config.personal.modules;
+  inherit (pkgs.stdenv.hostPlatform) isLinux;
   isX86Linux = pkgs.stdenv.hostPlatform.system == "x86_64-linux";
   group = description: { enable = lib.mkEnableOption description; };
 in
@@ -62,68 +63,77 @@ in
     })
 
     (lib.mkIf cfg.development.enable {
-      home.packages = with pkgs; [
-        git
-        gh
-        go
-        (python3.withPackages (
-          ps: with ps; [
-            defusedxml
-            packaging
-            pyqt6
-          ]
-        ))
-        neovim
-        vim
-        meld
-        cloc
-        lazygit
-        lazydocker
-        nano
-        nanorc
-        perl
-        nodejs
-        (docker_29.override { clientOnly = true; })
-        docker-compose
-        jdk25
-        maven
-        tailwindcss_4
-        typescript
-      ];
+      home.packages =
+        with pkgs;
+        [
+          git
+          gh
+          go
+          (python3.withPackages (
+            ps:
+            with ps;
+            [
+              defusedxml
+              packaging
+            ]
+            ++ lib.optionals isLinux [ pyqt6 ]
+          ))
+          neovim
+          vim
+          cloc
+          lazygit
+          lazydocker
+          nano
+          nanorc
+          perl
+          nodejs
+          # The daemon/VM remains outside Home Manager on both platforms.
+          (docker_29.override { clientOnly = true; })
+          docker-compose
+          jdk25
+          maven
+          tailwindcss_4
+          typescript
+        ]
+        ++ lib.optionals isLinux [ meld ];
     })
 
     (lib.mkIf cfg.systemUtilities.enable {
-      home.packages = with pkgs; [
-        htop
-        wget
-        tmux
-        zellij
-        fish
-        starship
-        less
-        which
-        bash-completion
-        diffutils
-        direnv
-        unrar
-        _7zz
-        unzip
-        xclip
-        wmctrl
-        hwinfo
-        dmidecode
-        ethtool
-        hdparm
-        sysfsutils
-        usbutils
-        usb-modeswitch
-        ntp
-        texinfo
-        inetutils
-        bind.dnsutils
-        bind.host
-        yazi
-      ];
+      home.packages =
+        with pkgs;
+        [
+          htop
+          wget
+          tmux
+          zellij
+          fish
+          starship
+          less
+          which
+          bash-completion
+          diffutils
+          direnv
+          unrar
+          _7zz
+          unzip
+          texinfo
+          bind.dnsutils
+          bind.host
+          yazi
+        ]
+        ++ lib.optionals isLinux [
+          xclip
+          wmctrl
+          hwinfo
+          dmidecode
+          ethtool
+          hdparm
+          sysfsutils
+          usbutils
+          usb-modeswitch
+          ntp
+          inetutils
+        ];
     })
 
     (lib.mkIf cfg.fonts.enable {
@@ -178,10 +188,7 @@ in
     })
 
     (lib.mkIf cfg.herdr.enable {
-      home.packages = with pkgs; [
-        bun
-        libnotify
-      ];
+      home.packages = [ pkgs.bun ] ++ lib.optionals isLinux [ pkgs.libnotify ];
     })
   ];
 }
