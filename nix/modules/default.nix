@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -83,7 +84,7 @@ in
       }
     ];
     xdg.enable = true;
-    targets.genericLinux.enable = lib.mkDefault true;
+    targets.genericLinux.enable = lib.mkDefault pkgs.stdenv.hostPlatform.isLinux;
     # No GPU hardware is inferred. HM 25.11's default bridge also pulls x86-only
     # Intel drivers on ARM; opt into a reviewed host GPU/nixGL setup separately.
     targets.genericLinux.gpu.enable = lib.mkDefault false;

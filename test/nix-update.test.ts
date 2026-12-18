@@ -5,7 +5,7 @@ import path from "node:path";
 
 const script = path.resolve(import.meta.dir, "../nix-update.sh");
 
-function update(fail = "", host = "kotoko", refresh = true) {
+function update(fail = "", host = "kotoko", refresh = true, explicitHost: string[] = [], platform = "Linux x86_64") {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "nix-update-test-"));
   try {
     const bin = path.join(home, ".nix-profile/bin");
@@ -16,9 +16,10 @@ printf '%s\\n' "$*" >> "$CALLS"
 if [[ "\${1:-}" == "$FAIL" ]]; then exit 7; fi
 `, { mode: 0o755 });
     fs.writeFileSync(path.join(bin, "hostname"), '#!/usr/bin/env bash\nprintf "%s\\n" "$TEST_HOST"\n', { mode: 0o755 });
-    const child = Bun.spawnSync(["bash", script, ...(refresh ? [] : ["--no-refresh"]), "--max-jobs", "2", "--cores", "20"], {
+    fs.writeFileSync(path.join(bin, "uname"), '#!/usr/bin/env bash\nprintf "%s\\n" "$TEST_PLATFORM"\n', { mode: 0o755 });
+    const child = Bun.spawnSync(["bash", script, ...(refresh ? [] : ["--no-refresh"]), ...explicitHost, "--max-jobs", "2", "--cores", "20"], {
       cwd: home,
-      env: { ...process.env, HOME: home, CALLS: calls, FAIL: fail, TEST_HOST: host },
+      env: { ...process.env, HOME: home, CALLS: calls, FAIL: fail, TEST_HOST: host, TEST_PLATFORM: platform },
     });
     return { code: child.exitCode, calls: fs.existsSync(calls) ? fs.readFileSync(calls, "utf8").trim().split("\n") : [] };
   } finally {
@@ -67,6 +68,22 @@ describe("Nix update script (mock Nix only)", () => {
     const result = update("build", "minibox-one");
     expect(result.code).toBe(7);
     expect(result.calls).toHaveLength(2);
+  });
+  test("selects mac-mini explicitly and never refreshes inputs", () => {
+    expect(update("", "Jonathans-Mini", true, ["--host", "mac-mini"], "Darwin arm64")).toEqual({ code: 0, calls: [
+      'build --no-link --no-update-lock-file --max-jobs 2 --cores 20 .#homeConfigurations."firesquid@mac-mini".activationPackage',
+      "run --no-update-lock-file --max-jobs 2 --cores 20 .#home-manager -- switch --flake .#firesquid@mac-mini --no-update-lock-file --max-jobs 2 --cores 20",
+    ] });
+  });
+  test("a failed mac-mini build does not switch", () => {
+    const result = update("build", "Jonathans-Mini", true, ["--host", "mac-mini"], "Darwin arm64");
+    expect(result.code).toBe(7);
+    expect(result.calls).toHaveLength(1);
+  });
+  test("does not switch a Mac profile on Linux or infer it from a hostname", () => {
+    expect(update("", "mac-mini")).toEqual({ code: 1, calls: [] });
+    expect(update("", "kotoko", true, ["--host", "mac-mini"])).toEqual({ code: 1, calls: [] });
+    expect(update("", "kotoko", true, ["--host", "unknown"])).toEqual({ code: 1, calls: [] });
   });
   test("does not guess a profile on an unknown host", () => {
     expect(update("", "other-host")).toEqual({ code: 1, calls: [] });

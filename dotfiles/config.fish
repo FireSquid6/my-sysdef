@@ -43,4 +43,4 @@ if status is-interactive
 end
 
 # Hutch
-fish_add_path --global '/home/firesquid/.hutch/bin'
+fish_add_path --global "$HOME/.hutch/bin"

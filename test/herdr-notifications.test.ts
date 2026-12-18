@@ -53,7 +53,21 @@ describe("Herdr desktop notification forwarding", () => {
     expect(JSON.parse(fs.readFileSync(path.resolve(mod, "../../settings.json"), "utf8")).sounds.enabled).toBe(true);
   });
 
-  test("detached worker survives toast launcher exit and runs the original click action (mock commands)", async () => {
+  test.skipIf(process.platform !== "darwin")("forwards literal payload to macOS without a Linux click action", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sysdef-herdr-notify-"));
+    try {
+      fs.writeFileSync(path.join(dir, "terminal-notifier"), '#!/bin/sh\nprintf "%s\\n" "$@" > "$NOTIFY_LOG"\nprintf "default\\n"\n', { mode: 0o755 });
+      const log = path.join(dir, "notification");
+      const message = notification({ ...alert, body: "$(not-a-command)" }, false, null)!;
+      const child = Bun.spawn([process.execPath, path.join(mod, "desktop-notify.ts"), "--worker", JSON.stringify(message)], {
+        env: { ...process.env, PATH: dir, NOTIFY_LOG: log }, stdout: "pipe", stderr: "pipe",
+      });
+      expect(await child.exited).toBe(0);
+      expect(fs.readFileSync(log, "utf8").trimEnd().split("\n")).toEqual(["-title", message.title, "-message", message.body]);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test.skipIf(process.platform === "darwin")("detached worker survives toast launcher exit and runs the original click action (mock commands)", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sysdef-herdr-notify-"));
     try {
       const notifyLog = path.join(dir, "notify.json"), actionLog = path.join(dir, "action.json"), release = path.join(dir, "release");

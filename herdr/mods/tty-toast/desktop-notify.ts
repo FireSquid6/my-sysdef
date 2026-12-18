@@ -7,11 +7,15 @@ import { spawn } from "node:child_process";
 import { notifyArgs } from "./notification.js";
 
 type Message = { title: string; body: string; level: string; timeout: number; icon: string | null; action: { name: string; args: Record<string, unknown> } | null };
+const macOS = process.platform === "darwin";
+const notificationTool = macOS ? "terminal-notifier" : "notify-send";
 export async function deliver(message: Message) {
-  const notifier = Bun.spawn(["notify-send", ...notifyArgs(message)], { stdout: "pipe", stderr: "pipe" });
+  const args = macOS ? ["-title", message.title, "-message", message.body] : notifyArgs(message);
+  const notifier = Bun.spawn([notificationTool, ...args], { stdout: "pipe", stderr: "pipe" });
   const [output, error, code] = await Promise.all([new Response(notifier.stdout).text(), new Response(notifier.stderr).text(), notifier.exited]);
-  if (code !== 0) throw Error(`notify-send failed (${code}): ${error.trim()}`);
-  if (message.action && output.trim() === "default") {
+  if (code !== 0) throw Error(`${notificationTool} failed (${code}): ${error.trim()}`);
+  // Notification Center does not return the Freedesktop click action.
+  if (!macOS && message.action && output.trim() === "default") {
     // argv and JSON only: titles, bodies, addresses and command args never enter a shell.
     const action = Bun.spawn(["herdr-app", "do", message.action.name, JSON.stringify(message.action.args)], { stdout: "ignore", stderr: "pipe", env: { ...process.env, HERDR_APP_HOME: path.resolve(import.meta.dir, "../..") } });
     const error = await new Response(action.stderr).text();
@@ -28,7 +32,9 @@ if (import.meta.main) {
     const [mode, payload] = process.argv.slice(2);
     if (!payload || !["--launch", "--worker"].includes(mode!)) throw Error("Expected --launch or --worker and a notification payload");
     const message: Message = JSON.parse(payload);
-    for (const tool of ["notify-send", "herdr-app"]) if (!Bun.which(tool)) throw Error(`Missing required command: ${tool}`);
+    for (const tool of macOS ? [notificationTool] : [notificationTool, "herdr-app"]) {
+      if (!Bun.which(tool)) throw Error(`Missing required command: ${tool}`);
+    }
     if (mode === "--worker") await deliver(message);
     else {
       const dir = path.join(process.env.XDG_RUNTIME_DIR ?? os.tmpdir(), `sysdef-herdr-notifications-${process.getuid!()}`);
