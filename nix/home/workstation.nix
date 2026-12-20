@@ -23,6 +23,17 @@
   ];
   home.sessionPath = lib.mkBefore [ "${config.home.homeDirectory}/.nix-profile/bin" ];
   targets.genericLinux.enable = true;
+  systemd.user.services.nanosync-notes = {
+    Unit.Description = "Nanosync two-way notes vault synchronization";
+    Service = {
+      ExecStart = "%h/.nix-profile/bin/nanosync client sync --client-dir %h/.nanosync --path %h/notes --watch --non-interactive";
+      Restart = "always";
+      RestartSec = 5;
+      TimeoutStopSec = 120;
+      UMask = "0077";
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
   xdg.configFile =
     lib.genAttrs
       (map (name: "systemd/user/${name}.service.d/50-nix-graphics-boundary.conf") [

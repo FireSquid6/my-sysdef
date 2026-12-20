@@ -60,6 +60,7 @@ in
       {
         "${cfg.paths.pi}/AGENTS.md" = "pi/AGENTS.md";
         "${cfg.paths.pi}/settings.json" = "pi/settings.json";
+        "${cfg.paths.pi}/models.json" = "pi/models.json";
         "${cfg.paths.pi}/subagents.json" = "pi/subagents.json";
         "${cfg.paths.pi}/agent-tool-description.md" = "pi/agent-tool-description.md";
         "${cfg.paths.pi}/extensions" = "pi/extensions";

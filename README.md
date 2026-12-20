@@ -82,8 +82,12 @@ window closing, terminal launching and the non-TTY guard under Xvfb.
 
 Nanosync is pinned from `github:firesquid6/nanosync` in `flake.lock` and installed
 on minibox-one and both workstations. Upstream currently packages x86-64 Linux
-only; the portable ARM example does not include it. Hyprland starts a detached
-`sync` tmux session syncing `~/notes` in continuous watch mode instead of opening Obsidian.
+only; the portable ARM example does not include it. On kotoko and deisslaptop,
+the Home Manager `nanosync-notes.service` continuously syncs `~/notes` using
+`~/.nanosync` client state, independently of Hyprland. Enroll the local notes
+binding before starting the service. Check it with
+`systemctl --user status nanosync-notes.service` or
+`journalctl --user -u nanosync-notes.service`.
 Existing vault bindings, credentials and runtime data remain unmanaged.
 
 The upstream repository is private. On each host, grant Nix GitHub access before

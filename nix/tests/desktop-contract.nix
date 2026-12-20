@@ -40,6 +40,7 @@ let
     && home.personal.managedLinks.".config/hypr" == "dotfiles/hypr"
     && home.personal.managedLinks.".config/ags" == "ags"
     && home.personal.managedLinks."${home.personal.paths.pi}/AGENTS.md" == "pi/AGENTS.md"
+    && home.personal.managedLinks."${home.personal.paths.pi}/models.json" == "pi/models.json"
     && home.personal.managedLinks."${home.personal.paths.pi}/skills/ags" == "pi/skills/ags"
     && !(builtins.hasAttr "${home.personal.paths.pi}/skills" home.personal.managedLinks)
     && home.personal.managedLinks."${home.personal.paths.hermes}/SOUL.md" == "hermes/SOUL.md"
