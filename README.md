@@ -154,6 +154,24 @@ The separate `start-nix-hyprland` launcher and **Hyprland (Nix)** login session
 require reviewed graphics setup and a future planned login; package installation
 does not switch the live compositor.
 
+## Automatic Nix garbage collection
+
+On a Linux host with the multi-user Nix install, enable the separate user timer
+once from this checkout:
+
+```sh
+install -Dm644 nix/systemd/nix-gc.service ~/.config/systemd/user/nix-gc.service
+install -Dm644 nix/systemd/nix-gc.timer ~/.config/systemd/user/nix-gc.timer
+systemctl --user daemon-reload
+systemctl --user enable --now nix-gc.timer
+systemctl --user list-timers nix-gc.timer
+```
+
+The timer runs on Mondays at midnight local time and catches up after missed runs.
+It removes non-current generations of your default Nix profile older than 30 days,
+then collects unreachable store paths. Those generations can no longer be rolled
+back to. Lingering lets the timer run while you're logged out.
+
 ## Standalone home adoption
 
 Enable `nix-command` and `flakes` in your existing Nix configuration, then review

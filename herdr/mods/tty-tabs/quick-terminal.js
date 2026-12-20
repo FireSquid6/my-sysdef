@@ -1,4 +1,4 @@
-import { home, machines, focused, exec, run, shared, setShared, openOverlay, closeOverlay, notify } from "herdr";
+import { home, focused, exec, run, shared, setShared, openOverlay, closeOverlay, notify } from "herdr";
 
 export class QuickTerminal {
   machineColor(machine) {
@@ -20,7 +20,7 @@ export class QuickTerminal {
       this.wantOpen = !this.wantOpen;
       if (!this.wantOpen) this.hide();
     } else if (shared("quick.window")) this.hide();
-    else this.show("", cx);
+    else this.show(cx);
   }
 
   cycle(cx) {
@@ -35,20 +35,26 @@ export class QuickTerminal {
       });
       return;
     }
-    if (this.busy) return;
-    const names = [...new Set(["", ...machines()
-      .filter(m => !m.temporary && (m.state === "connected" || m.name === active.machine))
-      .map(m => m.name ?? ""), active.machine])];
-    const machine = names[(names.indexOf(active.machine) + 1) % names.length];
-    if (machine !== active.machine) this.show(machine, cx);
+    if (!this.busy) this.show(cx, active);
   }
 
-  show(machine, cx) {
+  show(cx, previous) {
     this.busy = true; this.wantOpen = true;
-    const previous = shared("quick.window");
     const returnTerminal = previous?.returnTerminal ?? focused()?.terminal;
     cx.spawn(async cx => {
       try {
+        let machine = "";
+        if (previous) {
+          // The UI's machines() exposes layout status, not core connectivity.
+          const result = await exec("hc", ["machine", "ls", "--json"]);
+          if (!this.wantOpen || shared("quick.window")?.id !== previous.id) return;
+          if (result.code !== 0) throw new Error(result.stderr || result.stdout);
+          const names = [...new Set(["", ...JSON.parse(result.stdout).machines
+            .filter(m => !m.temporary && (m.state === "connected" || m.name === previous.machine))
+            .map(m => m.name).sort(), previous.machine])];
+          machine = names[(names.indexOf(previous.machine) + 1) % names.length];
+          if (machine === previous.machine) return;
+        }
         let terminal = (shared("quick.terminals") ?? {})[machine];
         if (terminal) {
           const result = await exec("hc", ["get", terminal, "--json"]);

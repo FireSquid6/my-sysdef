@@ -13,6 +13,19 @@ For another location, configure home-relative `personal.paths.herdr`; HM exports
 matching `HERDR_APP_HOME`. The historical `modules/herdr.ts` writer is retired.
 This flake targets Linux, not Windows.
 
+## Workspace home
+
+Press **Ctrl+Shift+H** to toggle the full-window Home grid: machines are columns and
+projects are rows. Linked Git worktrees share their repository’s cell; clones
+with the same Git `origin` share a project row across machines. Without an
+origin, projects are grouped by their repository or workspace folder on that
+machine.
+
+Use **h/l** (or **Left/Right**) to move between machines within a project and
+**j/k** (or **Down/Up**) to move through workspaces and project rows. **Enter**
+opens the selected workspace. **Escape** closes Home without switching.
+**Alt+H** and **Alt+Left** move pane focus left.
+
 ## Workspace search
 
 Press **Alt+Space** to search local and remote workspaces and background

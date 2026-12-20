@@ -3,6 +3,7 @@ import { keys, shared } from "herdr";
 
 export const TABS = [
   ["general", "General", []], ["terminal", "Terminal", [["Ctrl+Tab", "Forward to terminal program when quick terminal is closed"]]],
+  ["tty-home", "Home", [["h/l, left/right", "Move between machines"], ["j/k, up/down", "Move between workspaces and projects"], ["Enter", "Open selected workspace"], ["Ctrl+Shift+H / Escape", "Close Home"]]],
   ["source-picker", "Projects", [["Type", "Filter directories or enter path"], ["Up/Down", "Choose directory"], ["Tab", "Browse selected directory"], ["Enter", "Open project"], ["Ctrl+Tab", "Cycle machine"], ["Escape", "Cancel"]]],
   ["tty-picker", "Tabs", [["Type", "Filter spaces and tabs"], ["Up/Down", "Choose result"], ["Enter", "Activate result"], ["Ctrl+d", "Close selected tab (normal safety confirmation applies)"], ["Escape", "Cancel"]]],
   ["tty-menu", "Menu", [["Up/Down", "Choose action"], ["Enter", "Activate"], ["Escape", "Dismiss"]]],

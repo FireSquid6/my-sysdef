@@ -9,15 +9,19 @@ function setup(customExec, machineNames = ["remote"]) {
   const dependencies = {
     home: () => "/home/test",
     machines: () => [
-      { name: null, state: "connected" },
-      ...machineNames.map(machine => typeof machine === "string"
-        ? { name: machine, state: "connected" } : machine),
+      { name: null, layout: "ready" },
+      ...machineNames.filter(machine => !machine.temporary).map(machine => typeof machine === "string"
+        ? { name: machine, layout: "ready" } : { name: machine.name, layout: "unavailable" }),
     ],
     focused: () => focus,
     shared: key => state.get(key), setShared: (key, value) => state.set(key, value),
     exec: async (command, args) => {
       calls.push([command, args]);
       if (command === "sh" && args[1] === "hostname") return { code: 0, stdout: "deisslaptop\n" };
+      if (command === "hc" && args.join(" ") === "machine ls --json") {
+        return { code: 0, stdout: JSON.stringify({ machines: machineNames.map(machine => typeof machine === "string"
+          ? { name: machine, state: "connected" } : machine) }) };
+      }
       if (customExec) return customExec(command, args);
       return { code: 0, stdout: JSON.stringify(args[0] === "get" ? { state: "live" } : { address: args.includes("--on") ? "remote/t2" : "t1" }) };
     },
@@ -74,12 +78,12 @@ test("Ctrl+Tab skips disconnected and temporary machines without trying to conta
 
 test("Ctrl+Tab leaves a disconnected active machine for the next reachable machine in order", async () => {
   const remote = { name: "remote", state: "connected" };
-  const s = setup(undefined, [remote, { name: "next", state: "connected" }]);
+  const s = setup(undefined, [remote, { name: "second", state: "connected" }]);
   s.controller.toggle(s.cx); await s.settle();
   s.controller.cycle(s.cx); await s.settle();
   remote.state = "unreachable";
   s.controller.cycle(s.cx); await s.settle();
-  assert.equal(s.state.get("quick.window").machine, "next");
+  assert.equal(s.state.get("quick.window").machine, "second");
   s.controller.cycle(s.cx); await s.settle();
   assert.equal(s.state.get("quick.window").machine, "");
 });
@@ -100,7 +104,7 @@ test("scratchpad border follows the selected machine through a full Ctrl+Tab cyc
   const s = setup(undefined, ["minibox-one", "desktop", "mac-mini", "unknown"]);
   s.controller.toggle(s.cx); await s.settle();
   assert.equal(s.overlays.at(-1).layout.border.color, "#bb9af7");
-  for (const color of ["#9ece6a", "#f7768e", "#7dcfff", "accent", "#bb9af7"]) {
+  for (const color of ["#f7768e", "#7dcfff", "#9ece6a", "accent", "#bb9af7"]) {
     s.controller.cycle(s.cx); await s.settle();
     assert.equal(s.overlays.at(-1).layout.border.color, color);
   }
@@ -128,13 +132,16 @@ test("returning to core terminal cancels a pending launch", async () => {
   assert.equal(s.overlays.length, 0);
 });
 test("dismissing a popup cancels a pending machine switch", async () => {
-  let release;
-  const pending = new Promise(resolve => { release = resolve; });
-  const s = setup((_command, args) => args.includes("--on") ? pending : { code: 0, stdout: '{"address":"t1"}' });
+  const started = Promise.withResolvers(), pending = Promise.withResolvers();
+  const s = setup((_command, args) => {
+    if (!args.includes("--on")) return { code: 0, stdout: '{"address":"t1"}' };
+    started.resolve();
+    return pending.promise;
+  });
   s.controller.toggle(s.cx); await s.settle();
-  s.controller.cycle(s.cx);
+  s.controller.cycle(s.cx); await started.promise;
   s.state.set("quick.window", null); // The header's close hook after click-outside.
-  release({ code: 0, stdout: '{"address":"remote/t2"}' }); await s.settle();
+  pending.resolve({ code: 0, stdout: '{"address":"remote/t2"}' }); await s.settle();
   assert.equal(s.overlays.length, 1); assert.equal(s.state.get("quick.window"), null);
 });
 

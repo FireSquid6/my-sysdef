@@ -1,0 +1,7 @@
+[Unit]
+Description=Prune old Nix profile generations and collect unreachable store paths
+
+[Service]
+Type=oneshot
+ExecStart=/nix/var/nix/profiles/default/bin/nix profile wipe-history --older-than 30d
+ExecStart=/nix/var/nix/profiles/default/bin/nix store gc
