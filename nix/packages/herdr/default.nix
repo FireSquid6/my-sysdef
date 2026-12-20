@@ -87,8 +87,6 @@ let
           --replace-fail 'command -p od ' '${pkgs.coreutils}/bin/od '
       ''
       + pkgs.lib.optionalString browserEnabled ''
-        substituteInPlace src/window/browser_review_tests.rs \
-          --replace-fail 'slot.browser_peer = ' 'slot.network_peer = '
         export LD_LIBRARY_PATH=${cef.runtime}:"$LD_LIBRARY_PATH"
       '';
     cargoDeps = pkgs.rustPlatform.fetchCargoVendor {

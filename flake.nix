@@ -12,7 +12,7 @@
       inputs.nixpkgs.follows = "nixpkgs-desktop";
     };
     herdr-app = {
-      url = "git+https://github.com/firesquid6/herdr-app?ref=merge/desktop-default&rev=3902de508e4afde5b2f4d03beba0dedad144c6c3&submodules=1";
+      url = "git+https://github.com/firesquid6/herdr-app?ref=master&rev=e8fd5731cbc8ad24abd05f1530c9dec6b513746e&submodules=1";
       flake = false;
     };
     herdr-browser = {
