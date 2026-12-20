@@ -63,6 +63,7 @@ let
     personalPackages.adm
     personalPackages.pi
     personalPackages.pi-chat
+    personalPackages.pi-chat-desktop
     claude-code
     opencode
     github-copilot-cli

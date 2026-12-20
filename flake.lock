@@ -131,18 +131,18 @@
     "herdr-app": {
       "flake": false,
       "locked": {
-        "lastModified": 1797461070,
-        "narHash": "sha256-FCnXZvm/Qp1cisGM+iYl5G23TcG6in1Gq+MzbwfEiqc=",
-        "ref": "merge/desktop-default",
-        "rev": "3902de508e4afde5b2f4d03beba0dedad144c6c3",
-        "revCount": 787,
+        "lastModified": 1797461576,
+        "narHash": "sha256-YFcxnpVpNbbi7pqgl7hHcnTwzCFiFBeHHqknOde+BXU=",
+        "ref": "master",
+        "rev": "e8fd5731cbc8ad24abd05f1530c9dec6b513746e",
+        "revCount": 788,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/firesquid6/herdr-app"
       },
       "original": {
-        "ref": "merge/desktop-default",
-        "rev": "3902de508e4afde5b2f4d03beba0dedad144c6c3",
+        "ref": "master",
+        "rev": "e8fd5731cbc8ad24abd05f1530c9dec6b513746e",
         "submodules": true,
         "type": "git",
         "url": "https://github.com/firesquid6/herdr-app"
@@ -463,11 +463,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1797203116,
-        "narHash": "sha256-k4piqnbNGR+nenO+xxIgqXHMFDdSe8EwgI4c1/uMGAs=",
+        "lastModified": 1797563735,
+        "narHash": "sha256-kSiGNi5fAhXLU9uRkdDuw+NajjYWtMAzvIemAC6snuE=",
         "ref": "main",
-        "rev": "75c383f6608f1766d2f6cea39b4932b8b36f3591",
-        "revCount": 85,
+        "rev": "37beae87051a39c7aadfd2764e40a4b3de571732",
+        "revCount": 152,
         "type": "git",
         "url": "https://github.com/FireSquid6/pi-chat"
       },
