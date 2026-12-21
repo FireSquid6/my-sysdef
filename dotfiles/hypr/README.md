@@ -21,7 +21,7 @@ Legacy `hyprland.conf` retains historical paths and is not activated by migratio
 | S | Terminal | Tiling | Herdr (`herdr-app`) |
 | G | Mail | Tiling | Proton Mail (`proton-mail`) |
 | R | Robot | Tiling | Hermes Desktop (`hermes desktop`) |
-| N | Notebook | Tiling | Obsidian |
+| N | Notebook | Tiling | None |
 | 1–9 | Window | Floating initially | None |
 
 Trayscale and Proton Mail Bridge are not launched at login. Hermes Desktop opens silently on R whether launched at login or manually. On kotoko, the machine-local lighting service starts Keymapp at login, and Hyprland opens it silently on `special:keymapp`. Press Super + Ctrl + K to show or hide it.
@@ -114,7 +114,7 @@ Sources: [hyprlock configuration](https://github.com/hyprwm/hyprland-wiki/blob/m
 - Controller log: `$XDG_RUNTIME_DIR/sysdef-workspace-manager.log`.
 - No preferences, monitor choices, app credentials, or session state belong in Git.
 
-The Nix desktop modules own dependencies and configuration links; standalone Home Manager still requires the compatible host-managed AGS/Hyprland runtime documented in the migration guide. The Python popup and Waybar/Fuzzel/Rofi/Dunst shell dependencies are retired. Install Herdr, Hermes Desktop, Proton Mail, and Obsidian separately. A missing required S/R/G launcher is reported and aborts app startup rather than silently skipping it; a missing legacy Notes application is reported visibly.
+The Nix desktop modules own dependencies and configuration links; standalone Home Manager still requires the compatible host-managed AGS/Hyprland runtime documented in the migration guide. The Python popup and Waybar/Fuzzel/Rofi/Dunst shell dependencies are retired. Install Herdr, Hermes Desktop, and Proton Mail separately. A missing required S/R/G launcher is reported and aborts app startup rather than silently skipping it.
 
 Useful checks:
 
