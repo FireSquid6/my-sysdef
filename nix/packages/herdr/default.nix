@@ -5,6 +5,8 @@ let
   core = pkgs.herdr-core.overrideAttrs (old: {
     version = "0.1.23";
     src = packageSources.herdr-core;
+    # Keep the default branch's relogin readiness fix until this branch picks it up.
+    patches = (old.patches or [ ]) ++ [ ./core-relogin-test.patch ];
     buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.aws-lc ];
     nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.pkg-config ];
     nativeCheckInputs = old.nativeCheckInputs ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.util-linux;
@@ -58,6 +60,8 @@ let
   desktop = (pkgs.herdr-desktop.override { herdr-core = core; }).overrideAttrs (old: {
     version = "0.1.21";
     src = packageSources.herdr-app;
+    # Keep the default branch's sandbox xattr test fix until this branch picks it up.
+    patches = (old.patches or [ ]) ++ [ ./app-wsl-test.patch ];
     buildInputs = old.buildInputs ++ [ pkgs.aws-lc ] ++ pkgs.lib.optional browserEnabled pkgs.ffmpeg-headless;
     nativeCheckInputs = old.nativeCheckInputs ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.util-linux;
     postPatch = pkgs.lib.replaceStrings
@@ -93,7 +97,7 @@ let
       pname = "herdr-desktop";
       version = "0.1.21";
       src = packageSources.herdr-app;
-      hash = "sha256-TsFZCwTYYSanyuSCIwO5N+5FwvrDhcLNxT7E0AkFsss=";
+      hash = "sha256-+dg2p5AIYvwrnS30ssc0ZmFpK/XM11ReCEaYCk+iQ8k=";
     };
   } // pkgs.lib.optionalAttrs browserEnabled {
     cargoBuildFeatures = (old.cargoBuildFeatures or [ ]) ++ [ "browser" ];

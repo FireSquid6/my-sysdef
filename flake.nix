@@ -12,15 +12,15 @@
       inputs.nixpkgs.follows = "nixpkgs-desktop";
     };
     herdr-app = {
-      url = "git+https://github.com/firesquid6/herdr-app?ref=master&rev=e8fd5731cbc8ad24abd05f1530c9dec6b513746e&submodules=1";
+      url = "git+https://github.com/firesquid6/herdr-app?ref=feat/browser-backlog&rev=1cae64dc19f1332b20dde84d7073ab7b74526d9d&submodules=1";
       flake = false;
     };
     herdr-browser = {
-      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=fd5c7059fffca097fbaee06d64cb03696937b94e";
+      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=433a6017e879fe24aa5d75cdbe1c44f4d80481a2";
       flake = false;
     };
     herdr-core = {
-      url = "git+https://github.com/firesquid6/herdr-core?ref=master&rev=d7a7d2d6a31637f7f40db9388b9f8e4a54bcf787&submodules=1";
+      url = "git+https://github.com/firesquid6/herdr-core?ref=feat/browser-backlog&rev=f939500502e7aeb157adbce1496f429729012316&submodules=1";
       flake = false;
     };
     nixgl = {
