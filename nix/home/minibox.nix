@@ -48,7 +48,10 @@ let
   };
 in
 {
-  imports = [ ../profiles/core.nix ];
+  imports = [
+    ../profiles/core.nix
+    ./minibox-services.nix
+  ];
   home.packages = [
     dwm
     startDesktop

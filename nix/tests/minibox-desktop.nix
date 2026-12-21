@@ -7,6 +7,16 @@ assert dwm != null;
 assert home.xsession.enable;
 assert home.fonts.fontconfig.enable;
 assert home.programs.alacritty.enable;
+assert pkgs.lib.all (name:
+  home.systemd.user.services.${name}.Install.WantedBy == [ "default.target" ]
+) [
+  "nanosync-server" "nanosync-notes" "nanosync-documents" "noteview"
+  "postgresql" "vaultwarden" "simplex-chat" "webfs" "wttr-in" "service-display"
+  "hermes-dashboard" "hermes-gateway" "openchamber" "notes-assistant"
+];
+assert !(home.systemd.user.services ? obsidian-sync);
+assert home.systemd.user.services.vaultwarden.Service.EnvironmentFile == "/archive/vaultwarden/secrets.env";
+assert home.systemd.user.services.webfs.Service.LoadCredential == [ "password.hash:/home/firesquid/.config/webfs/password.hash" ];
 pkgs.runCommand "minibox-desktop-smoke"
   {
     nativeBuildInputs = [
