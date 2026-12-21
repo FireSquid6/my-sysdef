@@ -103,8 +103,9 @@ describe("workspace controller", () => {
     manager.which = () => "/usr/bin/mock-app";
     manager.notify = () => {};
     await manager.command("startup");
-    expect(script().match(/hl\.exec_cmd\(/g)).toHaveLength(4);
+    expect(script().match(/hl\.exec_cmd\(/g)).toHaveLength(3);
     expect(script()).not.toContain("protonmail-bridge");
+    expect(script()).not.toContain("obsidian");
     expect(script()).toContain('"hermes desktop"');
     expect(script()).toContain('["workspace"]="name:R silent"');
     expect(script()).toContain('["workspace"]="name:G silent"');

@@ -15,7 +15,7 @@ pkgs.stdenv.mkDerivation {
   inherit (server) version;
   src = upstream.outPath;
   nativeBuildInputs = with pkgs; [ autoPatchelfHook patchelf bun zstd wrapGAppsHook3 ];
-  buildInputs = with pkgs; [ webkitgtk_4_1 libsoup_3 gtk3 libayatana-appindicator stdenv.cc.cc.lib ];
+  buildInputs = with pkgs; [ webkitgtk_4_1 libsoup_3 glib-networking gtk3 libayatana-appindicator stdenv.cc.cc.lib ];
   dontConfigure = true;
   dontStrip = true;
   buildPhase = ''
