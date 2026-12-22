@@ -1,14 +1,14 @@
 /* Based on dwm's MIT-licensed config.def.h; see dwm's LICENSE. */
 static const unsigned int borderpx = 2;
 static const unsigned int snap = 32;
-static const int showbar = 1;
+static const int showbar = 0;
 static const int topbar = 1;
 static const char *fonts[] = { "JetBrainsMono Nerd Font:size=10" };
 static const char *colors[][3] = {
     [SchemeNorm] = { "#a9b1d6", "#1a1b26", "#32344a" },
     [SchemeSel]  = { "#c0caf5", "#24283b", "#7aa2f7" },
 };
-static const char *tags[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+static const char *tags[] = { "1" };
 static const Rule rules[] = {
     { NULL, NULL, NULL, 0, 0, -1 },
 };
@@ -17,9 +17,9 @@ static const int nmaster = 1;
 static const int resizehints = 0;
 static const int lockfullscreen = 1;
 static const Layout layouts[] = {
+    { "[M]", monocle },
     { "[]=", tile },
     { "><>", NULL },
-    { "[M]", monocle },
 };
 #define MODKEY Mod4Mask
 
@@ -54,14 +54,6 @@ static const Key keys[] = {
     { MODKEY|ControlMask, XK_l, setmfact, {.f = +0.05} },
     { MODKEY, XK_Tab, view, {0} },
     TAGKEYS(XK_1, 0)
-    TAGKEYS(XK_2, 1)
-    TAGKEYS(XK_3, 2)
-    TAGKEYS(XK_4, 3)
-    TAGKEYS(XK_5, 4)
-    TAGKEYS(XK_6, 5)
-    TAGKEYS(XK_7, 6)
-    TAGKEYS(XK_8, 7)
-    TAGKEYS(XK_9, 8)
     { MODKEY|ControlMask|ShiftMask, XK_q, quit, {0} },
 };
 static const Button buttons[] = {

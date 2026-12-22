@@ -1,6 +1,8 @@
-# Minimal, manually started X11 session; no display manager or host service changes.
+# Minimal X11 session after local tty1 login; no display manager or host service changes.
 {
   config,
+  lib,
+  adm,
   pkgs,
   nixgl,
   graphicsSettings,
@@ -48,8 +50,12 @@ let
   };
 in
 {
-  imports = [ ../profiles/core.nix ];
+  imports = [
+    ../profiles/core.nix
+    ./minibox-services.nix
+  ];
   home.packages = [
+    adm.packages.${pkgs.stdenv.hostPlatform.system}.adm
     dwm
     startDesktop
     pkgs.nerd-fonts.jetbrains-mono
@@ -80,8 +86,16 @@ in
       };
     };
   };
+  programs.bash.profileExtra = lib.mkAfter ''
+    if [ -z "''${DISPLAY:-}" ] && [ -z "''${SSH_CONNECTION:-}" ] && [ "$(tty 2>/dev/null)" = /dev/tty1 ]; then
+      ${startDesktop}/bin/start-minibox-desktop
+    fi
+  '';
   xsession = {
     enable = true;
+    initExtra = ''
+      ${config.programs.alacritty.package}/bin/alacritty &
+    '';
     windowManager.command = "${dwm}/bin/dwm";
   };
 }
