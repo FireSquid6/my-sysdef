@@ -280,11 +280,11 @@
         "nixpkgs-android": "nixpkgs-android"
       },
       "locked": {
-        "lastModified": 1797880269,
-        "narHash": "sha256-SLj9gg8IwFY80Q3RErSk6hMqoAvqR4b/gPcgrEtig5k=",
+        "lastModified": 1797907696,
+        "narHash": "sha256-QISmTcXFHoMfMj1dE5p51GygZ/3BDPimM1spU62VWYM=",
         "owner": "firesquid6",
         "repo": "nanosync",
-        "rev": "a53bc38990dc169a3809dd981e5753cf1e2c7b03",
+        "rev": "e3e3e6bbad44b172918493cc629e0ae7b608f7c9",
         "type": "github"
       },
       "original": {
