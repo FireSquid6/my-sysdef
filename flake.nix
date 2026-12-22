@@ -129,7 +129,7 @@
         manager.lib.homeManagerConfiguration {
           pkgs = if workstation then desktopPkgsFor spec.system else pkgsFor spec.system;
           extraSpecialArgs = {
-            inherit nixgl;
+            inherit nixgl adm;
             graphicsSettings = spec.graphics or null;
           }
           // lib.optionalAttrs (spec.system == "aarch64-darwin") {

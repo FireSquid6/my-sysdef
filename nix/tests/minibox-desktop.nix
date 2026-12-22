@@ -4,9 +4,13 @@ let
   launcher = pkgs.lib.findFirst (p: p.name == "start-minibox-desktop") null home.home.packages;
 in
 assert dwm != null;
+assert pkgs.lib.any (p: (p.pname or "") == "adm") home.home.packages;
 assert home.xsession.enable;
 assert home.fonts.fontconfig.enable;
 assert home.programs.alacritty.enable;
+assert pkgs.lib.hasInfix "/dev/tty1" home.programs.bash.profileExtra;
+assert pkgs.lib.hasInfix "SSH_CONNECTION" home.programs.bash.profileExtra;
+assert pkgs.lib.hasInfix "/bin/alacritty &" home.xsession.initExtra;
 assert pkgs.lib.all (name:
   home.systemd.user.services.${name}.Install.WantedBy == [ "default.target" ]
 ) [
@@ -21,7 +25,6 @@ pkgs.runCommand "minibox-desktop-smoke"
   {
     nativeBuildInputs = [
       pkgs.xorg.xorgserver
-      pkgs.xorg.xmessage
       pkgs.xorg.xwininfo
       pkgs.xorg.xprop
       pkgs.xdotool
@@ -30,54 +33,40 @@ pkgs.runCommand "minibox-desktop-smoke"
     FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.nerd-fonts.jetbrains-mono ]; };
   }
   ''
-    export HOME="$TMPDIR/home" DISPLAY=:99
+    export HOME="$TMPDIR/home" LIBGL_ALWAYS_SOFTWARE=1
     mkdir -p "$HOME"
     if ${launcher}/bin/start-minibox-desktop >launcher.log 2>&1; then exit 1; fi
     grep -q 'local Linux TTY' launcher.log
-    Xvfb :99 -screen 0 800x600x24 >xvfb.log 2>&1 &
+    grep -Fq 'tags[] = { "1" }' ${../packages/dwm/config.h}
+
+    mkfifo display-ready wm-ready
+    Xvfb -noreset -displayfd 3 -screen 0 800x600x24 3>display-ready >xvfb.log 2>&1 &
     server=$!
-    trap 'kill "$server" "''${wm:-}" "''${client:-}" 2>/dev/null || true' EXIT
-    for attempt in $(seq 1 100); do
-      if xdotool getdisplaygeometry >/dev/null 2>&1; then break; fi
-      sleep 0.1
-    done
+    trap 'kill "$server" "''${wm:-}" "''${monitor:-}" "''${terminalPid:-}" 2>/dev/null || true' EXIT
+    read -r display <display-ready
+    export DISPLAY=:$display
+
+    xprop -root -f _NET_SUPPORTING_WM_CHECK 32c -set _NET_SUPPORTING_WM_CHECK 0
+    stdbuf -oL xprop -root -spy _NET_SUPPORTING_WM_CHECK >wm-ready &
+    monitor=$!
     ${dwm}/bin/dwm >dwm.log 2>&1 &
     wm=$!
-    for attempt in $(seq 1 100); do
-      if xprop -root _NET_SUPPORTING_WM_CHECK | grep -q 'window id'; then break; fi
-      sleep 0.1
-    done
-    xprop -root _NET_SUPPORTING_WM_CHECK | grep -q 'window id'
-    kill -0 "$wm"
-    xmessage -name sysdef-test hello >client.log 2>&1 &
-    client=$!
-    window=$(timeout 10 xdotool search --sync --name sysdef-test | head -n1)
-    xdotool windowactivate --sync "$window"
-    xdotool key --clearmodifiers super+ctrl+2
-    for attempt in $(seq 1 100); do
-      if xwininfo -id "$window" | grep -Eq 'Absolute upper-left X: +-'; then break; fi
-      sleep 0.1
-    done
-    xwininfo -id "$window" | grep -Eq 'Absolute upper-left X: +-'
-    xdotool key --clearmodifiers super+2
-    for attempt in $(seq 1 100); do
-      if xwininfo -id "$window" | grep -Eq 'Absolute upper-left X: +[0-9]'; then break; fi
-      sleep 0.1
-    done
-    xwininfo -id "$window" | grep -Eq 'Absolute upper-left X: +[0-9]'
-    xdotool key --clearmodifiers super+shift+3
-    sleep 0.2
-    xwininfo -id "$window" | grep -Eq 'Absolute upper-left X: +[0-9]'
-    xdotool key --clearmodifiers super+2
-    sleep 0.2
-    xwininfo -id "$window" | grep -Eq 'Absolute upper-left X: +-'
-    xdotool key --clearmodifiers super+3
-    sleep 0.2
+    while IFS= read -r property; do
+      case "$property" in *'window id'*) break ;; esac
+    done <wm-ready
+    kill "$monitor"
+    wait "$monitor" || true
+
+    alacritty --title sysdef-terminal >terminal.log 2>&1 &
+    terminalPid=$!
+    terminal=$(xdotool search --sync --name '^sysdef-terminal$' | head -n1)
+    xdotool windowmap --sync "$terminal"
+    xdotool windowfocus --sync "$terminal"
+    xwininfo -id "$terminal" | grep -Eq 'Width: +796$'
+    xwininfo -id "$terminal" | grep -Eq 'Height: +596$'
     xdotool key --clearmodifiers super+shift+q
-    timeout 10 tail --pid="$client" -f /dev/null
-    xdotool key --clearmodifiers super+shift+t
-    terminal=$(timeout 20 xdotool search --sync --class Alacritty | head -n1)
-    xdotool windowactivate --sync "$terminal"
-    xdotool key --clearmodifiers super+shift+q
+    wait "$terminalPid"
+    xdotool key --clearmodifiers super+ctrl+shift+q
+    wait "$wm"
     touch "$out"
   ''

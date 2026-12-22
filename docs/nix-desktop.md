@@ -177,6 +177,24 @@ Successful evaluation is not evidence that downloads/builds or GPU checks finish
 Running programs keep loaded code. Reopen applications normally when appropriate;
 never kill Herdr holders, restart the compositor or log out agents for migration.
 
+## Minibox maintenance desktop
+
+Minibox installs ADM and a minimal X11/DWM session with one workspace, no bar,
+and a maximized Alacritty terminal. Logging in locally as `firesquid` on tty1
+starts it automatically; SSH and other TTYs remain ordinary shells. There is no
+auto-login or display manager. Run `start-minibox-desktop` from another local
+TTY to start it manually.
+
+- Super+T: open a terminal.
+- Super+J/K: switch between windows on the single workspace.
+- Super+Shift+Q: close the focused window.
+- Super+Ctrl+Shift+Q: exit the desktop back to the login shell.
+
+ADM creates independent headless Wayland workspaces; it does not require this
+maintenance desktop to be running. Its viewer does require a graphical session.
+When launching Alacritty inside ADM, pass `-o general.ipc_socket=false` to avoid
+its optional IPC socket exceeding the Unix socket path limit in the private HOME.
+
 ## Opt-in login session (registered; laptop login passed)
 
 **A native launcher path alone is not a safe fallback.** The native SDDM entry
