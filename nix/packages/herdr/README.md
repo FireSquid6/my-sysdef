@@ -20,7 +20,7 @@ space, run `herdr-app do browser.new` to open a browser tab.
 
 ## Shared workstation deployment
 
-`.#kotoko-apps` and `.#deisslaptop-apps` instantiate the same shared inventory,
+`.#desktop-apps` and `.#deisslaptop-apps` instantiate the same shared inventory,
 combining these forks with Hermes and explicit host graphics selection. kotoko
 uses the matching NVIDIA bridge; deisslaptop's GPU is unset pending hardware
 confirmation. See [the shared desktop guide](../../../docs/nix-desktop.md).

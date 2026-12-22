@@ -3,9 +3,9 @@
 This checkout uses a **Nix flake for userspace on existing Linux and macOS hosts**.
 It does not install an operating system or manage OS deployment.
 
-- **Shared workstation:** kotoko and deisslaptop use the same desktop runtime,
+- **Shared workstation:** desktop and deisslaptop use the same desktop runtime,
   applications, development tools and editable configuration, with minor explicit
-  host differences. `.#kotoko-apps` and `.#deisslaptop-apps` are thin instantiations
+  host differences. `.#desktop-apps` and `.#deisslaptop-apps` are thin instantiations
   of the **same inventory**, retaining their names for profile compatibility.
   See [the shared desktop guide](docs/nix-desktop.md).
 - **Standalone Home Manager:** the shared workstation home uses current desktop
@@ -14,7 +14,7 @@ It does not install an operating system or manage OS deployment.
 - **Mac mini:** `firesquid@mac-mini` uses standalone Home Manager on Apple
   Silicon. See the [macOS adoption and update guide](docs/nix-macos.md).
 
-**kotoko's shared package profile is installed.** Fresh shells resolve Bun, Pi,
+**desktop's shared package profile is installed.** Fresh shells resolve Bun, Pi,
 Claude, OpenCode, AGS, Hyprland and editors through `~/.nix-profile/bin`. User
 application links, fonts and native-portal graphics boundaries are adopted with
 private backups. The live compositor/AGS and services were not restarted.
@@ -82,7 +82,7 @@ window closing, terminal launching and the non-TTY guard under Xvfb.
 
 Nanosync is pinned from `github:firesquid6/nanosync` in `flake.lock` and installed
 on minibox-one and both workstations. Upstream currently packages x86-64 Linux
-only; the portable ARM example does not include it. On kotoko and deisslaptop,
+only; the portable ARM example does not include it. On desktop and deisslaptop,
 the Home Manager `nanosync-notes.service` continuously syncs `~/notes` using
 `~/.nanosync` client state, independently of Hyprland. Enroll the local notes
 binding before starting the service. Check it with
@@ -133,7 +133,7 @@ manual review before retrying.
 
 The updater builds before applying changes. On Linux it also updates the lock
 file by default; `mac-mini` always uses pinned inputs. On
-`desktop` (formerly `kotoko`) and `deisslaptop`, it upgrades the existing workstation user-profile
+`desktop` and `deisslaptop`, it upgrades the existing workstation user-profile
 entry. On `minibox-one`, it switches the full `firesquid@minibox-one` Home Manager
 configuration, including managed Pi skills. Use `--no-refresh` to keep pinned
 inputs. Review and commit lock/recipe changes; review the migration guide before

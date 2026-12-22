@@ -31,7 +31,7 @@ done
 if [[ -z "$configuration" ]]; then
   host=$(hostname -s)
   case "$host" in
-    desktop|kotoko) profile=kotoko-apps ;;
+    desktop) profile=desktop-apps ;;
     deisslaptop) profile=deisslaptop-apps ;;
     minibox-one) configuration=firesquid@minibox-one ;;
     *) echo "No profile for $host; review nix/hosts.nix (use --host mac-mini on the Mac)." >&2; exit 1 ;;

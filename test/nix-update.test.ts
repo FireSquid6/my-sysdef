@@ -5,7 +5,7 @@ import path from "node:path";
 
 const script = path.resolve(import.meta.dir, "../nix-update.sh");
 
-function update(fail = "", host = "kotoko", refresh = true, explicitHost: string[] = [], platform = "Linux x86_64") {
+function update(fail = "", host = "desktop", refresh = true, explicitHost: string[] = [], platform = "Linux x86_64") {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "nix-update-test-"));
   try {
     const bin = path.join(home, ".nix-profile/bin");
@@ -33,14 +33,14 @@ describe("Nix update script (mock Nix only)", () => {
     expect(result.code).toBe(0);
     expect(result.calls).toEqual([
       "flake update",
-      "build --no-link --max-jobs 2 --cores 20 .#kotoko-apps",
-      "profile upgrade --max-jobs 2 --cores 20 kotoko-apps",
+      "build --no-link --max-jobs 2 --cores 20 .#desktop-apps",
+      "profile upgrade --max-jobs 2 --cores 20 desktop-apps",
     ]);
   });
   test("applies a local fix without refreshing locked inputs", () => {
     expect(update("", "desktop", false)).toEqual({ code: 0, calls: [
-      "build --no-link --max-jobs 2 --cores 20 .#kotoko-apps",
-      "profile upgrade --max-jobs 2 --cores 20 kotoko-apps",
+      "build --no-link --max-jobs 2 --cores 20 .#desktop-apps",
+      "profile upgrade --max-jobs 2 --cores 20 desktop-apps",
     ] });
   });
   test("selects the same shared configuration through the laptop profile", () => {
@@ -82,8 +82,8 @@ describe("Nix update script (mock Nix only)", () => {
   });
   test("does not switch a Mac profile on Linux or infer it from a hostname", () => {
     expect(update("", "mac-mini")).toEqual({ code: 1, calls: [] });
-    expect(update("", "kotoko", true, ["--host", "mac-mini"])).toEqual({ code: 1, calls: [] });
-    expect(update("", "kotoko", true, ["--host", "unknown"])).toEqual({ code: 1, calls: [] });
+    expect(update("", "desktop", true, ["--host", "mac-mini"])).toEqual({ code: 1, calls: [] });
+    expect(update("", "desktop", true, ["--host", "unknown"])).toEqual({ code: 1, calls: [] });
   });
   test("does not guess a profile on an unknown host", () => {
     expect(update("", "other-host")).toEqual({ code: 1, calls: [] });

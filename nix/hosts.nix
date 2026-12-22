@@ -13,8 +13,8 @@ let
   };
 in
 {
-  "firesquid@kotoko" = workstation // {
-    hostname = "kotoko";
+  "firesquid@desktop" = workstation // {
+    hostname = "desktop";
     graphics = {
       backend = "nvidia";
       version = "620.70.06";

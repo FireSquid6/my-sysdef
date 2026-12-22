@@ -3,6 +3,7 @@
 !/.gitignore
 !/README.md
 !/TTY.md
+!/herdr-mcp.service
 !/tests/
 !/settings.json
 !/keys.json

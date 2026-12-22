@@ -1,4 +1,4 @@
-# Shared desktop/app/tool inventory for kotoko AND deisslaptop.
+# Shared desktop/app/tool inventory for desktop and deisslaptop.
 # Host hardware, usernames and paths do not belong in this file.
 {
   pkgs,

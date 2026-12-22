@@ -38,7 +38,7 @@ let
   wrapped = graphics.wrap fixture;
   nvidiaGraphics = import ../graphics {
     inherit pkgs nixgl;
-    settings = (import ../hosts.nix)."firesquid@kotoko".graphics;
+    settings = (import ../hosts.nix)."firesquid@desktop".graphics;
   };
   nvidiaWrapped = nvidiaGraphics.wrap fixture;
   eglPlatforms = "${pkgs.egl-wayland}/share/egl/egl_external_platform.d";

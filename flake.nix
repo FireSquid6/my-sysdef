@@ -219,7 +219,7 @@
         ) (lib.filterAttrs (name: _: hosts.${name}.system == system) homes)
         // lib.mapAttrs' (
           name: host:
-          lib.nameValuePair "${host.hostname}-contract" (
+          lib.nameValuePair "${host.hostname}-workstation-contract" (
             import ./nix/tests/workstation-contract.nix {
               pkgs = desktopPkgsFor system;
               bundle = workstationBundles.${name};

@@ -3,14 +3,14 @@
 ## Scope and current status
 
 **This guide covers standalone Home Manager adoption and the historical
-application-only migration.** For the shared kotoko/deisslaptop workstation
+application-only migration.** For the shared desktop/deisslaptop workstation
 bundle and rollout status, use [the shared desktop guide](nix-desktop.md).
 Both hosts use the same inventory; there are no OS deployment outputs.
 
 The flake is the configuration entry point; the old TypeScript engine has been
 removed. No native packages are removed by these outputs. The shared workstation
-bundle has host-named `kotoko-apps` and `deisslaptop-apps` outputs for profile
-compatibility. The shared profile is installed on kotoko, including user launcher,
+bundle has host-named `desktop-apps` and `deisslaptop-apps` outputs for profile
+compatibility. The shared profile is installed on desktop, including user launcher,
 font and native-portal boundary adoption. The live compositor/AGS and services
 were not restarted; no whole-home activation was performed. Existing editable
 links remain.
@@ -49,9 +49,9 @@ credentials, application homes, sessions, or runtime databases need moving for
 this package-only migration. In particular, do not detach the legacy Herdr or
 OpenCode directory links unless separately adopting the Home Manager files.
 
-### kotoko (EndeavourOS, RTX 5070)
+### desktop (EndeavourOS, RTX 5070)
 
-This host uses **one** installed profile entry, `.#kotoko-apps`, rather than the
+This host uses **one** installed profile entry, `.#desktop-apps`, formerly `.#kotoko-apps`, rather than the
 three bare packages above. Its installed generation now contains the shared
 desktop/application/tool inventory; the live compositor cutover is still pending. The shared
 inventory is `nix/packages/workstation-packages.nix`, built by
@@ -65,10 +65,10 @@ Hermes commands such as gateway/dashboard services. deisslaptop's GPU is unset
 pending hardware confirmation; no deployment or graphics success is claimed.
 
 ```sh
-nix build --max-jobs 2 --cores 2 --no-link .#kotoko-apps
-nix profile add .#kotoko-apps  # initial install only
+nix build --max-jobs 2 --cores 2 --no-link .#desktop-apps
+nix profile add .#desktop-apps  # initial install only
 # After reviewing fork/dependency pin updates and rebuilding:
-nix profile upgrade kotoko-apps
+nix profile upgrade desktop-apps
 ```
 
 Do not use this host output on another GPU/driver configuration. After a native

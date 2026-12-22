@@ -1,7 +1,7 @@
 # Shared Nix desktop on existing Linux
 
-kotoko and deisslaptop share one workstation configuration with minor explicit
-host differences. `packages.x86_64-linux.kotoko-apps` and
+desktop and deisslaptop share one workstation configuration with minor explicit
+host differences. `packages.x86_64-linux.desktop-apps` and
 `packages.x86_64-linux.deisslaptop-apps` instantiate the **same inventory**;
 the output names remain for installed-profile compatibility, not separate
 package lists. Neither installs an operating system.
@@ -42,7 +42,7 @@ the manifest remain outside this migration.
 
 ## Host-specific graphics
 
-### kotoko: EndeavourOS, NVIDIA
+### desktop: EndeavourOS, NVIDIA
 
 The recorded native NVIDIA userspace/kernel version is **615.78.08** (RTX 5070).
 Its reviewed NVIDIA archive hash in `nix/hosts.nix` is
@@ -53,7 +53,7 @@ nixGL/OpenGL/Vulkan libraries to graphical commands; it does not install a kerne
 driver. After a native driver update, compare `/proc/driver/nvidia/version` and
 review the version **and archive hash** before launching the Nix session.
 
-The shared package profile is installed on kotoko. The Nix GTK widget/controller
+The shared package profile is installed on desktop. The Nix GTK widget/controller
 smoke passed with desktop actions mocked, an isolated window used
 `Gsk.VulkanRenderer`, and Nix Hyprland parsed the editable Lua config successfully.
 These checks do not prove a real compositor seat/login, every application's GPU
@@ -113,13 +113,13 @@ Builds alone do not install, log in, restart or test graphics.
 Example build from the persistent checkout (choose the host explicitly):
 
 ```sh
-nix build --max-jobs 2 --cores 20 --no-link .#kotoko-apps
+nix build --max-jobs 2 --cores 20 --no-link .#desktop-apps
 # Laptop: same inventory, with its confirmed Mesa host settings:
 nix build --no-link .#deisslaptop-apps
 ```
 
 After a successful build and reviewed package checks,
-`nix profile upgrade kotoko-apps` (or the matching deisslaptop entry) changes the
+`nix profile upgrade desktop-apps` (or the matching deisslaptop entry) changes the
 installed bundle. Check `nix profile list` first; do not add a duplicate output
 for an already installed entry. For later dependency updates, `./nix-update.sh`
 selects one of the two known workstation host names, updates the lock, builds

@@ -33,7 +33,7 @@ state. Do not use the mutable application updater to update the Nix package.
 
 ## Shared workstation deployment and systemd hooks
 
-`kotoko-apps` and `deisslaptop-apps` instantiate the same inventory with explicit
+`desktop-apps` and `deisslaptop-apps` instantiate the same inventory with explicit
 host graphics selection. See
 [the shared desktop guide](../../../docs/nix-desktop.md). Official upstream Hermes
 was built and installed on kotoko using `./nix-update.sh --no-refresh`.

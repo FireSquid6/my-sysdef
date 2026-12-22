@@ -9,7 +9,7 @@
 }:
 let
   inherit (pkgs) lib;
-  kotoko = bundles."firesquid@kotoko";
+  desktop = bundles."firesquid@desktop";
   laptop = bundles."firesquid@deisslaptop";
   required = [
     "hyprland"
@@ -57,9 +57,9 @@ in
 assert !(outputs ? nixosConfigurations);
 assert !(outputs ? nixosModules);
 assert lib.assertMsg (
-  kotoko.managedPackages == laptop.managedPackages
+  desktop.managedPackages == laptop.managedPackages
 ) "Workstations must share one inventory; place hardware differences in host settings.";
-assert lib.all (name: builtins.elem name kotoko.managedPackages) required;
+assert lib.all (name: builtins.elem name desktop.managedPackages) required;
 # Graphics must come from each host's explicit settings, not build-time probing.
 assert lib.all (
   name:
@@ -69,10 +69,10 @@ assert lib.all (
     == (if hosts.${name}.graphics == null then "unconfigured" else hosts.${name}.graphics.backend)
 ) (builtins.attrNames homes);
 assert lib.all (name: homeContract name homes.${name}) (builtins.attrNames homes);
-assert kotoko.applications.hermes.upstream.outPath == packageSources.hermes.outPath;
-assert kotoko.applications.herdr-core.src.outPath == packageSources.herdr-core.outPath;
-assert kotoko.applications.herdr-desktop.src.outPath == packageSources.herdr-app.outPath;
-assert builtins.elem "browser" kotoko.applications.herdr-desktop.cargoBuildFeatures;
+assert desktop.applications.hermes.upstream.outPath == packageSources.hermes.outPath;
+assert desktop.applications.herdr-core.src.outPath == packageSources.herdr-core.outPath;
+assert desktop.applications.herdr-desktop.src.outPath == packageSources.herdr-app.outPath;
+assert builtins.elem "browser" desktop.applications.herdr-desktop.cargoBuildFeatures;
 pkgs.runCommand "shared-desktop-contract" { } ''
   touch "$out"
 ''

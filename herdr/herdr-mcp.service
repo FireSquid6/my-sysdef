@@ -1,0 +1,16 @@
+[Unit]
+Description=Herdr MCP bridge for Pi Chat
+
+[Service]
+Type=exec
+WorkingDirectory=%h/sysdef
+Environment=PATH=%h/.nix-profile/bin:/run/current-system/sw/bin:/usr/bin:/bin
+UnsetEnvironment=HC_SESSION HC_TERMINAL_ID
+LoadCredential=herdr-mcp-token:%h/.config/herdr-mcp/token
+ExecStart=%h/.nix-profile/bin/bun scripts/herdr-mcp.ts
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=default.target

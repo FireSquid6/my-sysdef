@@ -2,7 +2,7 @@
 
 - When working on a desktop or mobile application on Linux, load the `adm` skill and use adm by default for app launches, screenshots, and interactions when runtime testing is needed. Other testing approaches, including the human desktop, are allowed when appropriate and authorized by the user. Follow the skill's emulator/device limitations rather than treating a Linux preview as native mobile verification.
 
-- Prefer Nix for user applications, development tools and the desktop runtime. On kotoko and deisslaptop, add packages to the shared `nix/packages/workstation-packages.nix` in the configuration checkout and update with `nix-update.sh`; do not default to pacman, AUR, global npm/Bun installs or mutable application installers. Host kernel/drivers, PAM/login/security integration and privileged system services remain distribution-owned unless explicitly migrated. Preserve a native fallback until a Nix replacement has been validated.
+- Prefer Nix for user applications, development tools and the desktop runtime. On desktop and deisslaptop, add packages to the shared `nix/packages/workstation-packages.nix` in the configuration checkout and update with `nix-update.sh`; do not default to pacman, AUR, global npm/Bun installs or mutable application installers. Host kernel/drivers, PAM/login/security integration and privileged system services remain distribution-owned unless explicitly migrated. Preserve a native fallback until a Nix replacement has been validated.
 
 - Pin Git-backed package and Nix flake inputs to their upstream GitHub repositories and lock the revision. Never pin shared dependencies to a local checkout, including paths under `~/source` or `git+file:` URLs.
 
