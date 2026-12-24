@@ -8,6 +8,7 @@ Only the selected configuration files and individual skills are managed; private
 | --- | --- |
 | `~/.pi/agent/AGENTS.md` | `pi/AGENTS.md` |
 | `~/.pi/agent/settings.json` | `pi/settings.json` |
+| `~/.pi/agent/keybindings.json` | `pi/keybindings.json` |
 | `~/.pi/agent/subagents.json` | `pi/subagents.json` |
 | `~/.pi/agent/agent-tool-description.md` | `pi/agent-tool-description.md` |
 | `~/.pi/agent/extensions/` | `pi/extensions/` |
@@ -22,6 +23,9 @@ read the invoking shell's environment. Private runtime/session/auth state stays 
 
 The selected theme is `tokyonight-night`, using the same Tokyo Night Night
 palette as Kitty and Neovim. Its definition lives in `themes/tokyonight-night.json`.
+
+Use **Ctrl+Alt+O** to expand or collapse tool output; Herdr keeps **Ctrl+O**.
+Pi's fullscreen copy-on-select is off so selection doesn't overwrite Herdr's clipboard.
 
 Put user extensions in `extensions/`. Pi discovers them through the symlink;
 run `/reload` after adding extensions or editing configuration.

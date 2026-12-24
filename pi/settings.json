@@ -12,5 +12,6 @@
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-context-view\",\"scope\":\"user\"}": "0.8.4"
   },
-  "hideThinkingBlock": true
+  "hideThinkingBlock": true,
+  "fullscreenCopyOnSelect": false
 }
