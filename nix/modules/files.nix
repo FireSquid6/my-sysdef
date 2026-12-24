@@ -20,6 +20,12 @@ let
         value = "${source}/${name}";
       }) names
     );
+  sharedSkills = [
+    "tdd"
+    "code-review"
+    "grilling"
+    "to-spec"
+  ];
   mattSkills = lib.filter (
     name: builtins.pathExists (../../hermes/skills/aihero + "/${name}/SKILL.md")
   ) (directories ../../hermes/skills/aihero);
@@ -69,6 +75,7 @@ in
       // linkChildren "${cfg.paths.pi}/skills" "pi/skills" (directories ../../pi/skills)
     ))
     (lib.mkIf cfg.agents.claude.enable {
+      "${cfg.paths.claude}/rules/engineering.md" = "pi/AGENTS.md";
       "${cfg.paths.claude}/settings.json" = "claude/settings.json";
       "${cfg.paths.claude}/agents" = "claude/agents";
       "${cfg.paths.claude}/skills" = "claude/skills";
@@ -87,6 +94,7 @@ in
     ))
     (lib.mkIf cfg.agents.opencode.enable (
       {
+        "${cfg.paths.opencode}/AGENTS.md" = "pi/AGENTS.md";
         "${cfg.paths.opencode}/opencode.jsonc" = "opencode/opencode.jsonc";
         "${cfg.paths.opencode}/cli.json" = "opencode/cli.json";
         "${cfg.paths.opencode}/tui.json" = "opencode/tui.json";
@@ -98,6 +106,10 @@ in
         lib.attrNames (builtins.readDir ../../opencode/plugins)
       )
       // linkChildren "${cfg.paths.opencode}/skills" "opencode/skills" (directories ../../opencode/skills)
+      // linkChildren "${cfg.paths.opencode}/skills" "pi/skills" sharedSkills
+      // linkChildren "${cfg.paths.opencode}/themes" "opencode/themes" (
+        lib.attrNames (builtins.readDir ../../opencode/themes)
+      )
     ))
     (lib.mkIf cfg.herdr.enable (
       {

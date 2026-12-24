@@ -6,7 +6,8 @@
   "defaultModel": "gpt-6.1-sol",
   "packages": [
     "npm:pi-context-view",
-    "npm:@dietrichgebert/ponytail"
+    "npm:@dietrichgebert/ponytail",
+    "npm:pi-goal-x@0.39.4"
   ],
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-context-view\",\"scope\":\"user\"}": "0.8.4"

@@ -34,7 +34,11 @@ preserved in `skills/MATT-POCOCK-NOTICE` and `skills/MATT-POCOCK-LICENSE`.
 The npm plugin is no longer loaded; its extension, agent runner and prompt
 chains are not vendored.
 
-Home Manager automatically links each skill directory on every managed host;
+Claude Code and OpenCode also use the engineering rules in `pi/AGENTS.md` and
+the same copies of `tdd`, `code-review`, `grilling`, and `to-spec`. The Herdr
+delegation policy applies only to Pi.
+
+Home Manager automatically links each Pi skill directory on every managed host;
 apply the configuration with `nix-update.sh` after pulling these changes, then
 run `/reload` in Pi. Grilling permits batches of up to 5 independent,
 non-conflicting questions, resolving dependencies before batching.
@@ -102,6 +106,18 @@ node --test herdr/mods/source-picker/*.test.mjs
 ```
 
 Pi compatibility tests and the focused typecheck use the installed Pi package; set `PI_TEST_PACKAGE_DIR` for non-managed installations. The core integration test starts a scratch core with an isolated `HC_SESSION`, socket, HOME, and XDG paths. It verifies real persistent terminal launches, four-tab document creation, retry reuse, and conflict rejection, then stops only that scratch core. Tests do not modify your real workspaces. Physical GUI rendering and cross-machine SSH still need separate acceptance checks.
+
+## Delegated checklist goals
+
+Run `/checklist-goal <objective>` to start a `pi-goal-x` goal whose Pi agent
+manages rather than implements. The manager keeps `.goals/<goal-slug>.md` in
+the task repository, delegates each step to a scoped Herdr child, then records
+verification evidence and commits and pushes that step before starting the next.
+Same-checkout children can read the checklist immediately; other checkouts can
+fetch it after a push. Keep sensitive details out of the tracked file.
+
+Use `/goal-resume` after addressing a blocker. The manager rereads the checklist
+before resuming. This is a skill-guided workflow, not a tool sandbox.
 
 ## Persistent planning and execution
 

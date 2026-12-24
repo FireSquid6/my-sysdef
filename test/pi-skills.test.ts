@@ -23,6 +23,14 @@ describe("Vendored Pi skills", () => {
     expect(read("pi/skills/grilling/SKILL.md")).toContain("Ask up to 5 questions at once");
     expect(read("pi/skills/wayfinder/SKILL.md")).not.toContain("one question at a time");
   });
+  test("Claude links the shared skills and their supporting files to Pi's copies", () => {
+    for (const name of ["tdd", "code-review", "grilling", "to-spec"]) {
+      expect(fs.realpathSync(path.join(root, "claude/skills", name))).toBe(
+        path.join(root, "pi/skills", name),
+      );
+    }
+    expect(fs.existsSync(path.join(root, "claude/skills/herdr-orchestration"))).toBe(false);
+  });
   test("Herdr skill documents safe orchestration", () => {
     const content = read("pi/skills/herdr-orchestration/SKILL.md");
     expect(content).toMatch(/^---\nname: herdr-orchestration\ndescription: .+\n/);

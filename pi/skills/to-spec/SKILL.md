@@ -9,7 +9,7 @@ Copyright (c) 2026 Matt Pocock. Licensed under MIT.
 
 This skill takes the current conversation context and codebase understanding and produces a spec (you may know this document as a PRD). Do NOT interview the user — just synthesize what you already know.
 
-The issue tracker and triage label vocabulary should have been provided to you — run `/setup-matt-pocock-skills` if not.
+Only use this skill on explicit user request. Use the project's documented issue tracker and triage labels. If either is unknown, ask before publishing.
 
 ## Process
 

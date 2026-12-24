@@ -30,6 +30,7 @@ let
     name: home:
     let
       bundle = bundles.${name};
+      inherit (home.personal) paths managedLinks;
     in
     builtins.elem bundle home.home.packages
     && home.personal.desktopRuntimeProvided
@@ -42,7 +43,20 @@ let
     && home.personal.managedLinks."${home.personal.paths.pi}/AGENTS.md" == "pi/AGENTS.md"
     && home.personal.managedLinks."${home.personal.paths.pi}/models.json" == "pi/models.json"
     && home.personal.managedLinks."${home.personal.paths.pi}/skills/ags" == "pi/skills/ags"
-    && !(builtins.hasAttr "${home.personal.paths.pi}/skills" home.personal.managedLinks)
+    && !(builtins.hasAttr "${paths.pi}/skills" managedLinks)
+    && managedLinks."${paths.claude}/rules/engineering.md" == "pi/AGENTS.md"
+    && managedLinks."${paths.claude}/skills" == "claude/skills"
+    && managedLinks."${paths.opencode}/AGENTS.md" == "pi/AGENTS.md"
+    &&
+      managedLinks."${paths.opencode}/themes/tokyonight-transparent.json"
+      == "opencode/themes/tokyonight-transparent.json"
+    && !(builtins.hasAttr "${paths.opencode}/skills/herdr-orchestration" managedLinks)
+    && lib.all (skill: managedLinks."${paths.opencode}/skills/${skill}" == "pi/skills/${skill}") [
+      "tdd"
+      "code-review"
+      "grilling"
+      "to-spec"
+    ]
     && home.personal.managedLinks."${home.personal.paths.hermes}/SOUL.md" == "hermes/SOUL.md"
     &&
       lib.all
