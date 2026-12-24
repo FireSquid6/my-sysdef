@@ -5,11 +5,11 @@ export const parseWallpaperMode = (value: string): WallpaperMode => value.trim()
 export function createWallpaperModel(initial: WallpaperMode, apply: (mode: WallpaperMode) => Promise<void>, persist: (mode: WallpaperMode) => void, publish: (state: WallpaperState) => void) {
   let state: WallpaperState = { mode: initial, busy: false, error: "" }
   let stopped = false
-  async function select(mode: WallpaperMode) {
+  async function select(mode: WallpaperMode, save = true) {
     if (stopped || state.busy) return
     const previous = state.mode
     state = { ...state, busy: true, error: "" }; publish(state)
-    try { await apply(mode); if (stopped) return; persist(mode); state = { mode, busy: false, error: "" } }
+    try { await apply(mode); if (stopped) return; if (save) persist(mode); state = { mode, busy: false, error: "" } }
     catch (error) {
       if (stopped) return
       let detail = String(error)

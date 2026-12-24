@@ -22,6 +22,7 @@ import { createLandscapeControls } from "./services/landscape-controls"
 import { createWallpaperCities } from "./services/wallpaper-cities"
 import { createWallpaperRenderer } from "./services/wallpaper-renderer"
 import { createLightingService } from "./services/lighting"
+import { createLowPowerService } from "./services/low-power"
 
 const root = GLib.getenv("SYSDEF_ROOT_DIR") || `${GLib.get_home_dir()}/sysdef`
 const instance = GLib.getenv("SYSDEF_AGS_INSTANCE") || "sysdef"
@@ -42,6 +43,7 @@ app.start({
     const caffeine = createCaffeineService()
     const lighting = createLightingService(GLib.getenv("SYSDEF_AGS_SERVICES") !== "0")
     const wallpaper = createWallpaperService(GLib.getenv("SYSDEF_AGS_SERVICES") !== "0")
+    const lowPower = GLib.getenv("SYSDEF_AGS_SERVICES") !== "0" ? createLowPowerService(wallpaper, run) : undefined
     const wallpaperResources = createWallpaperResources()
     const cities = createWallpaperCities(GLib.getenv("SYSDEF_AGS_SERVICES") !== "0")
     const weather = createWeatherService(GLib.getenv("SYSDEF_AGS_SERVICES") !== "0")
@@ -63,7 +65,7 @@ app.start({
     const menus = createMenus({ run, controller: controller.controller, desktop: controller.desktop, root,
       close() { active = "" }, showError: report })
     app.add_window(menus.window)
-    const sidebar = createSidebar({ run, caffeine, lighting, landscape, wallpaper: GLib.getenv("SYSDEF_AGS_SERVICES") !== "0" ? wallpaper : undefined, close() { active = "" }, showError: report })
+    const sidebar = createSidebar({ run, caffeine, lighting, landscape, lowPower, wallpaper: GLib.getenv("SYSDEF_AGS_SERVICES") !== "0" ? wallpaper : undefined, close() { active = "" }, showError: report })
     app.add_window(sidebar.window)
     const history = <window name="sysdef-history" application={app} namespace="sysdef-menu" visible={false}
       layer={Astal.Layer.OVERLAY} keymode={Astal.Keymode.NONE} class="sysdef-menu" resizable={false}
@@ -115,9 +117,10 @@ app.start({
         try { app.apply_css(`${root}/ags/style.css`, true) } catch (e) { report(e) }
       }
     })
-    onCleanup(() => { controller.stop(); system.stop(); caffeine.stop(); lighting?.stop(); wallpaper.stop(); wallpaperResources.stop(); cities.stop(); weather.stop(); crops.stop(); landscape.stop(); renderer.stop(); notifications.stop(); tray.stop(); cssWatcher.cancel(); menus.window.destroy(); history.destroy() })
+    onCleanup(() => { controller.stop(); system.stop(); caffeine.stop(); lighting?.stop(); lowPower?.stop(); wallpaper.stop(); wallpaperResources.stop(); cities.stop(); weather.stop(); crops.stop(); landscape.stop(); renderer.stop(); notifications.stop(); tray.stop(); cssWatcher.cancel(); menus.window.destroy(); history.destroy() })
     dispatch = ([command, name]) => {
       if (command === "ping") return "pong"
+      if (command === "low-power") return lowPower?.state().active ?? false
       if (command === "status") return { instance, menu: active, menus: menus.describe(), sidebar: sidebar.describe(), windows: app.windows.map(w => ({ name: w.name, visible: w.visible })),
         primary: controller.desktop().primary, workspaces: controller.desktop().workspaces.length,
         wallpaper: wallpaper.state(), cities: cities.sample(), wallpaperRenderer: renderer.state(), crops: crops.state(), landscape: landscape.state(), weather: { ...weather.state(), environment: resolveEnvironment(new Date(), weather.state().observation) }, caffeine: caffeine.state(), lighting: lighting?.state() ?? null, notifications: notifications.items().length, notificationError: notifications.error(), tray: tray.items().length, trayError: tray.error(), error: error() }

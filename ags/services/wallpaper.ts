@@ -133,6 +133,17 @@ export function createWallpaperService(enabled = true) {
   return {
     state, animated,
     toggle: () => enabled && !stopped ? model.toggle() : Promise.resolve(),
+    async useStaticTemporarily() {
+      if (!enabled || stopped || state().busy) throw Error("Wallpaper is unavailable or still switching")
+      if (state().mode === "hyprpaper") return async () => {}
+      await model.select("hyprpaper", false)
+      if (state().mode !== "hyprpaper") throw Error(state().error || "Could not start static wallpaper")
+      return async () => {
+        if (stopped || state().mode === "animated") return
+        await model.select("animated", false)
+        if (state().mode !== "animated") throw Error(state().error || "Could not restore animated wallpaper")
+      }
+    },
     async start() {
       if (!enabled || stopped) return
       await model.select(initial)

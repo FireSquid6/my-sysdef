@@ -330,6 +330,20 @@ For desktop verification, restart AGS and:
    switching and suspend/resume. All monitors share one farm. Hidden backgrounds
    stop queuing frames, but calendar growth continues.
 
+### Low Power Mode (deisslaptop only)
+
+Open **Super+P → Power & session → Low Power Mode**. While enabled and on
+battery, the shell holds the power-saver profile, uses the configured static
+Hyprpaper wallpaper, and dims the laptop display to 50% if it was brighter.
+Hypridle blanks the displays after 3 idle minutes instead of 8 minutes 20
+seconds. It still locks at 5 minutes; no automatic suspend is added.
+
+Plugging in or switching the mode off releases the profile and restores the
+wallpaper and brightness. Manual brightness adjustments are kept. Enabling on
+AC arms the mode for the next unplug. The toggle starts off after an AGS restart
+and does not overwrite the wallpaper preference. For the new idle timer to take
+effect, restart hypridle as well as AGS, or log in again.
+
 ### Caffeine
 
 Open the system/power sidebar with **Super+P**, then toggle **Caffeine** in

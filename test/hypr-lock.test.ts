@@ -11,6 +11,9 @@ describe("Hyprlock and hypridle", () => {
     expect(idle).toContain("lock_cmd = bash ~/.config/hypr/hyprlock.sh");
     expect(idle).toContain("before_sleep_cmd = loginctl lock-session");
     expect(idle).toContain("inhibit_sleep = 3");
+    expect(idle).toContain("timeout = 180");
+    expect(idle).toContain('on-timeout = bash ~/.config/hypr/hypridle-battery.sh low-power-off');
+    expect(idle).toContain('on-resume = bash ~/.config/hypr/hypridle-battery.sh low-power-resume');
     expect(idle).toContain("timeout = 300");
     expect(idle).toContain("timeout = 500");
     expect(idle).toContain('after_sleep_cmd = bash ~/.config/hypr/monitor-power.sh resume');
@@ -31,15 +34,18 @@ describe("Hyprlock and hypridle", () => {
     for (const name of ["loginctl", "hyprctl"]) {
       fs.writeFileSync(path.join(dir, name), `#!/bin/sh\nprintf '%s\\n' '${name}' \"$@\" >> \"$TEST_CALLS\"\n`, { mode: 0o755 });
     }
+    fs.writeFileSync(path.join(dir, "hostname"), '#!/bin/sh\nprintf "%s\\n" "$TEST_HOST"\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(dir, "ags"), '#!/bin/sh\nprintf \'{"ok":true,"value":%s}\\n\' "$TEST_LOW_POWER"\n', { mode: 0o755 });
     function supply(name: string, values: Record<string, string>) {
       const folder = path.join(power, name);
       fs.mkdirSync(folder, { recursive: true });
       for (const [key, value] of Object.entries(values)) fs.writeFileSync(path.join(folder, key), value + "\n");
     }
-    async function run(action = "lock") {
+    async function run(action = "lock", host = "deisslaptop", lowPower = false) {
       fs.rmSync(calls, { force: true });
       const child = Bun.spawn(["bash", path.join(root, "dotfiles/hypr/hypridle-battery.sh"), action], {
-        env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, SYSDEF_POWER_SUPPLY_DIR: power, TEST_CALLS: calls },
+        env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, SYSDEF_POWER_SUPPLY_DIR: power, TEST_CALLS: calls,
+          XDG_RUNTIME_DIR: dir, HYPRLAND_INSTANCE_SIGNATURE: "test", TEST_HOST: host, TEST_LOW_POWER: String(lowPower) },
         stdout: "pipe", stderr: "pipe",
       });
       expect(await child.exited).toBe(0);
@@ -58,7 +64,13 @@ describe("Hyprlock and hypridle", () => {
       supply("BAT0", { status: "Discharging" });
       expect(await run()).toBe("loginctl\nlock-session\n");
       expect(await run("screens-off")).toBe('hyprctl\ndispatch\nhl.dsp.dpms({ action = "disable" })\n');
+      expect(await run("low-power-off")).toBe("");
+      expect(await run("low-power-off", "kotoko", true)).toBe("");
+      expect(await run("low-power-resume")).toBe("");
+      expect(await run("low-power-off", "deisslaptop", true)).toContain('action = "disable"');
       supply("AC", { type: "Mains", online: "1" });
+      expect(await run("low-power-resume")).toContain('action = "enable"'); // plugging in must not strand a blank screen
+      expect(await run("low-power-off", "deisslaptop", true)).toBe("");
       expect(await run()).toBe(""); // external power overrides stale battery status
       supply("AC", { online: "0" });
       expect(await run()).toBe("loginctl\nlock-session\n");

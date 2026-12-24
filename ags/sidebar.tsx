@@ -1,5 +1,5 @@
 /** @jsxImportSource ags/gtk4 */
-import { createRoot, createState, onCleanup } from "ags";
+import { createComputed, createRoot, createState, onCleanup } from "ags";
 import { Astal, Gdk, Gtk } from "ags/gtk4";
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
@@ -13,8 +13,9 @@ import { LandscapeControls } from "./landscape-controls";
 import type { LandscapeControlsService } from "./services/landscape-controls";
 import type { LightingService } from "./services/lighting";
 import { lightingLabel } from "./lighting-model";
+import type { LowPowerService } from "./services/low-power";
 
-type Dependencies = { lighting?: Pick<LightingService, "state" | "toggle" | "refresh">; landscape?: LandscapeControlsService; wallpaper?: Pick<WallpaperService, "state" | "toggle">; caffeine: Pick<CaffeineService, "state" | "toggle">; run: (argv: string[]) => Promise<string>; close: () => void; showError: (error: unknown) => void; copy?: (text: string) => void };
+type Dependencies = { lowPower?: LowPowerService; lighting?: Pick<LightingService, "state" | "toggle" | "refresh">; landscape?: LandscapeControlsService; wallpaper?: Pick<WallpaperService, "state" | "toggle">; caffeine: Pick<CaffeineService, "state" | "toggle">; run: (argv: string[]) => Promise<string>; close: () => void; showError: (error: unknown) => void; copy?: (text: string) => void };
 type DeviceRow = { button: Gtk.Button; title: Gtk.Label; summary: Gtk.Label; detail: Gtk.Label; device: TailDevice; expanded: boolean; dispose: () => void };
 
 export function createSidebar(deps: Dependencies): { window: Astal.Window; open: (monitor?: Gdk.Monitor) => void; close: () => void; describe: () => unknown } {
@@ -193,7 +194,7 @@ export function createSidebar(deps: Dependencies): { window: Astal.Window; open:
     if (keyval === Gdk.KEY_Home || keyval === Gdk.KEY_End) { focus(keyval === Gdk.KEY_Home ? 0 : allRows().length - 1); return true; }
     if ([Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space].includes(keyval)) {
       // Capture prevents GtkButton's default activation and held Enter from confirming twice.
-      if (!held.has(keyval)) { held.add(keyval); const row = allRows()[focusIndex]; if (row instanceof Gtk.Button) row.emit("clicked"); }
+      if (!held.has(keyval)) { held.add(keyval); const row = allRows()[focusIndex]; if (row instanceof Gtk.Button && row.is_sensitive()) row.emit("clicked"); }
       return true;
     }
     return false; // Tab/Shift-Tab use native GTK focus traversal.
@@ -215,9 +216,19 @@ export function createSidebar(deps: Dependencies): { window: Astal.Window; open:
       <label label={deps.caffeine.state(s => `Caffeine: ${s.busy ? "Enabling…" : s.enabled ? "On" : "Off"}`)} xalign={0} hexpand />
     </box>
   </button>;
+  const lowPower = deps.lowPower;
+  const lowPowerRow = lowPower ? <button $={(self: Gtk.Button) => { baseRows.push(self); }} onNotifyHasFocus={track}
+    class="sidebar-row sidebar-power" sensitive={lowPower.state(s => s.ready && !s.busy)}
+    tooltipText="On battery: power-saver, static wallpaper, dim to 50%, and blank the screen after 3 minutes of idle."
+    onClicked={() => { setPending(null); void lowPower.toggle(); }}>
+    <box spacing={10}>
+      <label label="󰁹" class="sidebar-power-icon" widthRequest={22} />
+      <label label={lowPower.state(s => `Low Power Mode: ${s.busy ? "Switching…" : !s.ready ? "Unavailable" : s.active ? "On" : s.enabled ? "On (waiting for battery)" : "Off"}`)} xalign={0} hexpand />
+    </box>
+  </button> : null;
   const wallpaperRow = deps.wallpaper ? <button $={(self: Gtk.Button) => { baseRows.push(self); }} onNotifyHasFocus={track}
-    class="sidebar-row" sensitive={deps.wallpaper.state(s => !s.busy)}
-    tooltipText="Switch between the local-time pixel landscape and your Hyprpaper configuration"
+    class="sidebar-row" sensitive={createComputed(() => !deps.wallpaper!.state().busy && !lowPower?.state().active && !lowPower?.state().busy)}
+    tooltipText={lowPower ? lowPower.state(s => s.active ? "Low Power Mode is using the static wallpaper" : "Switch between the pixel landscape and Hyprpaper") : "Switch between the pixel landscape and Hyprpaper"}
     onClicked={() => { setPending(null); void deps.wallpaper!.toggle(); }}>
     <box spacing={10}>
       <label label="▧" class="sidebar-power-icon" widthRequest={22} />
@@ -256,9 +267,11 @@ export function createSidebar(deps: Dependencies): { window: Astal.Window; open:
           <box orientation={Gtk.Orientation.VERTICAL} class="sidebar-section" spacing={6}>
             <label label="Power & session" class="sidebar-heading" xalign={0} />
             {powerRows}
+            {lowPowerRow}
             {caffeineRow}
             {wallpaperRow}
             {lightingRow}
+            {lowPower && <label class="danger" visible={lowPower.state(s => !!s.error)} label={lowPower.state(s => s.error)} wrap xalign={0} />}
             {deps.lighting && <label class="danger" visible={deps.lighting.state(s => !!s.error)} label={deps.lighting.state(s => s.error)} wrap xalign={0} />}
             {deps.wallpaper && <label class="danger" visible={deps.wallpaper.state(s => !!s.error)} label={deps.wallpaper.state(s => s.error)} wrap xalign={0} />}
             <label class="danger" visible={deps.caffeine.state(s => !!s.error)} label={deps.caffeine.state(s => s.error)} wrap xalign={0} />
