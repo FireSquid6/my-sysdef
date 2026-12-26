@@ -29,6 +29,28 @@ in
         NoNewPrivileges = true;
       };
     };
+    herdr-core = {
+      Unit = {
+        Description = "Herdr Core terminal server";
+        After = [ "network.target" ];
+        X-SwitchMethod = "keep-old";
+      };
+      Service = {
+        Type = "simple";
+        WorkingDirectory = "/home/firesquid";
+        Environment = [
+          "HOME=/home/firesquid"
+          "SHELL=/bin/bash"
+          "PATH=/home/firesquid/.local/bin:/usr/local/bin:/usr/bin:/bin"
+        ];
+        ExecStart = "/home/firesquid/.local/bin/herdr-core serve";
+        Restart = "on-failure";
+        RestartSec = 3;
+        KillMode = "process";
+        UMask = "0077";
+      };
+      Install.WantedBy = [ "default.target" ];
+    };
     nanosync-server = {
       Unit = {
         Description = "Nanosync encrypted vault server";

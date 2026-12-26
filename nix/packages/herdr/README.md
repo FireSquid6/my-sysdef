@@ -25,7 +25,10 @@ minibox-one runs Herdr Core without the app. `nix-update.sh` updates its core in
 `herdr-core.service` use. The Mac keeps the native Herdr app, which updates itself.
 
 After an update, reopen the app and run `hc server restart` on each machine to
-use the new core. Running programs stay alive.
+use the new core. Running programs stay alive. On minibox-one the restarted core
+runs outside `herdr-core.service`, which then stays inactive until the next boot.
+That is why the unit uses `Restart=on-failure`: `serve` exits successfully when
+another core is running, and `Restart=always` would retry forever.
 
 ## Shared workstation deployment
 

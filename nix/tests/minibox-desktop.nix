@@ -15,7 +15,7 @@ assert pkgs.lib.all (name:
   home.systemd.user.services.${name}.Install.WantedBy == [ "default.target" ]
 ) [
   "nanosync-server" "nanosync-notes" "nanosync-documents" "noteview"
-  "postgresql" "simplex-chat" "webfs" "wttr-in" "service-display"
+  "postgresql" "simplex-chat" "webfs" "wttr-in" "service-display" "herdr-core"
   "hermes-dashboard" "hermes-gateway" "openchamber" "notes-assistant"
 ];
 assert !(home.systemd.user.services ? obsidian-sync);
