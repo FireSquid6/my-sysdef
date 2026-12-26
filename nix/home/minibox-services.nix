@@ -108,29 +108,6 @@ in
       };
       Install.WantedBy = [ "default.target" ];
     };
-    vaultwarden = {
-      Unit = {
-        Description = "Vaultwarden password manager (Bitwarden-compatible)";
-        Requires = [ "postgresql.service" ];
-        After = [ "postgresql.service" "network-online.target" ];
-        Wants = [ "network-online.target" ];
-        RequiresMountsFor = [ "/archive/vaultwarden" "/archive/postgresql" ];
-      };
-      Service = {
-        Type = "simple";
-        WorkingDirectory = "/archive/vaultwarden";
-        Environment = [ "HOME=/home/firesquid" ];
-        EnvironmentFile = "/archive/vaultwarden/secrets.env";
-        ExecStart = "/archive/vaultwarden/runtime/vaultwarden";
-        Restart = "on-failure";
-        RestartSec = 5;
-        UMask = "0077";
-        NoNewPrivileges = true;
-        PrivateTmp = true;
-        ProtectSystem = "full";
-      };
-      Install.WantedBy = [ "default.target" ];
-    };
     simplex-chat = {
       Unit = {
         Description = "SimpleX Chat daemon for Hermes Agent";

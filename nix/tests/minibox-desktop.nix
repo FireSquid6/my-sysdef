@@ -15,7 +15,7 @@ assert pkgs.lib.all (name:
   home.systemd.user.services.${name}.Install.WantedBy == [ "default.target" ]
 ) [
   "nanosync-server" "nanosync-notes" "nanosync-documents" "noteview"
-  "postgresql" "vaultwarden" "simplex-chat" "webfs" "wttr-in" "service-display"
+  "postgresql" "simplex-chat" "webfs" "wttr-in" "service-display"
   "hermes-dashboard" "hermes-gateway" "openchamber" "notes-assistant"
 ];
 assert !(home.systemd.user.services ? obsidian-sync);
@@ -23,7 +23,7 @@ assert pkgs.lib.all (service:
   let command = toString (service.Service.ExecStart or ""); in
   !(pkgs.lib.hasInfix "0.0.0.0" command || pkgs.lib.hasInfix "--lan" command || pkgs.lib.hasInfix "10.1.91." command)
 ) (builtins.attrValues home.systemd.user.services);
-assert home.systemd.user.services.vaultwarden.Service.EnvironmentFile == "/archive/vaultwarden/secrets.env";
+assert !(home.systemd.user.services ? vaultwarden);
 assert home.systemd.user.services.webfs.Service.LoadCredential == [ "password.hash:/home/firesquid/.config/webfs/password.hash" ];
 pkgs.runCommand "minibox-desktop-smoke"
   {
