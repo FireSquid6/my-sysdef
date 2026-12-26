@@ -1,0 +1,285 @@
+import { View, div, image } from "gpui-kit";
+import { h_flex, v_flex, Button, Input, InputState } from "gpui-base";
+import { readFile, unlink } from "fs/promises";
+import { appHome, checking, exec, focused, nextCommand, panes, props, run, theme } from "herdr";
+import { Connection, HeldElsewhere } from "./connection.js";
+
+const KEPT = 3;
+const claimed = new Map();
+const CURSORS = {
+  pointer: "pointer", text: "text", "vertical-text": "vertical_text", grab: "grab", grabbing: "grabbing", move: "move",
+  crosshair: "crosshair", copy: "copy", alias: "alias", "context-menu": "context_menu", "not-allowed": "not_allowed", "no-drop": "no_drop",
+  "col-resize": "col_resize", "row-resize": "row_resize", "ew-resize": "ew_resize", "ns-resize": "ns_resize",
+  "nesw-resize": "nesw_resize", "nwse-resize": "nwse_resize", "n-resize": "n_resize", "s-resize": "s_resize", "e-resize": "e_resize", "w-resize": "w_resize",
+};
+
+const browserPanes = () => panes().filter(pane => pane.mod === "browser-pane");
+
+export default class BrowserPane extends View {
+  init(_props, cx) {
+    this.given = { machine: null, ...props() };
+    this.id = this.given.id ?? "check";
+    this.handle = cx.focus_handle();
+    this.address = InputState.new({ placeholder: "Search or enter address" });
+    this.address.on("focus", (_event, cx) => { this.editing = true; cx.notify(); });
+    this.address.on("blur", (_event, cx) => { this.editing = false; this.showAddress(); cx.notify(); });
+    this.address.on("submit", (_event, cx) => {
+      this.send({ type: "navigate", url: this.address.value() });
+      this.tabs = [];
+      this.editing = false;
+      this.handle.focus();
+      cx.notify();
+    });
+    this.reply = InputState.new({ placeholder: "" });
+    this.page = { url: "", title: "", loading: false, back: false, forward: false };
+    this.frames = [];
+    this.tabs = [];
+    this.scale = 1;
+    this.cursor = "default";
+    this.state = "starting";
+    if (checking()) return;
+    cx.spawn(async cx => {
+      for (;;) if (await nextCommand() === "focus") { this.takeKeyboard(); cx.notify(); }
+    });
+    this.connect(cx);
+    cx.timer.after(0, () => {
+      const mine = browserPanes().filter(pane => !claimed.has(pane.pane));
+      if (mine.length === 1 && mine[0].pane === focused()?.pane) this.takeKeyboard();
+    });
+  }
+
+  async close() {
+    claimed.delete(this.pane);
+    await this.connection?.close();
+  }
+
+  connect(cx, takeOver = false) {
+    if (this.connecting) return;
+    this.connecting = true;
+    this.state = "starting";
+    this.problem = null;
+    cx.notify();
+    cx.spawn(async cx => {
+      try {
+        const [connection, scale] = await Promise.all([Connection.start(this.given.machine, takeOver), this.measureScale(cx)]);
+        this.scale = scale;
+        this.connection = connection;
+        this.greet();
+        this.connecting = false;
+        for (;;) this.hear(await connection.next(), cx);
+      } catch (error) {
+        if (this.connection) this.connection.open = false;
+        this.connection = null;
+        this.connecting = false;
+        if (this.state !== "gone") {
+          this.state = error instanceof HeldElsewhere ? "held" : "failed";
+          this.problem = String(error?.message ?? error);
+        }
+        cx.notify();
+      }
+    });
+  }
+
+  async measureScale() {
+    const path = `${appHome()}/.herdr-browser-scale-${this.id}.png`;
+    try {
+      if ((await exec("herdr-app", ["shot", path])).code !== 0) return 1;
+      const png = await readFile(path);
+      await unlink(path);
+      const width = png[16] * 2 ** 24 + png[17] * 2 ** 16 + png[18] * 2 ** 8 + png[19];
+      const scale = width / window.viewport_size().width;
+      return scale > 0.5 && scale < 5 ? Math.round(scale * 100) / 100 : 1;
+    } catch {
+      return 1;
+    }
+  }
+
+  greet() {
+    if (!this.connection || !this.size) return;
+    if (this.greeted === this.connection) return this.send({ type: "size", ...this.size, scale: this.scale });
+    this.greeted = this.connection;
+    this.send({
+      type: "hello", token: this.connection.token, id: this.id, home: appHome(), ...this.size, scale: this.scale,
+      url: window.localStorage.getItem("url") ?? this.given.url, target: this.given.target,
+    });
+  }
+
+  send(message) {
+    this.connection?.send(message);
+  }
+
+  hear(message, cx) {
+    switch (message.type) {
+      case "frame":
+        this.frames = [...this.frames.slice(1 - KEPT), message.path];
+        this.unseen = message.frame;
+        this.state = "open";
+        break;
+      case "page":
+        this.page = message;
+        if (message.url) { window.localStorage.setItem("url", message.url); this.tabs = []; }
+        this.showAddress();
+        this.nameTab();
+        break;
+      case "tabs": this.tabs = message.tabs; break;
+      case "cursor": this.cursor = message.cursor; break;
+      case "clipboard": cx.write_to_clipboard(message.text); return;
+      case "dialog":
+        this.dialog = message.dialog;
+        this.reply.set_value(message.dialog?.value ?? "");
+        break;
+      case "opened":
+        run("tab.new", { mod: "browser-pane", props: { id: `${this.id.slice(0, 20)}-${message.target.slice(0, 32)}`, machine: this.given.machine, target: message.target } });
+        return;
+      case "gone":
+        this.state = "gone";
+        window.localStorage.removeItem("url");
+        if (this.pane) run("pane.close", { pane: this.pane });
+        break;
+    }
+    cx.notify();
+  }
+
+  showAddress() {
+    if (!this.editing) this.address.set_value(this.page.url);
+  }
+
+  nameTab() {
+    const name = this.page.title || this.page.url.replace(/^https?:\/\//, "");
+    const pane = this.pane && panes().find(pane => pane.pane === this.pane);
+    if (!pane || !name || pane.name === name) return;
+    run("pane.rename", { pane: this.pane, name });
+    if (panes().filter(other => other.tab === pane.tab).length === 1) run("tab.rename", { id: pane.tab, name });
+  }
+
+  takeKeyboard() {
+    this.handle.focus();
+    this.learnPane();
+  }
+
+  learnPane() {
+    const at = focused()?.pane;
+    if (this.pane || !browserPanes().some(pane => pane.pane === at)) return;
+    this.pane = at;
+    claimed.set(at, this.id);
+    this.nameTab();
+  }
+
+  point(event) {
+    const { x, y } = event.local_position ?? { x: 0, y: 0 };
+    return { x: Math.round(x), y: Math.round(y), modifiers: event.modifiers };
+  }
+
+  press(event, type) {
+    if (type === "down") this.takeKeyboard();
+    this.send({ type, button: event.button, clicks: event.click_count, ...this.point(event) });
+  }
+
+  keyDown(event, cx) {
+    const { control, platform, alt, shift } = event.modifiers;
+    const command = control || platform;
+    cx.stop_propagation();
+    if (command && !alt && !shift && event.key === "l") return this.address.focus();
+    if (command && !alt && event.key === "r" || event.key === "f5") return this.send({ type: "reload" });
+    if (alt && event.key === "left") return this.send({ type: "back" });
+    if (alt && event.key === "right") return this.send({ type: "forward" });
+    if (command && !alt && event.key === "v") {
+      const text = cx.read_from_clipboard();
+      if (text) this.send({ type: "text", text });
+      return;
+    }
+    if (command && !alt && (event.key === "c" || event.key === "x")) return this.send({ type: "copy", cut: event.key === "x" });
+    this.send({ type: "key", down: true, key: event.key, text: event.key_char, held: event.is_held, modifiers: event.modifiers });
+  }
+
+  toolButton(id, label, title, enabled, action) {
+    const colors = theme();
+    return Button.new(id).size(26).flex_none().rounded(5).text_color(colors.muted).accessibility_label(title).tooltip(title)
+      .disabled(!enabled).opacity(enabled ? 1 : 0.35).hover(style => style.bg(colors.hover))
+      .child(label).on_click(() => { if (enabled) action(); });
+  }
+
+  toolbar() {
+    const colors = theme();
+    const open = this.state === "open";
+    return h_flex().h(36).flex_none().px(6).gap(4).items_center().border_b_1().border_color(colors.border)
+      .child(this.toolButton("back", "←", "Back", open && this.page.back, () => this.send({ type: "back" })))
+      .child(this.toolButton("forward", "→", "Forward", open && this.page.forward, () => this.send({ type: "forward" })))
+      .child(this.page.loading
+        ? this.toolButton("stop", "×", "Stop", open, () => this.send({ type: "stop" }))
+        : this.toolButton("reload", "↻", "Reload", open, () => this.send({ type: "reload" })))
+      .child(div().flex_1().min_w(0).h(26).px(8).rounded(5).bg(colors.raised).child(Input.new(this.address).size_full().text_size(13)));
+  }
+
+  message() {
+    const colors = theme();
+    const box = v_flex().absolute().inset_0().bg(colors.surface).items_center().justify_center().gap(12).p(24).text_size(13).text_color(colors.muted);
+    if (this.state === "starting") return box.child("Starting the browser…");
+    if (this.state === "gone") return box.child("This tab was closed.");
+    if (this.state === "held") return box.child(this.problem).child(this.action("take-over", "Move it here", cx => this.connect(cx, true)));
+    return box.child(this.problem ?? "The browser stopped.").child(this.action("again", "Open again", cx => this.connect(cx)));
+  }
+
+  action(id, label, act) {
+    const colors = theme();
+    return Button.new(id).px(14).py(6).rounded(6).bg(colors.selected).text_color(colors.foreground).child(label).on_click((_event, cx) => act(cx));
+  }
+
+  openTabs() {
+    const colors = theme();
+    return v_flex().absolute().inset_0().bg(colors.surface).p(24).gap(4).text_size(13)
+      .child(div().pb(8).text_color(colors.muted).child("Open tabs"))
+      .children(this.tabs.map(tab => h_flex().id(`tab-${tab.target}`).px(10).py(7).gap(10).rounded(6)
+        .hover(style => style.bg(colors.hover)).on_click(() => { this.send({ type: "choose", target: tab.target }); this.takeKeyboard(); })
+        .child(div().text_color(colors.foreground).truncate().child(tab.title)).child(div().flex_1().min_w(0).truncate().text_color(colors.dim).child(tab.url))));
+  }
+
+  question() {
+    const colors = theme();
+    const { kind, message } = this.dialog;
+    const answer = accept => this.send({ type: "answer", accept, ...(kind === "prompt" ? { text: this.reply.value() } : {}) });
+    return div().absolute().inset_0().bg("#00000066").flex().justify_center().items_start().pt(40)
+      .child(v_flex().w(380).p(16).gap(12).rounded(8).bg(colors.popover).border_1().border_color(colors.border).text_size(13)
+        .child(div().text_color(colors.foreground).child(kind === "beforeunload" ? "Leave this page? Changes may not be saved." : message))
+        .children(kind === "prompt" ? [div().h(28).px(8).rounded(5).bg(colors.raised).child(Input.new(this.reply).size_full())] : [])
+        .child(h_flex().gap(8).justify_end()
+          .children(kind === "alert" ? [] : [this.action("no", "Cancel", () => answer(false))])
+          .child(this.action("yes", kind === "beforeunload" ? "Leave" : "OK", () => answer(true)))));
+  }
+
+  picture() {
+    const shape = CURSORS[this.cursor] ?? "default";
+    const area = div().id("page").relative().size_full().overflow_hidden().bg("#ffffff")
+      .track_focus(this.handle)
+      .on_key_down((event, cx) => this.keyDown(event, cx))
+      .on_key_up(event => this.send({ type: "key", down: false, key: event.key, modifiers: event.modifiers }))
+      .on_mouse_move(event => this.send({ type: "move", button: event.pressed_button, ...this.point(event) }))
+      .on_scroll_wheel((event, cx) => {
+        cx.stop_propagation();
+        this.send({ type: "wheel", dx: -event.delta.x, dy: -event.delta.y, ...this.point(event) });
+      });
+    for (const button of ["left", "right", "middle"]) {
+      area.on_mouse_down(button, event => this.press(event, "down")).on_mouse_up(button, event => this.press(event, "up"));
+    }
+    return area[`cursor_${shape}`]().children(this.frames.map(path => image(path).absolute().inset_0().size_full()));
+  }
+
+  render(cx) {
+    if (this.unseen) {
+      const frame = this.unseen;
+      this.unseen = null;
+      this.send({ type: "shown", frame });
+    }
+    const covered = this.state === "open" ? (this.dialog ? this.question() : this.tabs.length ? this.openTabs() : null) : this.message();
+    return v_flex().size_full().bg(theme().surface)
+      .child(this.toolbar())
+      .child(div().id("view").relative().flex_1().min_h(0).w_full()
+        .on_size_change((size, cx) => {
+          this.size = { width: Math.max(1, Math.round(size.width)), height: Math.max(1, Math.round(size.height)) };
+          this.greet();
+          cx.notify();
+        })
+        .child(this.picture())
+        .children(covered ? [covered] : []));
+  }
+}

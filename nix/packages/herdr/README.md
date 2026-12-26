@@ -14,7 +14,10 @@ Configuration files under `herdr/` still have the same Home Manager ownership.
 `browser.nix` packages `herdr-browser`, `herdr-page` and `herdr-open-url` from
 `firesquid6/herdr-forks` for every x86-64 Linux host. Chrome runs on the computer
 you sit at; its network and its agents are on the workspace's machine. In Herdr,
-**Ctrl+Space** then **b** or **w** opens a tab or window. See the
+**Ctrl+Space** then **b** opens a browser pane in a new tab, and **w** opens a
+Chrome window. A machine's browser is in panes or in a window, not both.
+`herdr/mods/browser-pane` is a copy of `browser/mods/browser-pane` from the pinned
+revision; replace it when updating the pin (a flake check compares them). See the
 [browser README](https://github.com/FireSquid6/herdr-forks/blob/main/browser/README.md).
 
 minibox-one runs Herdr Core without the app. `nix-update.sh` updates its core in

@@ -16,7 +16,7 @@
       flake = false;
     };
     herdr-browser = {
-      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=24278eea38f5ba85f31fbc8b5c48ae289b646e1a";
+      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=2eef655d5cd85de3a9e0b7126b831067c72cc249";
       flake = false;
     };
     herdr-core = {

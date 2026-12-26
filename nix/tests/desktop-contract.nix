@@ -93,5 +93,6 @@ assert lib.all (
   ) home.home.packages
 ) (builtins.attrValues homes);
 pkgs.runCommand "shared-desktop-contract" { } ''
+  diff -r ${packageSources.herdr-browser}/browser/mods/browser-pane ${../../herdr/mods/browser-pane}
   touch "$out"
 ''

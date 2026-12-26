@@ -1,4 +1,4 @@
-import { spaces, hc, exec, home, notify } from "herdr";
+import { spaces, hc, exec, home, notify, run } from "herdr";
 
 const HELD_ELSEWHERE = 3;
 
@@ -17,7 +17,10 @@ export class BrowserWindows {
   }
 
   open(cx, { window = false } = {}) {
-    this.start(cx, { machine: spaces().find(space => space.active)?.machine ?? null, window, takeOver: false });
+    const machine = spaces().find(space => space.active)?.machine ?? null;
+    if (window) return this.start(cx, { machine, takeOver: false });
+    const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    run("tab.new", { mod: "browser-pane", props: { id, machine } });
   }
 
   takeOver(cx) {
@@ -49,8 +52,7 @@ export class BrowserWindows {
   }
 
   async launch(request) {
-    const args = ["new", ...await this.host(request.machine),
-      ...(request.window ? ["--window"] : []), ...(request.takeOver ? ["--take-over"] : [])];
+    const args = ["new", ...await this.host(request.machine), "--window", ...(request.takeOver ? ["--take-over"] : [])];
     const result = await exec("herdr-browser", args, { timeout: 90_000 });
     if (result.code === 0) return;
     const reason = result.stderr.trim().replace(/^herdr-browser: /, "");
