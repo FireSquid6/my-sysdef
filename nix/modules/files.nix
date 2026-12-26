@@ -26,6 +26,7 @@ let
     "grilling"
     "to-spec"
   ];
+  bloodSkill = "${pkgs.callPackage ../packages/blood.nix { }}/share/skill";
   mattSkills = lib.filter (
     name: builtins.pathExists (../../hermes/skills/aihero + "/${name}/SKILL.md")
   ) (directories ../../hermes/skills/aihero);
@@ -126,4 +127,26 @@ in
       // linkChildren "${cfg.paths.herdr}/mods" "herdr/mods" (directories ../../herdr/mods)
     ))
   ];
+
+  home.file = lib.mkIf cfg.modules.development.enable (
+    lib.optionalAttrs cfg.agents.pi.enable {
+      "${cfg.paths.pi}/skills/blood".source = bloodSkill;
+    }
+    // lib.optionalAttrs cfg.agents.opencode.enable {
+      "${cfg.paths.opencode}/skills/blood".source = bloodSkill;
+    }
+  );
+
+  home.activation.claudeBloodSkill =
+    lib.mkIf (cfg.modules.development.enable && cfg.agents.claude.enable)
+      (
+        lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+          link=${lib.escapeShellArg "${cfg.checkout}/claude/skills/blood"}
+          if [[ -e "$link" && ! -L "$link" ]]; then
+            errorEcho "Refusing to replace unmanaged $link with the Blood skill"
+            exit 1
+          fi
+          run ln -sfn ${bloodSkill} "$link"
+        ''
+      );
 }

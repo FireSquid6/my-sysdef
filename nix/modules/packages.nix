@@ -94,6 +94,7 @@ in
           maven
           tailwindcss_4
           typescript
+          (callPackage ../packages/blood.nix { })
         ]
         ++ lib.optionals isLinux [ meld ];
     })

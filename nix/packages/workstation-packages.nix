@@ -117,6 +117,7 @@ let
     just
     typescript
     tailwindcss_4
+    personalPackages.blood
     sassc
     tree-sitter
     typst

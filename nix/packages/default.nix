@@ -26,6 +26,7 @@ in
   pi = packageSources.pi.packages.${pkgs.stdenv.hostPlatform.system}.pi;
   pi-chat = packageSources.pi-chat.packages.${pkgs.stdenv.hostPlatform.system}.pi-chat;
   adm = packageSources.adm.packages.${pkgs.stdenv.hostPlatform.system}.adm;
+  blood = pkgs.callPackage ./blood.nix { };
   glances-cli = pkgs.callPackage ./glances-cli.nix { };
   s-nail = pkgs.callPackage ./s-nail.nix { };
   kvantum-tokyo-night = pkgs.callPackage ./kvantum-tokyo-night.nix { };

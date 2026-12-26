@@ -178,6 +178,7 @@
             (if pkgs.stdenv.hostPlatform.isDarwin then home-manager else home-manager-desktop)
             .packages.${system}.home-manager;
           default = self.packages.${system}.home-manager;
+          blood = pkgs.callPackage ./nix/packages/blood.nix { };
           prepare-home = pkgs.writeShellApplication {
             name = "prepare-home";
             runtimeInputs = [
