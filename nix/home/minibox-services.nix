@@ -1,11 +1,34 @@
 # Preserve existing runtimes and data paths while moving unit ownership to Home Manager.
 # Secrets remain in the existing local EnvironmentFile/LoadCredential files.
-{ ... }:
+{ pkgs, ... }:
 let
   tailnetAddress = "100.99.29.56";
 in
 {
+  systemd.user.timers.cfbdb-backup = {
+    Unit.Description = "Daily cfbdb archive backup";
+    Timer = {
+      OnCalendar = "*-*-* 03:00:00 America/Chicago";
+      Persistent = true;
+      Unit = "cfbdb-backup.service";
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
   systemd.user.services = {
+    cfbdb-backup = {
+      Unit = {
+        Description = "Archive cfbdb PostgreSQL backup";
+        Requires = [ "postgresql.service" ];
+        After = [ "postgresql.service" ];
+        RequiresMountsFor = [ "/archive/postgresql/backups" ];
+      };
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${import ../packages/cfbdb-backup { inherit pkgs; }}/bin/cfbdb-backup";
+        UMask = "0077";
+        NoNewPrivileges = true;
+      };
+    };
     nanosync-server = {
       Unit = {
         Description = "Nanosync encrypted vault server";

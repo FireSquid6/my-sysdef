@@ -24,6 +24,11 @@ assert pkgs.lib.all (service:
   !(pkgs.lib.hasInfix "0.0.0.0" command || pkgs.lib.hasInfix "--lan" command || pkgs.lib.hasInfix "10.1.91." command)
 ) (builtins.attrValues home.systemd.user.services);
 assert !(home.systemd.user.services ? vaultwarden);
+assert home.systemd.user.services.cfbdb-backup.Unit.Requires == [ "postgresql.service" ];
+assert pkgs.lib.hasPrefix "/nix/store/" (builtins.head home.systemd.user.services.cfbdb-backup.Service.ExecStart);
+assert home.systemd.user.timers.cfbdb-backup.Timer.OnCalendar == "*-*-* 03:00:00 America/Chicago";
+assert home.systemd.user.timers.cfbdb-backup.Timer.Persistent;
+assert home.systemd.user.timers.cfbdb-backup.Install.WantedBy == [ "timers.target" ];
 assert home.systemd.user.services.webfs.Service.LoadCredential == [ "password.hash:/home/firesquid/.config/webfs/password.hash" ];
 pkgs.runCommand "minibox-desktop-smoke"
   {

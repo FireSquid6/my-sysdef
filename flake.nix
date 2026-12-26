@@ -254,6 +254,13 @@
               '';
         }
         // lib.optionalAttrs (system == "x86_64-linux") {
+          cfbdb-backup = (pkgsFor system).runCommand "cfbdb-backup-tests"
+            { nativeBuildInputs = [ (pkgsFor system).bun ]; }
+            ''
+              export HOME="$TMPDIR"
+              bun test ${./nix/packages/cfbdb-backup}
+              touch "$out"
+            '';
           minibox-desktop = import ./nix/tests/minibox-desktop.nix {
             pkgs = pkgsFor system;
             home = homes."firesquid@minibox-one".config;
