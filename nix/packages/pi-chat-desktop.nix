@@ -3,6 +3,12 @@ let
   inherit (pkgs) lib;
   electrobun = "2.0.8";
   hutch = "0.31.0";
+  # Hutch only accepts the exact Bun version that this Electrobun release names.
+  bun = pkgs.bun.overrideAttrs (_: rec {
+    version = "1.4.4";
+    src = fetchAsset "https://github.com/oven-sh/bun/releases/download/bun-v${version}/bun-linux-x64-baseline.zip" "sha256-4ERutVmVdy65iUvrrppr42jZhai5Jx7hJEhvmUbu3XY=";
+  });
+  fetchAsset = url: hash: pkgs.fetchurl { inherit url hash; };
   releaseAsset = name: hash: pkgs.fetchurl {
     url = "https://github.com/blackboardsh/electrobun/releases/download/v${electrobun}/electrobun-${name}-linux-x64.tar.gz";
     inherit hash;
@@ -14,7 +20,7 @@ pkgs.stdenv.mkDerivation {
   pname = "pi-chat-desktop";
   inherit (server) version;
   src = upstream.outPath;
-  nativeBuildInputs = with pkgs; [ autoPatchelfHook patchelf bun zstd wrapGAppsHook3 ];
+  nativeBuildInputs = [ bun ] ++ (with pkgs; [ autoPatchelfHook patchelf zstd wrapGAppsHook3 ]);
   buildInputs = with pkgs; [ webkitgtk_4_1 libsoup_3 glib-networking gtk3 libayatana-appindicator stdenv.cc.cc.lib ];
   dontConfigure = true;
   dontStrip = true;
@@ -23,12 +29,12 @@ pkgs.stdenv.mkDerivation {
     export HOME="$TMPDIR/home" HUTCH_DEFAULT_ELECTROBUN=${electrobun}
     export HUTCH_HOME="$HOME/.hutch" DASH_RELEASE_OFFLINE=1 HUTCH_NO_UPDATE_CHECK=1
     core="$HUTCH_HOME/releases/electrobun/${electrobun}/linux-x64"
-    toolchain="$HUTCH_HOME/toolchains/bun/${pkgs.bun.version}/linux-x64"
+    toolchain="$HUTCH_HOME/toolchains/bun/${bun.version}/linux-x64"
     mkdir -p "$core" "$toolchain"
     tar -xf ${coreArchive} -C "$core"
     sha256sum ${coreArchive} | cut -d' ' -f1 > "$core/.core-complete"
-    ln -s ${lib.getExe pkgs.bun} "$toolchain/bun"
-    printf '%s\n' '${pkgs.bun.version}' > "$toolchain/.hutch-toolchain"
+    ln -s ${lib.getExe bun} "$toolchain/bun"
+    printf '%s\n' '${bun.version}' > "$toolchain/.hutch-toolchain"
     tar -xf ${hutchArchive}
     engine="$PWD/hutch-v${hutch}-linux-x64/bin/hutch-engine"
     for binary in "$engine" "$core/zig-zstd"; do
