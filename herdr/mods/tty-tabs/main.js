@@ -3,6 +3,7 @@ import { h_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, focused, run, openOverlay, closeOverlay, theme, window, shared, layout, settings, nextCommand } from "herdr";
 import { QuickTerminal } from "./quick-terminal.js";
 import { ToolPopup } from "./terminal-popup.js";
+import { BrowserWindows } from "./browser.js";
 import { WorktreePopup } from "./worktree-popup.js";
 import { openHelp } from "./help-context.js";
 
@@ -23,6 +24,7 @@ export default class Tabs extends View {
     this.quick = new QuickTerminal();
     this.tools = new ToolPopup();
     this.worktree = new WorktreePopup();
+    this.browser = new BrowserWindows();
     cx.spawn(async cx => {
       for (;;) {
         const command = await nextCommand();
@@ -30,6 +32,9 @@ export default class Tabs extends View {
         else if (command === "quick") this.quick.toggle(cx);
         else if (command === "quick-cycle") this.quick.cycle(cx);
         else if (command === "worktree") this.worktree.open(cx);
+        else if (command === "browser-tab") this.browser.open(cx);
+        else if (command === "browser-window") this.browser.open(cx, { window: true });
+        else if (command === "browser-take-over") this.browser.takeOver(cx);
         else if (command.startsWith("peek:")) this.peekChild(command.slice("peek:".length));
         else if (command === "close-peek") this.closeChildPeek();
         else if (command === "children") {

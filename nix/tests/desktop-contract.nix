@@ -86,7 +86,12 @@ assert lib.all (name: homeContract name homes.${name}) (builtins.attrNames homes
 assert desktop.applications.hermes.upstream.outPath == packageSources.hermes.outPath;
 assert desktop.applications.herdr-core.src.outPath == packageSources.herdr-core.outPath;
 assert desktop.applications.herdr-desktop.src.outPath == packageSources.herdr-app.outPath;
-assert builtins.elem "browser" desktop.applications.herdr-desktop.cargoBuildFeatures;
+assert lib.all (
+  home:
+  lib.any (
+    package: (package.pname or "") == "herdr-browser" || package == desktop || package == laptop
+  ) home.home.packages
+) (builtins.attrValues homes);
 pkgs.runCommand "shared-desktop-contract" { } ''
   touch "$out"
 ''

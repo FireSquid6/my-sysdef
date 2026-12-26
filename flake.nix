@@ -12,15 +12,15 @@
       inputs.nixpkgs.follows = "nixpkgs-desktop";
     };
     herdr-app = {
-      url = "git+https://github.com/firesquid6/herdr-app?ref=feat/browser-backlog&rev=1cae64dc19f1332b20dde84d7073ab7b74526d9d&submodules=1";
+      url = "git+https://github.com/firesquid6/herdr-app?ref=master&rev=d6fb34cdbd0fc4a865a2916c0907f2e7043b993c&submodules=1";
       flake = false;
     };
     herdr-browser = {
-      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=433a6017e879fe24aa5d75cdbe1c44f4d80481a2";
+      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=24278eea38f5ba85f31fbc8b5c48ae289b646e1a";
       flake = false;
     };
     herdr-core = {
-      url = "git+https://github.com/firesquid6/herdr-core?ref=feat/browser-backlog&rev=f939500502e7aeb157adbce1496f429729012316&submodules=1";
+      url = "git+https://github.com/firesquid6/herdr-core?ref=master&rev=fae26f209609bd3207b9eae587444d8d175f91eb&submodules=1";
       flake = false;
     };
     nixgl = {
@@ -151,6 +151,7 @@
               personal.checkout = spec.checkout;
               home.packages = lib.optionals (spec.system == "x86_64-linux") [
                 nanosync.packages.${spec.system}.default
+                self.packages.${spec.system}.herdr-browser
               ];
             }
           ];

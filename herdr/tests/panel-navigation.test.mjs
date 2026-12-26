@@ -75,18 +75,24 @@ test("Changes keyboard activates buttons and Escape closes upstream preview", ()
   assert.equal(view.remoteDiff, false); assert.equal(view.focusArea, "files");
 });
 test("tool shortcuts open popups and terminal return keeps its cross-tab fallback", async () => {
-  const calls = [], tools = [], commands = ["yazi", "lazygit", "gh-dash", "terminal"];
+  const calls = [], tools = [], browsers = [],
+    commands = ["yazi", "lazygit", "gh-dash", "browser-tab", "browser-window", "browser-take-over", "terminal"];
   const Tabs = await load("tty-tabs", {
     QuickTerminal: class { hide() {} }, WorktreePopup: class {},
     ToolPopup: class { open(program) { tools.push(program); } },
+    BrowserWindows: class {
+      open(_cx, options = {}) { browsers.push(options); }
+      takeOver() { browsers.push("take over"); }
+    },
     ScrollHandle: { new() { return {}; } },
     nextCommand: () => commands.length ? Promise.resolve(commands.shift()) : new Promise(() => {}),
     run: (command, args) => calls.push([command, args]),
     focused: () => ({ tab: "mod-only" }), panes: () => [{ tab: "terminal-tab", terminal: "t1" }],
   });
   new Tabs().init({}, { spawn(task) { task(cx); }, ...cx });
-  for (let i = 0; i < 5; i++) await Promise.resolve();
+  for (let i = 0; i < 8; i++) await Promise.resolve();
   assert.deepEqual(tools, ["yazi", "lazygit", "gh-dash"]);
+  assert.deepEqual(browsers, [{}, { window: true }, "take over"]);
   assert.deepEqual(calls, [["tab.select", { id: "terminal-tab" }], ["pane.focus", { terminal: "t1" }]]);
 });
 test("child peek uses the TTY header and closes without a terminal command", async () => {

@@ -47,6 +47,7 @@ pkgs.symlinkJoin {
     applications.hermes
     applications.herdr-core
     applications.herdr-desktop
+    applications.herdr-browser
     session
   ]
   ++ desktopPackages.packages;

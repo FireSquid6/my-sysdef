@@ -7,9 +7,8 @@ const actions = new Map([
   ["v", ["Split terminal right", "pane.split", { direction: "right" }]],
   ["s", ["Split terminal down", "pane.split", { direction: "down" }]],
   ["t", ["New terminal tab", "tab.new"]],
-  ["b", ["New browser tab", "browser.new", { place: "tab" }]],
-  ["k", ["Split browser right", "browser.new", { place: "right" }]],
-  ["d", ["Split browser down", "browser.new", { place: "down" }]],
+  ["b", ["New browser tab", "tty-tabs.browser-tab"]],
+  ["w", ["New browser window", "tty-tabs.browser-window"]],
   ["x", ["Close pane or tab", "pane.close"]],
   ["q", ["Close workspace…", "space.close"]],
 ]);

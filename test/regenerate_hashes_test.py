@@ -76,7 +76,7 @@ class RegenerateHashesTests(unittest.TestCase):
 
     def test_all_current_package_hashes_are_registered(self):
         inventory = hashes.inventory(SCRIPT.parent.parent)
-        self.assertEqual(sum(map(len, inventory.values())), 16)
+        self.assertEqual(sum(map(len, inventory.values())), 17)
 
     def test_unregistered_hash_aborts_before_writing(self):
         recipes = self.root / "nix/packages"

@@ -7,7 +7,7 @@ pkgs.runCommand "workstation-contract"
   ''
     for command in Hyprland hyprctl hypridle hyprlock ags gjs bun node pnpm uv \
       pi claude opencode nvim fish git python3 go rustc gcc \
-      firefox chromium hermes herdr-app hc start-nix-hyprland; do
+      firefox chromium hermes herdr-app hc herdr-browser herdr-page start-nix-hyprland; do
       test -x "${bundle}/bin/$command"
     done
     ${pkgs.bash}/bin/bash -n ${bundle}/bin/hyprlock

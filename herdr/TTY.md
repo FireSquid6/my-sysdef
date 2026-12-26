@@ -299,13 +299,16 @@ Press **Ctrl+Space** to see the available actions, then press one key:
 | Esc | Cancel |
 | v / s | Split terminal right / down |
 | t | New terminal tab |
-| b | New browser tab |
-| k / d | Split browser right / down |
+| b / w | New browser tab / window |
 | x | Close the focused pane, or its tab if it is the only pane |
 | q | Close the workspace (Enter confirms; Esc cancels) |
 
 In TTY, the old Ctrl+Shift+O/E/T/W/X shortcuts no longer trigger Herdr actions.
-Browser actions require a browser-enabled build and a local workspace. In
+Browser actions open Chrome beside Herdr, starting it if needed. It uses the
+network of the workspace's machine, so `localhost` is that machine, and its
+agents can use the pages with `herdr-page`. If another computer has that
+machine's browser, click the notification to move it here. Linux only; the
+machine must be this computer or a plain SSH route. In
 Herdr, closing the last tab also closes its workspace.
 
 ## Project picker

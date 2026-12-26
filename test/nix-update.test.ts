@@ -21,7 +21,7 @@ if [[ "\${1:-}" == "$FAIL" ]]; then exit 7; fi
       cwd: home,
       env: { ...process.env, HOME: home, CALLS: calls, FAIL: fail, TEST_HOST: host, TEST_PLATFORM: platform },
     });
-    return { code: child.exitCode, calls: fs.existsSync(calls) ? fs.readFileSync(calls, "utf8").trim().split("\n") : [] };
+    return { code: child.exitCode, calls: fs.existsSync(calls) ? fs.readFileSync(calls, "utf8").replaceAll(home, "$HOME").trim().split("\n") : [] };
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
@@ -53,16 +53,16 @@ describe("Nix update script (mock Nix only)", () => {
   test("builds and switches the minibox Home Manager configuration", () => {
     expect(update("", "minibox-one")).toEqual({ code: 0, calls: [
       "flake update",
+      "build --no-link --max-jobs 2 --cores 20 .#herdr-core",
       'build --no-link --max-jobs 2 --cores 20 .#homeConfigurations."firesquid@minibox-one".activationPackage',
       "run --max-jobs 2 --cores 20 .#home-manager -- switch --flake .#firesquid@minibox-one --max-jobs 2 --cores 20",
+      "build --max-jobs 2 --cores 20 --profile $HOME/.local/state/nix/profiles/herdr-core .#herdr-core",
     ] });
   });
   test("minibox can switch without refreshing inputs", () => {
     const result = update("", "minibox-one", false);
     expect(result.code).toBe(0);
-    expect(result.calls).toHaveLength(2);
-    expect(result.calls[0]).toStartWith("build ");
-    expect(result.calls[1]).toStartWith("run ");
+    expect(result.calls.map((call) => call.split(" ")[0])).toEqual(["build", "build", "run", "build"]);
   });
   test("a failed minibox build never switches the configuration", () => {
     const result = update("build", "minibox-one");

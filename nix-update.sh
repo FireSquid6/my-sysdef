@@ -43,9 +43,15 @@ if [[ "$configuration" == firesquid@mac-mini ]]; then
 elif [[ "$refresh" == true ]]; then
   nix flake update
 fi
+if [[ "$configuration" == firesquid@minibox-one ]]; then
+  nix build --no-link "$@" .#herdr-core
+fi
 if [[ -n "$configuration" ]]; then
   nix build --no-link "$@" ".#homeConfigurations.\"$configuration\".activationPackage"
   nix run "$@" .#home-manager -- switch --flake ".#$configuration" "$@"
+  if [[ "$configuration" == firesquid@minibox-one ]]; then
+    nix build "$@" --profile "$HOME/.local/state/nix/profiles/herdr-core" .#herdr-core
+  fi
 else
   nix build --no-link "$@" ".#$profile"
   nix profile upgrade "$@" "$profile"

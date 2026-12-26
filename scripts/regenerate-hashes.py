@@ -14,6 +14,7 @@ HASH_ASSIGNMENT = re.compile(r'\b(?:hash|npmDepsHash|cargoHash)\s*=\s*"(sha256-[
 # Each list follows the hash assignments' order in its recipe.
 TARGETS = {
     "herdr/default.nix": ["herdr-core.cargoDeps", "herdr-desktop.cargoDeps"],
+    "herdr/browser.nix": ["herdr-browser.nodeModules"],
     "s-nail.nix": ["s-nail.src"],
     "kvantum-tokyo-night.nix": ["kvantum-tokyo-night.src"],
     "global-tools/excalidraw-cli/default.nix": [

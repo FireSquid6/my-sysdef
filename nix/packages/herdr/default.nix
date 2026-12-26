@@ -11,19 +11,17 @@ let
       pname = "herdr-core";
       version = "0.1.23";
       src = packageSources.herdr-core;
-      hash = "sha256-FOWMO4473hR/wqS4P7zgcGMuEMvAkUQc9K47KhzzoK4=";
+      hash = "sha256-IrdZR7+6JldW8pb8sM57vXhGawtdLf9v5aKZ3ZQn488=";
     };
   });
   replaceRequired = from: to: text:
     pkgs.lib.throwIfNot (pkgs.lib.all (needle: pkgs.lib.hasInfix needle text) from)
       "herdr: nixpkgs' postPatch no longer contains one of ${builtins.toJSON from}"
       (pkgs.lib.replaceStrings from to text);
-  browserEnabled = pkgs.stdenv.hostPlatform.system == "x86_64-linux";
-  cef = import "${packageSources.herdr-browser}/nix/cef.nix" { inherit pkgs; };
   desktop = (pkgs.herdr-desktop.override { herdr-core = core; }).overrideAttrs (old: {
     version = "0.1.21";
     src = packageSources.herdr-app;
-    buildInputs = old.buildInputs ++ [ pkgs.aws-lc ] ++ pkgs.lib.optional browserEnabled pkgs.ffmpeg-headless;
+    buildInputs = old.buildInputs ++ [ pkgs.aws-lc ];
     postPatch = replaceRequired
       [ "defaults/frame/settings/main.js" ]
       [ "defaults/frame/settings/pages/updates.js" ]
@@ -37,26 +35,15 @@ let
       pname = "herdr-desktop";
       version = "0.1.21";
       src = packageSources.herdr-app;
-      hash = "sha256-+dg2p5AIYvwrnS30ssc0ZmFpK/XM11ReCEaYCk+iQ8k=";
+      hash = "sha256-o2g+WruMbguDPBnQ27IMEOC1Pc44S6B9Y38xUMiPZeI=";
     };
-  } // pkgs.lib.optionalAttrs browserEnabled {
-    cargoBuildFeatures = (old.cargoBuildFeatures or [ ]) ++ [ "browser" ];
-    env = (old.env or { }) // { CEF_PATH = "${cef.sdk}"; };
-    nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.makeWrapper ];
-    postFixup = (old.postFixup or "") + ''
-      # Point CEF at the staged libcef so it can resolve sibling ICU data.
-      stage="$out/libexec/herdr"
-      mkdir -p "$stage"
-      cp -rL --no-preserve=mode ${cef.runtime}/. "$stage/"
-      test ! -e "$stage/chrome-sandbox"
-      mv "$out/bin/herdr-app" "$stage/herdr-app"
-      patchelf --replace-needed libcef.so "$stage/libcef.so" "$stage/herdr-app"
-      makeWrapper "$stage/herdr-app" "$out/bin/herdr-app" \
-        --set-default HERDR_BROWSER_RUNTIME "$stage"
-    '';
   });
 in
 {
   herdr-core = core;
   herdr-desktop = desktop;
+  herdr-browser = import ./browser.nix {
+    inherit pkgs;
+    source = packageSources.herdr-browser;
+  };
 }

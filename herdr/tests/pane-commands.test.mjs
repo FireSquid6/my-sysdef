@@ -34,9 +34,8 @@ test("menu dismisses before dispatch and delegates workspace confirmation to Her
     ["v", [["pane.split", { direction: "right" }]]],
     ["s", [["pane.split", { direction: "down" }]]],
     ["t", [["tab.new", {}]]],
-    ["b", [["browser.new", { place: "tab" }]]],
-    ["k", [["browser.new", { place: "right" }]]],
-    ["d", [["browser.new", { place: "down" }]]],
+    ["b", [["tty-tabs.browser-tab", {}]]],
+    ["w", [["tty-tabs.browser-window", {}]]],
     ["q", [["space.close", {}]]],
   ]) {
     const { press, calls } = popup();

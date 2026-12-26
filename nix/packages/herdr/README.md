@@ -11,12 +11,18 @@ The workstation profile installs these packages instead of the unmodified
 nixpkgs packages. They are also exposed as `.#herdr-core` and `.#herdr-desktop`.
 Configuration files under `herdr/` still have the same Home Manager ownership.
 
-The x86-64 Linux package enables the optional `browser` feature (native Wayland
-and local spaces only). The locked `herdr-browser` input provides the fork's CEF
-SDK and runtime recipe. Keep it compatible with the `cef` crate when changing
-pins. The launcher supplies the runtime path; no browser sandbox bypass or setuid
-helper is installed. The host must support Chromium sandboxing. In a local
-space, run `herdr-app do browser.new` to open a browser tab.
+`browser.nix` packages `herdr-browser`, `herdr-page` and `herdr-open-url` from
+`firesquid6/herdr-forks` for every x86-64 Linux host. Chrome runs on the computer
+you sit at; its network and its agents are on the workspace's machine. In Herdr,
+**Ctrl+Space** then **b** or **w** opens a tab or window. See the
+[browser README](https://github.com/FireSquid6/herdr-forks/blob/main/browser/README.md).
+
+minibox-one runs Herdr Core without the app. `nix-update.sh` updates its core in
+`~/.local/state/nix/profiles/herdr-core`, which `~/.local/bin/herdr-core` and
+`herdr-core.service` use. The Mac keeps the native Herdr app, which updates itself.
+
+After an update, reopen the app and run `hc server restart` on each machine to
+use the new core. Running programs stay alive.
 
 ## Shared workstation deployment
 
@@ -36,10 +42,10 @@ evaluation if nixpkgs stops containing that path, instead of silently skipping i
 ## Updating
 
 ```sh
-nix flake update herdr-core herdr-app
+nix flake update herdr-core herdr-app herdr-browser
 ```
 
-Update versions in `default.nix` to match each source's Cargo package version.
+The inputs name exact revisions, so change `rev` in `flake.nix` first. Update versions in `default.nix` to match each source's Cargo package version.
 If Cargo dependencies change, run `./regenerate-hashes.sh` from the checkout root.
 It refreshes and verifies all repo-owned package source, Cargo and npm hashes
 against the current pins. Use `./regenerate-hashes.sh -p herdr-desktop` or
