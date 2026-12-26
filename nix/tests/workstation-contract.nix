@@ -14,6 +14,7 @@ pkgs.runCommand "workstation-contract"
     ${pkgs.bash}/bin/bash -n ${bundle}/bin/start-nix-hyprland
     grep -F 'exec /usr/bin/hyprlock' ${bundle}/bin/hyprlock
     grep -F 'unset LD_LIBRARY_PATH LD_PRELOAD' ${bundle}/bin/hyprlock
+    grep -F '__EGL_EXTERNAL_PLATFORM_CONFIG_DIRS' ${bundle}/bin/hyprlock
     grep -F -- '--no-nixgl --path' ${bundle}/bin/start-nix-hyprland
     grep -F 'hyprland.lua' ${bundle}/bin/start-nix-hyprland
     grep -F 'UnsetEnvironment=LD_LIBRARY_PATH' ${bundle}/share/nix-desktop/native-graphics.conf

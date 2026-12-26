@@ -33,10 +33,12 @@ async function decideTitle(ctx: ExtensionContext, title: string, prompt: string,
   const inputTokens = Math.ceil((content.length + TITLE_RULES.length) / 4);
   const cost = (model: NonNullable<ExtensionContext["model"]>) =>
     model.cost.input * inputTokens + model.cost.output * MAX_OUTPUT_TOKENS;
+  const provider = ctx.model?.provider;
+  if (!provider) return;
   const models = ctx.modelRegistry.getAvailable()
-    .filter(model => model.input.includes("text") && Number.isFinite(cost(model)));
+    .filter(model => model.provider === provider && model.input.includes("text") && cost(model) > 0 && Number.isFinite(cost(model)));
   models.sort((left, right) => cost(left) - cost(right));
-  const model = models[0];
+  const model = models[0] ?? ctx.model;
   if (!model) return;
 
   const response = await ctx.modelRegistry.complete(model, {

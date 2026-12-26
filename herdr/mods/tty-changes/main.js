@@ -60,15 +60,18 @@ export default class Changes extends View {
   }
 
   watch(root, cx) {
-    if (this.on || this.watched === root) return;
-    this.watched = root;
+    if (this.on || this.watching?.root === root) return;
+    this.watching?.pending?.cancel();
+    const watch = { root };
+    this.watching = watch;
     cx.spawn(async (cx) => {
       try {
-        while (this.watched === root) {
-          await watchFolder(root);
-          if (this.watched === root) this.refresh(cx);
+        while (this.watching === watch) {
+          watch.pending = watchFolder(root);
+          await watch.pending;
+          if (this.watching === watch) this.refresh(cx);
         }
-      } catch { this.watched = null; }
+      } catch { if (this.watching === watch) this.watching = null; }
     });
   }
 
@@ -78,7 +81,7 @@ export default class Changes extends View {
     if (context !== this.context) {
       this.context = context; this.root = null; this.files = []; this.open = null; this.branch = null; this.upstream = null; this.divergence = ""; this.remoteDiff = false;
       this.ahead = 0; this.behind = 0; this.hasConflicts = false;
-      this.setLines([]); this.message = ""; this.input.set_value(""); this.error = null; this.note = null; this.watched = null; this.closed = false; this.limited = false;
+      this.setLines([]); this.message = ""; this.input.set_value(""); this.error = null; this.note = null; this.watching?.pending?.cancel(); this.watching = null; this.closed = false; this.limited = false;
     }
     if (!cwd) return;
     this.loading = true;
@@ -187,7 +190,7 @@ export default class Changes extends View {
     cx.spawn(async (cx) => {
       try {
         for (const args of [["add", "-A"], ["commit", "-m", message]]) {
-          const r = await exec("git", args, { cwd: root, on });
+          const r = await exec("git", args, { cwd: root, on, timeout: 120000 });
           if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
         }
         if (key() === context) { this.message = ""; this.input.set_value(""); }

@@ -58,7 +58,9 @@ New worktrees live at:
 
 For example, `feature/login` in sysdef becomes
 `~/worktrees/sysdef/feature/login`. Invocation from another linked worktree still
-uses the primary checkout's directory name.
+uses the primary checkout's directory name. If that folder already holds
+checkouts of a different repository with the same directory name, the script uses
+`~/worktrees/<name>-<8-character hash of the primary path>/<branch>` instead.
 
 - Existing local branches retain their commits and tracking settings, even if
   unpublished or different from origin.

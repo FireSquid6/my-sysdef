@@ -31,7 +31,8 @@ export class QuickTerminal {
       // Outside this window, preserve Ctrl+Tab in terminal programs, including
       // programs that negotiate extended keyboard protocols with the core.
       if (f?.terminal) cx.spawn(async () => {
-        await exec("hc", ["keys", f.terminal, "ctrl+tab"]);
+        try { await exec("hc", ["keys", f.terminal, "ctrl+tab"]); }
+        catch (error) { console.error(`Could not forward Ctrl+Tab: ${String(error)}`); }
       });
       return;
     }

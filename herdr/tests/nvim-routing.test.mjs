@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFile, mkdtemp, writeFile, rm } from "node:fs/promises";
 import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 const execute = promisify(execFile);
 const source = await readFile(new URL("../mods/tty-files/nvim.js", import.meta.url), "utf8");
 const filesSource = await readFile(new URL("../mods/tty-files/main.js", import.meta.url), "utf8");
@@ -76,7 +78,7 @@ test("binary files never route; explicit text opening routes but restored previe
 });
 
 test("live Neovim socket discovery and RPC safely open special filenames", async () => {
-  const dir = await mkdtemp("/tmp/opencode/nvim-routing-");
+  const dir = await mkdtemp(join(tmpdir(), "nvim-routing-"));
   const socket = `${dir}/server.sock`, file = `${dir}/a 'quote' | pipe \\ slash\nline.txt`;
   await writeFile(file, "safe text\n");
   // A real PTY exercises Neovim versions whose TUI forks an embedded server.

@@ -8,5 +8,5 @@ for attempt in {1..100}; do
   fi
   sleep 0.1
 done
-notify-send -u critical 'Workspace startup' 'Workspace controller did not become ready. Check its log in $XDG_RUNTIME_DIR/sysdef-workspace-manager.log.'
+notify-send -u critical 'Workspace startup' "Workspace controller did not become ready. Check its log in $XDG_RUNTIME_DIR/sysdef-workspace-manager.log."
 exit 1

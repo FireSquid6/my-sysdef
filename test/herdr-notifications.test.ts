@@ -44,6 +44,7 @@ describe("Herdr desktop notification forwarding", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]?.[0]).toBe("bun");
     expect((calls[0]?.[1] as string[])[0]).toBe("/config with spaces/mods/tty-toast/desktop-notify.ts");
+    expect(JSON.parse((calls[0]?.[1] as string[])[2]!).home).toBe("/config with spaces");
     expect(closed).toEqual(["toast-1"]);
     active = true;
     new Toast().init({}, { spawn() { throw Error("Viewed agent must not dispatch"); } });
@@ -72,14 +73,14 @@ describe("Herdr desktop notification forwarding", () => {
     try {
       const notifyLog = path.join(dir, "notify.json"), actionLog = path.join(dir, "action.json"), release = path.join(dir, "release");
       fs.writeFileSync(path.join(dir, "notify-send"), `#!${process.execPath}\nimport fs from 'node:fs';\nfs.writeFileSync(process.env.NOTIFY_LOG, JSON.stringify(process.argv.slice(2)));\nfor(let i=0; i<500 && !fs.existsSync(process.env.RELEASE); i++) await Bun.sleep(10);\nif(process.env.NOTIFY_EXIT) process.exit(Number(process.env.NOTIFY_EXIT));\nif(fs.existsSync(process.env.RELEASE)) console.log(process.env.ACTION_RESULT ?? 'default');\n`, { mode: 0o755 });
-      fs.writeFileSync(path.join(dir, "herdr-app"), `#!${process.execPath}\nimport fs from 'node:fs'; fs.writeFileSync(process.env.ACTION_LOG, JSON.stringify(process.argv.slice(2)));\n`, { mode: 0o755 });
+      fs.writeFileSync(path.join(dir, "herdr-app"), `#!${process.execPath}\nimport fs from 'node:fs'; fs.writeFileSync(process.env.ACTION_LOG, JSON.stringify([...process.argv.slice(2), process.env.HERDR_APP_HOME]));\n`, { mode: 0o755 });
       const env = { ...process.env, PATH: `${dir}:${process.env.PATH}`, XDG_RUNTIME_DIR: dir, NOTIFY_LOG: notifyLog, ACTION_LOG: actionLog, RELEASE: release, HYPRLAND_INSTANCE_SIGNATURE: "" };
-      const child = Bun.spawn([process.execPath, path.join(mod, "desktop-notify.ts"), "--launch", JSON.stringify(notification(alert, false, null))], { env, stdout: "pipe", stderr: "pipe" });
+      const child = Bun.spawn([process.execPath, path.join(mod, "desktop-notify.ts"), "--launch", JSON.stringify({ ...notification(alert, false, null), home: "/real app home" })], { env: { ...env, HERDR_APP_HOME: "/wrong" }, stdout: "pipe", stderr: "pipe" });
       expect(await child.exited).toBe(0); // Must not wait for a click or a closed toast's task lifetime.
       fs.writeFileSync(release, "");
       for (let i = 0; i < 200 && !fs.existsSync(actionLog); i++) await Bun.sleep(10);
       expect(JSON.parse(fs.readFileSync(notifyLog, "utf8"))).toEqual(notifyArgs(notification(alert, false, null)!));
-      expect(JSON.parse(fs.readFileSync(actionLog, "utf8"))).toEqual(["do", "agent.focus", JSON.stringify(alert.action.args)]);
+      expect(JSON.parse(fs.readFileSync(actionLog, "utf8"))).toEqual(["do", "agent.focus", JSON.stringify(alert.action.args), "/real app home"]);
       fs.rmSync(actionLog);
       const dismissed = Bun.spawn([process.execPath, path.join(mod, "desktop-notify.ts"), "--worker", JSON.stringify(notification(alert, false, null))], { env: { ...env, ACTION_RESULT: "" }, stdout: "pipe", stderr: "pipe" });
       expect(await dismissed.exited).toBe(0);

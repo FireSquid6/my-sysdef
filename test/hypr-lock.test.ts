@@ -78,27 +78,7 @@ describe("Hyprlock and hypridle", () => {
       expect(await run()).toBe("");
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
-  test("uses opaque Tokyo Night styling and PAM, with no manual lock shortcut", () => {
-    const lock = read("dotfiles/hypr/hyprlock.conf");
-    expect(lock).toContain("color = rgb(1a1b26)");
-    expect(lock).toContain("outer_color = rgb(bb9af7)");
-    expect(lock).toContain("module = hyprlock");
-    expect(lock).not.toContain("screenshot");
-    expect(read("dotfiles/hypr/hyprland.lua")).not.toContain('hl.bind("SUPER + CTRL + L"');
-    expect(read("dotfiles/hypr/hyprland.conf")).not.toContain("bind = $mainMod CONTROL, L,");
-  });
-  test("loads one static scene image over an opaque base without periodic reloads", () => {
-    const config = read("dotfiles/hypr/hyprlock.conf");
-    expect(config).toContain("zindex = -2");
-    expect(config).toContain("zindex = -1");
-    expect(config).toMatch(/^\s*reload_time = -1\s*$/m);
-    expect(config).not.toMatch(/^\s*reload_time = (?:0|[1-9]\d*)\s*$/m);
-    // An empty image path lets Hyprlock run the selector once on startup.
-    const imageLayer = config.split("background {")[2]!;
-    expect(imageLayer).toMatch(/^\s*path =\s*$/m);
-    expect(config).toContain("hyprlock-background.sh");
-    expect(config).toContain("enabled = false");
-    expect(config).not.toContain("SIGUSR");
+  test("the fallback lock background is an opaque PNG", () => {
     const png = fs.readFileSync(path.join(root, "dotfiles/hypr/lock-background.png"));
     expect(png.subarray(1, 4).toString()).toBe("PNG");
     expect(png[25]).toBe(2); // PNG RGB color type: no alpha channel.

@@ -17,7 +17,7 @@ fi
 tmux has-session -t "$PROJECT" 2>/dev/null
 
 if [ $? -ne 0 ]; then
-  tmux new-session -d -t "$PROJECT" -c ~/source/"$PROJECT"
+  tmux new-session -d -s "$PROJECT" -c ~/source/"$PROJECT"
 
   tmux rename-window -t "$PROJECT":1 editor
 
@@ -40,5 +40,5 @@ if [[ "$TYPE" == "window" ]]; then
 fi
 
 if [[ "$TYPE" == "attach" ]]; then
-  tmux attach-session-t "$PROJECT"
+  tmux attach-session -t "$PROJECT"
 fi

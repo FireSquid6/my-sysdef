@@ -30,6 +30,15 @@ test("linked worktrees share a cell and clones with the same origin share a row"
   assert.deepEqual(grid.rows[1].cells, [[], [other], []]);
 });
 
+test("ssh URLs with a port group with scp-style remotes of the same repository", async () => {
+  const keys = [];
+  for (const url of ["ssh://git@example.com:22/owner/project.git", "git@example.com:owner/project.git"]) {
+    const exec = async (_command, [sub]) => ({ code: 0, stdout: `${sub === "rev-parse" ? "/x/.git" : url}\n` });
+    keys.push(await gitProject(exec, space("s", null, "/x")));
+  }
+  assert.equal(keys[0].id, keys[1].id);
+});
+
 test("without origin Git worktrees use their common directory; non-Git spaces use their folder", async () => {
   const main = space("main", null, "/src/project");
   const worktree = space("topic", null, "/trees/topic");

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 
 // Bundle only the pure helpers, leaving all GI and reactive runtime externals out
 // of this Node/Bun test process. This does not launch GJS or claim D-Bus names.
@@ -34,7 +34,7 @@ describe("notification presentation and retention", () => {
 // Exercise the exported D-Bus contract with an inert transport, never the user's
 // session bus. The production service code itself is unchanged by this harness.
 const prelude = `
-export const harness = { requests: 0, impl: null, signals: [], timers: new Map(), unowned: 0 };
+export const harness = { requests: 0, impl: null, signals: [], timers: new Map(), unowned: 0, nextTimer: 1 };
 const createState = initial => {
   let value = initial;
   return [() => value, next => value = typeof next === 'function' ? next(value) : next];
@@ -43,11 +43,12 @@ const onCleanup = () => {};
 class Variant { constructor(signature, value) { this.value = value; } deep_unpack() { return this.value; } }
 const GLib = { Variant, PRIORITY_DEFAULT: 0, SOURCE_REMOVE: false,
   source_remove: id => harness.timers.delete(id),
-  timeout_add: (_, ms, callback) => { const id = harness.timers.size + 1; harness.timers.set(id, {ms, callback}); return id; }
+  timeout_add: (_, ms, callback) => { const id = harness.nextTimer++; harness.timers.set(id, {ms, callback}); return id; },
+  timeout_add_seconds: (_, s, callback) => { const id = harness.nextTimer++; harness.timers.set(id, {ms: s * 1000, callback}); return id; }
 };
-const Gio = { BusType: { SESSION: 1 }, BusNameOwnerFlags: { DO_NOT_QUEUE: 4 },
-  bus_own_name: (type, name, flags, acquired, owned) => {
-    harness.requests++; harness.name = name; harness.flags = flags; acquired({}); owned({}); return 1;
+const Gio = { BusType: { SESSION: 1 }, BusNameOwnerFlags: { NONE: 0, ALLOW_REPLACEMENT: 1, REPLACE: 2, DO_NOT_QUEUE: 4 },
+  bus_own_name: (type, name, flags, acquired, owned, lost) => {
+    harness.requests++; harness.name = name; harness.flags = flags; harness.lost = lost; acquired({}); owned({}); return 1;
   },
   bus_unown_name: () => harness.unowned++,
   DBusExportedObject: { wrapJSObject: (xml, impl) => {
@@ -59,6 +60,7 @@ const Gio = { BusType: { SESSION: 1 }, BusNameOwnerFlags: { DO_NOT_QUEUE: 4 },
 const runtime = await import(`data:text/javascript;base64,${Buffer.from(new Bun.Transpiler({ loader: "ts" }).transformSync(prelude + source.replace(/^import .*;\n/gm, ""))).toString("base64")}`);
 
 describe("notification daemon contract with inert D-Bus transport", () => {
+  beforeEach(() => { runtime.harness.timers.clear(); runtime.harness.signals.length = 0; });
   test("construction is inert; start is idempotent and never replaces another daemon", () => {
     const { harness, createNotificationService } = runtime;
     const count = harness.requests;
@@ -67,10 +69,25 @@ describe("notification daemon contract with inert D-Bus transport", () => {
     service.start(); service.start();
     expect(harness.requests).toBe(count + 1);
     expect(harness.name).toBe("org.freedesktop.Notifications");
-    expect(harness.flags).toBe(4);
+    expect(harness.flags & 3).toBe(0);
     service.stop();
     service.start();
     expect(harness.requests).toBe(count + 2);
+    service.stop();
+  });
+  test("waits while another daemon owns the name and reclaims it after the bus disconnects", () => {
+    const { harness, createNotificationService } = runtime;
+    const service = createNotificationService(); service.start();
+    const requests = harness.requests, unowned = harness.unowned;
+    harness.lost({});
+    expect(service.error()).toContain("another daemon");
+    expect(harness.unowned).toBe(unowned);
+    harness.lost(null);
+    expect(service.error()).toContain("disconnected");
+    expect(harness.unowned).toBe(unowned + 1);
+    const retry = [...harness.timers.values()].find((timer: any) => timer.ms === 5000) as any;
+    retry.callback();
+    expect(harness.requests).toBe(requests + 1);
     service.stop();
   });
   test("Notify replaces active IDs, honors expiry and DND, and keeps dismissed history", () => {

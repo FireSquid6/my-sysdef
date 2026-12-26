@@ -6,12 +6,15 @@
   makeWrapper,
   chromium,
 }:
+let
+  version = "2.1.1";
+in
 stdenv.mkDerivation {
   pname = "noteview";
-  version = "2.1.1";
+  inherit version;
   src = fetchurl {
     # Upstream release assets still use the spelling "notesview".
-    url = "https://github.com/FireSquid6/noteview/releases/download/v2.1.1/notesview-linux-x64";
+    url = "https://github.com/FireSquid6/noteview/releases/download/v${version}/notesview-linux-x64";
     hash = "sha256-6jxIBYwWMEwu3Lw72XVDU/TofOMcgrGoLZNnGhJQbq8=";
   };
   dontUnpack = true;

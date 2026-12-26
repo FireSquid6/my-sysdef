@@ -31,10 +31,12 @@ export default class WorkspaceSearch extends View {
       return;
     }
     cx.spawn(async cx => {
-      const result = await hc(["server", "status", "--json"]);
-      if (result.code !== 0) return;
-      this.localName = JSON.parse(result.stdout).core?.name ?? this.localName;
-      cx.notify();
+      try {
+        const result = await hc(["server", "status", "--json"]);
+        if (result.code !== 0) return;
+        this.localName = JSON.parse(result.stdout).core?.name ?? this.localName;
+        cx.notify();
+      } catch (error) { console.error(`Could not read the local core name: ${String(error)}`); }
     });
   }
 

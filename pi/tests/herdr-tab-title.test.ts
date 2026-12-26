@@ -4,7 +4,7 @@ import herdrTabTitle from "../extensions/herdr-tab-title.ts";
 
 const input = { text: "Could you fix the parser?", source: "interactive" };
 
-test("Pi asks the cheapest usable model to keep or rename its own single-Pi tab", async () => {
+test("Pi asks its own provider's cheapest priced model to keep or rename its own single-Pi tab", async () => {
   const events = new Map();
   const api = { on: (name: string, handler: unknown) => events.set(name, handler) };
   const writes: unknown[] = [];
@@ -30,11 +30,13 @@ test("Pi asks the cheapest usable model to keep or rename its own single-Pi tab"
   let answer = "KEEP";
   let splitDuringRequest = false;
   const peer = { terminal: "t44", app: "pi" };
-  const ctx = { mode: "tui", modelRegistry: {
+  const ctx = { mode: "tui", model: { id: "expensive", provider: "chosen", input: ["text"], cost: { input: 10, output: 10 } }, modelRegistry: {
     getAvailable: () => [
-      { id: "expensive", input: ["text"], cost: { input: 10, output: 10 } },
-      { id: "image-only", input: ["image"], cost: { input: 0, output: 0 } },
-      { id: "cheap", input: ["text"], cost: { input: 0.1, output: 0.4 } },
+      { id: "expensive", provider: "chosen", input: ["text"], cost: { input: 10, output: 10 } },
+      { id: "image-only", provider: "chosen", input: ["image"], cost: { input: 0.01, output: 0.01 } },
+      { id: "free-local", provider: "chosen", input: ["text"], cost: { input: 0, output: 0 } },
+      { id: "other-provider", provider: "elsewhere", input: ["text"], cost: { input: 0.01, output: 0.01 } },
+      { id: "cheap", provider: "chosen", input: ["text"], cost: { input: 0.1, output: 0.4 } },
     ],
     complete: async (model, context, options) => {
       requests.push({ model: model.id, input: JSON.parse(context.messages[0].content), options });

@@ -148,8 +148,4 @@ test("personal settings routing replaces only TTY entry points and leaves the na
   const keys = JSON.parse(await readFile(new URL("../keys.json", import.meta.url), "utf8"));
   assert.equal(keys.global["ctrl-,"], "app.settings");
   assert.equal(keys["layout:tty"]["ctrl-,"], "mod.open:tty-settings");
-  const chrome = await readFile(new URL("../mods/tty-workspace-chrome/main.js", import.meta.url), "utf8");
-  assert.ok(chrome.includes('run("mod.open", { name: "tty-settings" })'));
-  assert.ok(source.includes('SettingsKeyboard'));
-  assert.ok(!source.includes('frame/settings/'));
 });

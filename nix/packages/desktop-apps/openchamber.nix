@@ -14,11 +14,14 @@
   procps,
   xdg-utils,
 }:
+let
+  version = "2.0.3";
+in
 buildNpmPackage {
   pname = "openchamber";
-  version = "2.0.3";
+  inherit version;
   src = fetchurl {
-    url = "https://github.com/openchamber/openchamber/releases/download/v2.0.3/openchamber-web-2.0.3.tgz";
+    url = "https://github.com/openchamber/openchamber/releases/download/v${version}/openchamber-web-${version}.tgz";
     hash = "sha256-EGav9Y0C3AB1rttujwptShi0Dmuuq1ZSz4MbKQ9YnbU=";
   };
   nodejs = nodejs_24;
@@ -77,7 +80,7 @@ buildNpmPackage {
     export XDG_CACHE_HOME="$HOME/.cache"
     export XDG_DATA_HOME="$HOME/.local/share"
     mkdir -p "$HOME"
-    timeout 15 "$out/bin/openchamber" --version | grep -Fx '2.0.3'
+    timeout 15 "$out/bin/openchamber" --version | grep -Fx '${version}'
     timeout 15 "$out/bin/openchamber" --help > /dev/null
     cd "$out/lib/openchamber"
     ${nodejs_24}/bin/node --input-type=module -e '

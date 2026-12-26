@@ -4,10 +4,10 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../mods/tty-pane-commands/main.js", import.meta.url), "utf8");
 
-function popup(tabPanes = []) {
+function popup(allPanes = [], current = null) {
   const calls = [];
   const api = {
-    View: class {}, panes: () => tabPanes, props: () => ({ overlay: "prefix" }),
+    View: class {}, panes: () => allPanes, focused: () => current, props: () => ({ overlay: "prefix" }),
     closeOverlay: id => calls.push(["dismiss", id]), run: (...args) => calls.push(args),
   };
   const PaneCommands = new Function(...Object.keys(api), source
@@ -46,15 +46,26 @@ test("menu dismisses before dispatch and delegates workspace confirmation to Her
 });
 
 test("x closes only the focused pane, or its tab if it is the last pane", () => {
-  const focused = { pane: "target", tab: "current", focused: true };
-  const otherTab = { pane: "other", tab: "different" };
-  const split = popup([focused, otherTab, { pane: "split", tab: "current" }]);
+  const current = { space: "s", tab: "current", pane: "target" };
+  const target = { pane: "target", tab: "current", focused: true };
+  const otherTab = { pane: "other", tab: "different", focused: true };
+  const split = popup([otherTab, target, { pane: "split", tab: "current" }], current);
   split.press("x");
   assert.deepEqual(split.calls, [["dismiss", "prefix"], ["pane.close", { pane: "target" }]]);
 
-  const single = popup([focused, otherTab]);
+  const single = popup([otherTab, target, { pane: "split", tab: "different" }], current);
   single.press("x");
   assert.deepEqual(single.calls, [["dismiss", "prefix"], ["tab.close", { id: "current", confirmed: true }]]);
+});
+
+test("x ignores other tabs' focused panes and does nothing without a focused model pane", () => {
+  const lone = { pane: "lone", tab: "background", focused: true };
+  const block = popup([lone], { space: "s", tab: "current", pane: null, terminal: "t1" });
+  block.press("x");
+  assert.deepEqual(block.calls, [["dismiss", "prefix"]]);
+  const none = popup([lone], null);
+  none.press("x");
+  assert.deepEqual(none.calls, [["dismiss", "prefix"]]);
 });
 
 test("unknown and modified keys do not activate actions", () => {

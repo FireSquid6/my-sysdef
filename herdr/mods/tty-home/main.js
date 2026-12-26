@@ -43,7 +43,7 @@ export default class Home extends View {
       if (!space.folder || this.projects.has(key) || (space.machine && offline.has(space.machine))) continue;
       this.projects.set(key, null);
       cx.spawn(async cx => {
-        try { this.projects.set(key, await gitProject(exec, space)); } catch { /* Fall back to the folder. */ }
+        try { this.projects.set(key, await gitProject(exec, space)); } catch { this.projects.delete(key); }
         cx.notify();
       });
     }

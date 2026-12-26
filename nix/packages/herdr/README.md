@@ -28,12 +28,10 @@ The expanded profile is still building, not activated; the installed kotoko
 bundle remains the older Hermes/Herdr profile. No new desktop/GPU tests or
 remote deployment are claimed.
 
-The fork's additional foreground-test scripts have their generated Bash shebangs
-patched to the sandbox Bash. Its interactive SSH/bootstrap test joins nixpkgs'
-two existing remote-bootstrap exclusions: those tests expect to copy the current
-ELF remotely, a path nixpkgs deliberately disables for store-dependent binaries.
-All remaining core/app checks stay enabled. A full build passed for the earlier
-kotoko application-only deployment; that is not a completed expanded-profile build.
+nixpkgs builds both packages with `doCheck = false`, so these recipes carry no
+test-only patches. The desktop recipe still redirects nixpkgs' settings-page
+substitution to the fork's `pages/updates.js`; `replaceRequired` fails the
+evaluation if nixpkgs stops containing that path, instead of silently skipping it.
 
 ## Updating
 

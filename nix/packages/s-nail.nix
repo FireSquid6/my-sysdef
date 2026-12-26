@@ -7,11 +7,14 @@
   ncurses,
   pkg-config,
 }:
+let
+  version = "14.9.25";
+in
 stdenv.mkDerivation {
   pname = "s-nail";
-  version = "14.9.25";
+  inherit version;
   src = fetchurl {
-    url = "https://ftp.sdaoden.eu/s-nail-14.9.25.tar.xz";
+    url = "https://ftp.sdaoden.eu/s-nail-${version}.tar.xz";
     hash = "sha256-IP8FW+mCm2nUbrxADf5RakDSh9fOgQx0NV1r3Boo2Kk=";
   };
   nativeBuildInputs = [ pkg-config ];
@@ -44,7 +47,7 @@ stdenv.mkDerivation {
   installCheckPhase = ''
     runHook preInstallCheck
     test -x "$out/bin/s-nail"
-    "$out/bin/s-nail" -V | grep -F 'v14.9.25'
+    "$out/bin/s-nail" -V | grep -F 'v${version}'
     runHook postInstallCheck
   '';
   meta = {

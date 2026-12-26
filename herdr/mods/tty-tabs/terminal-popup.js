@@ -48,8 +48,13 @@ export class ToolPopup {
     const overlay = openTerminalPopup(terminal, folder, program);
     let result;
     try { result = await waitForExit(terminal); }
-    finally { closeOverlay(overlay); }
-    await core(["rm", terminal]);
+    catch (error) {
+      await core(["kill", terminal]).catch(() => {});
+      throw error;
+    } finally {
+      closeOverlay(overlay);
+      await core(["rm", terminal]).catch(() => {});
+    }
     if (result.exit_code !== 0 && !result.signal) {
       throw new Error(`${program} exited with code ${result.exit_code}. Run it in a terminal for details.`);
     }

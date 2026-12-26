@@ -134,7 +134,7 @@ require("lazy").setup({
   {
     "nvim-treesitter/nvim-treesitter",
     branch = "main",
-    lazy = "false",
+    lazy = false,
   },
 
   "hrsh7th/nvim-cmp",

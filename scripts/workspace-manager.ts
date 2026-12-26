@@ -297,6 +297,7 @@ export class Manager {
 }
 
 async function request(command: string, args: string[]): Promise<unknown> {
+  if (!runtimeBase) throw new Error("XDG_RUNTIME_DIR is not set; the workspace controller socket lives there");
   return new Promise((resolve, reject) => {
     const socket = net.createConnection(socketPath);
     let data = "";
@@ -349,22 +350,30 @@ async function daemon() {
   });
   await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(socketPath, resolve); });
   fs.chmodSync(socketPath, 0o600);
-  await schedule(() => manager.refresh());
   let debounce: ReturnType<typeof setTimeout> | undefined;
-  let events: net.Socket;
+  let events: net.Socket | undefined;
   let stopped = false;
+  const stop = () => { stopped = true; if (debounce) clearTimeout(debounce); events?.destroy(); server.close(); fs.rmSync(socketPath, { force: true }); process.exit(0); };
+  process.on("SIGTERM", stop); process.on("SIGINT", stop);
+  const instance = path.join(runtimeBase, "hypr", signature);
   const connectEvents = () => {
-    events = net.createConnection(path.join(runtimeBase, "hypr", signature, ".socket2.sock"));
+    let pending = "";
+    events = net.createConnection(path.join(instance, ".socket2.sock"));
     events.on("data", chunk => {
-      if (chunk.toString().includes("configreloaded>>")) manager.initial = true;
+      const lines = (pending + chunk.toString()).split("\n");
+      pending = lines.pop() ?? "";
+      if (lines.some(line => line.startsWith("configreloaded>>"))) manager.initial = true;
       if (!debounce) debounce = setTimeout(() => { debounce = undefined; void schedule(() => manager.refresh()); }, 100);
     });
     events.on("error", error => console.error("Hyprland event stream:", error.message));
-    events.on("close", () => { if (!stopped) setTimeout(connectEvents, 1000); });
+    events.on("close", () => {
+      if (stopped) return;
+      if (!fs.existsSync(instance)) stop();
+      else setTimeout(connectEvents, 1000);
+    });
   };
   connectEvents();
-  const stop = () => { stopped = true; if (debounce) clearTimeout(debounce); events?.destroy(); server.close(); fs.rmSync(socketPath, { force: true }); process.exit(0); };
-  process.on("SIGTERM", stop); process.on("SIGINT", stop);
+  void schedule(() => manager.refresh());
 }
 function report(error: unknown) {
   Bun.spawn(["notify-send", "-u", "critical", "Workspace manager", String(error)], { stdout: "ignore", stderr: "ignore" });

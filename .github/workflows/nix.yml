@@ -19,8 +19,11 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
-      - name: Adoption unit tests
-        run: python3 test/prepare_home_test.py
+      - name: Script, AGS and Herdr mod tests
+        run: >-
+          nix shell --inputs-from .
+          nixpkgs-desktop#bun nixpkgs-desktop#nodejs nixpkgs-desktop#git nixpkgs-desktop#python3 nixpkgs-desktop#neovim
+          -c bash -c 'bun install --frozen-lockfile && bun run test'
       - name: Formatting
         run: nix fmt -- --check flake.nix nix/hosts.nix nix/modules/*.nix nix/profiles/*.nix
       - name: Evaluate all systems and package groups

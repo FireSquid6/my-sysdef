@@ -15,9 +15,13 @@ describe("desktop theme propagation", () => {
       fs.symlinkSync(path.join(outside, "gtk.css"), path.join(root, "leaf.css"));
       fs.symlinkSync(path.join(root, "missing"), path.join(root, "dangling"));
       for (const file of ["gtk-4.0/gtk.css", "gtk-4.0/new.ini", "leaf.css", "dangling/new.ini"]) {
-        expect(() => assertNoSymlinks(path.join(root, file))).toThrow("symlink");
+        expect(() => assertNoSymlinks(path.join(root, file), root)).toThrow("symlink");
       }
-      expect(() => assertNoSymlinks(path.join(root, "new/nested/settings.ini"))).not.toThrow();
+      expect(() => assertNoSymlinks(path.join(root, "new/nested/settings.ini"), root)).not.toThrow();
+      const linkedHome = path.join(root, "linked-home");
+      fs.symlinkSync(outside, linkedHome);
+      expect(() => assertNoSymlinks(path.join(linkedHome, ".config/new.ini"), linkedHome)).not.toThrow();
+      expect(() => assertNoSymlinks(path.join(linkedHome, ".config/new.ini"), root)).toThrow("symlink");
       expect(fs.readFileSync(path.join(outside, "gtk.css"), "utf8")).toBe("/* shared */\n");
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
   });

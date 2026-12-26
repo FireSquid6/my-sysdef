@@ -1,6 +1,6 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { closeOverlay, panes, props, run, theme } from "herdr";
+import { closeOverlay, focused, panes, props, run, theme } from "herdr";
 
 const actions = new Map([
   ["escape", ["Cancel"]],
@@ -22,15 +22,15 @@ export default class PaneCommands extends View {
 
   choose(action) {
     const [, command, args = {}] = action;
-    const tabPanes = command === "pane.close" ? panes() : [];
-    const focused = tabPanes.find(pane => pane.focused);
+    const target = command === "pane.close" ? focused() : null;
+    const siblings = target?.pane ? panes().filter(pane => pane.tab === target.tab && pane.pane !== target.pane) : [];
     closeOverlay(props().overlay);
     if (command === "pane.close") {
-      if (!focused) return;
-      if (tabPanes.some(pane => pane.tab === focused.tab && pane.pane !== focused.pane)) {
-        run("pane.close", { pane: focused.pane });
+      if (!target?.pane) return;
+      if (siblings.length) {
+        run("pane.close", { pane: target.pane });
       } else {
-        run("tab.close", { id: focused.tab, confirmed: true });
+        run("tab.close", { id: target.tab, confirmed: true });
       }
     } else if (command) {
       run(command, args);

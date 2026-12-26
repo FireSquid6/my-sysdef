@@ -4,12 +4,15 @@
   fetchurl,
   autoPatchelfHook,
 }:
+let
+  version = "1.0.0";
+in
 stdenv.mkDerivation {
   pname = "mdserve";
-  version = "1.0.0";
+  inherit version;
   # The repository was renamed to noteview; this release still provides mdserve.
   src = fetchurl {
-    url = "https://github.com/FireSquid6/noteview/releases/download/v1.0.0/mdserve-linux-x64";
+    url = "https://github.com/FireSquid6/noteview/releases/download/v${version}/mdserve-linux-x64";
     hash = "sha256-WSmbrM5HL127X43yqQq/kn7hjljSh57gW3mKdZgQw/E=";
   };
   dontUnpack = true;

@@ -10,7 +10,7 @@ export function createWallpaperRenderer(root: string, snapshot: () => WallpaperF
   const [state, setState] = createState({ running: false, error: "" })
   let child: Gio.Subprocess | null = null, stream: Gio.OutputStream | null = null
   let timer = 0, retry = 0, stopped = false, busy = false, last = ""
-  let failures = 0
+  let failures = 0, startedAt = 0
   const close = (output: Gio.OutputStream) => output.close_async(GLib.PRIORITY_DEFAULT, null, (self, result) => { try { self!.close_finish(result) } catch { /* Already closed/exited. */ } })
   function publish() {
     if (stopped || !stream || busy) return
@@ -32,13 +32,14 @@ export function createWallpaperRenderer(root: string, snapshot: () => WallpaperF
     if (stopped || child) return
     try {
       const process = launch()
-      child = process; stream = process.get_stdin_pipe(); last = ""; busy = false
+      child = process; stream = process.get_stdin_pipe(); last = ""; busy = false; startedAt = Date.now()
       setState({ running: true, error: "" }); publish()
       process.wait_async(null, (self, result) => {
         try { self!.wait_finish(result) } catch { /* Report/retry below. */ }
         if (child !== process) return
         child = null; stream = null; last = ""
         if (stopped) return
+        if (Date.now() - startedAt > 60_000) failures = 0
         setState({ running: false, error: "Wallpaper renderer exited; restarting" })
         scheduleRestart()
       })

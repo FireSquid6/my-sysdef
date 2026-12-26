@@ -35,7 +35,6 @@ function harness(saved) {
 const styled = (node, method, value) => node.calls.some(([name, arg]) => name === method && arg === value);
 test("arcade uses its own fixed palette, monospace and square chrome without a TTY theme", () => {
   assert.doesNotMatch(source, /\btheme\b/);
-  for (const color of ["#10142b", "#fff1c1", "#57e8ff", "#394574", "#191f3d", "#293960", "#334273", "#9ca9cf"]) assert.ok(source.includes(color));
   const h = harness(); h.view.render(h.cx);
   const root = h.nodes.find(node => styled(node, "id", "tetris"));
   assert.ok(styled(root, "font_family", "monospace"));

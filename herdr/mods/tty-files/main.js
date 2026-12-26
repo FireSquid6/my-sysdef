@@ -68,12 +68,18 @@ export default class Files extends View {
   }
 
   watch(root, cx) {
-    if (this.on || this.watched === root) return;
-    this.watched = root;
-    const context = this.context;
+    if (this.on || this.watching?.root === root) return;
+    this.watching?.pending?.cancel();
+    const context = this.context, watch = { root };
+    this.watching = watch;
     cx.spawn(async cx => {
-      try { while (this.context === context) { await watchFolder(root); if (this.current(context)) this.refresh(cx); } }
-      catch { if (this.context === context) this.watched = null; }
+      try {
+        while (this.context === context && this.watching === watch) {
+          watch.pending = watchFolder(root);
+          await watch.pending;
+          if (this.watching === watch && this.current(context)) this.refresh(cx);
+        }
+      } catch { if (this.watching === watch) this.watching = null; }
     });
   }
 
@@ -97,7 +103,7 @@ export default class Files extends View {
       const saved = this.saved.get(next);
       this.context = { key: next, cwd, on, space }; this.root = cwd; this.on = on; this.entries = new Map(); this.folders = new Set(saved?.folders);
       this.searching = false; this.count = "";
-      this.pending = new Set(); this.marks = {}; this.show(null); this.watched = null; this.error = null; this.limited = false;
+      this.pending = new Set(); this.marks = {}; this.show(null); this.watching?.pending?.cancel(); this.watching = null; this.error = null; this.limited = false;
       this.loading = false;
       if (saved?.file) this.show(saved.file, cx);
     }

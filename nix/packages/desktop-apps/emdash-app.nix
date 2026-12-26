@@ -1,9 +1,12 @@
 { lib, callPackage }:
+let
+  version = "0.4.16";
+in
 (callPackage ./appimage-package.nix { }) {
   pname = "emdash-app";
-  version = "0.4.16";
+  inherit version;
   mainProgram = "emdash";
-  url = "https://github.com/generalaction/emdash/releases/download/v0.4.16/emdash-x86_64.AppImage";
+  url = "https://github.com/generalaction/emdash/releases/download/v${version}/emdash-x86_64.AppImage";
   hash = "sha256-MFuYEkcQ4jQ18GZT8bUjeS27TxB7zbsy0upo/lKLj8k=";
   desktopFile = "emdash.desktop";
   iconFile = "emdash.png";

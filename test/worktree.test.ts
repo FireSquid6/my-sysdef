@@ -56,6 +56,17 @@ describe("local worktree Git operations", () => {
     expect(m.primary).toBe(repo);
     expect(m.planNew("feature/new", base(undefined, m)).folder).toBe(path.join(home, "worktrees", path.basename(repo), "feature/new"));
   });
+  test("a same-named repository's existing worktree folder is not shared", () => {
+    const repoBase = path.join(home, "worktrees", path.basename(repo));
+    fs.mkdirSync(path.join(repoBase, "main"), { recursive: true });
+    const folder = model().planNew("feature/new", base()).folder;
+    expect(path.dirname(path.dirname(path.dirname(folder)))).toBe(path.join(home, "worktrees"));
+    expect(path.basename(path.dirname(path.dirname(folder)))).toMatch(new RegExp(`^${path.basename(repo).replace(/[^\w]/g, "\\$&")}-[0-9a-f]{8}$`));
+    fs.rmSync(repoBase, { recursive: true });
+    const own = path.join(repoBase, "mine");
+    git(repo, "worktree", "add", "-b", "mine", own);
+    expect(model().planNew("feature/other", base()).folder).toBe(path.join(repoBase, "feature/other"));
+  });
   test("walks out of nested submodules to the outermost parent", () => {
     const inner = path.join(dir, "inner"), middle = path.join(dir, "middle");
     for (const folder of [inner, middle]) {
@@ -182,6 +193,7 @@ describe("local worktree Git operations", () => {
   });
   test("refuses directory collisions and escaping symlink ancestors", () => {
     const target = path.join(home, "worktrees", path.basename(repo));
+    git(repo, "worktree", "add", "-b", "owned", path.join(target, "owned"));
     fs.mkdirSync(path.join(target, "collision"), { recursive: true });
     fs.writeFileSync(path.join(target, "collision", "keep"), "untouched");
     expect(() => model().planNew("collision", base())).toThrow("already exists");

@@ -1,6 +1,9 @@
 # Preserve existing runtimes and data paths while moving unit ownership to Home Manager.
 # Secrets remain in the existing local EnvironmentFile/LoadCredential files.
 { ... }:
+let
+  tailnetAddress = "100.99.29.56";
+in
 {
   systemd.user.services = {
     nanosync-server = {
@@ -92,7 +95,8 @@
       Service = {
         Type = "notify";
         Environment = [ "LD_LIBRARY_PATH=/archive/postgresql/runtime/usr/lib/x86_64-linux-gnu" ];
-        ExecStart = "/archive/postgresql/runtime/usr/lib/postgresql/18/bin/postgres -D /archive/postgresql/data -c listen_addresses=127.0.0.1,10.1.91.38,100.99.29.56 -c port=5432 -c unix_socket_directories=/archive/postgresql/socket";
+        ExecStartPre = "/usr/bin/timeout 80 /bin/sh -c 'until /usr/bin/ip -4 -o addr show | /usr/bin/grep -qF \" ${tailnetAddress}/\"; do /usr/bin/sleep 1; done'";
+        ExecStart = "/archive/postgresql/runtime/usr/lib/postgresql/18/bin/postgres -D /archive/postgresql/data -c listen_addresses=127.0.0.1,${tailnetAddress} -c port=5432 -c unix_socket_directories=/archive/postgresql/socket";
         ExecReload = "/bin/kill -HUP $MAINPID";
         KillMode = "mixed";
         TimeoutStopSec = 120;
@@ -214,7 +218,7 @@
         WorkingDirectory = "/home/firesquid";
         Environment = [ "HOME=/home/firesquid" "HERMES_HOME=/home/firesquid/.hermes" ];
         EnvironmentFile = "/home/firesquid/.hermes/.env";
-        ExecStart = "/home/firesquid/.hermes/hermes-agent/venv/bin/python -m hermes_cli.main dashboard --host 0.0.0.0 --port 9119 --no-open";
+        ExecStart = "/home/firesquid/.hermes/hermes-agent/venv/bin/python -m hermes_cli.main dashboard --host ${tailnetAddress} --port 9119 --no-open";
         Restart = "always";
         RestartSec = 5;
         TimeoutStopSec = 20;
@@ -266,7 +270,7 @@
       Service = {
         Type = "simple";
         EnvironmentFile = "-/home/firesquid/.config/openchamber/startup.env";
-        ExecStart = ''"/usr/bin/node" "/home/firesquid/.bun/install/global/node_modules/@openchamber/web/bin/cli.js" "serve" "--foreground" "--port" "3000" "--lan"'';
+        ExecStart = ''"/usr/bin/node" "/home/firesquid/.bun/install/global/node_modules/@openchamber/web/bin/cli.js" "serve" "--foreground" "--port" "3000" "--host" "${tailnetAddress}"'';
         WorkingDirectory = "/home/firesquid";
         Restart = "always";
         RestartSec = 5;

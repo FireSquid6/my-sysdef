@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 export type Ref = { name: string; ref: string; oid: string; kind: "local" | "origin" | "head" };
 export type Worktree = { path: string; branch?: string; prunable?: string };
@@ -105,9 +106,15 @@ export class WorktreeRepository {
     const checked = line(git(this.root, ["check-ref-format", "--branch", branch])!);
     if (checked !== branch) throw new Error("Branch shorthand is not allowed; enter a literal branch name.");
   }
+  private repositoryFolder(base: string) {
+    const plain = path.join(base, this.name);
+    const used = fs.lstatSync(plain, { throwIfNoEntry: false })?.isDirectory() && fs.readdirSync(plain).length > 0;
+    if (!used || this.worktrees().some(tree => inside(canonical(tree.path), canonical(plain)))) return plain;
+    return `${plain}-${createHash("sha256").update(this.primary).digest("hex").slice(0, 8)}`;
+  }
   private destination(branch: string) {
     const base = path.resolve(this.home, "worktrees");
-    const repoBase = path.join(base, this.name);
+    const repoBase = this.repositoryFolder(base);
     const folder = path.resolve(repoBase, branch);
     if (!inside(folder, repoBase) || !inside(canonical(repoBase), canonical(base)) || !inside(canonical(folder), canonical(repoBase))) {
       throw new Error("Worktree path escapes its repository directory (possibly through a symlink).");

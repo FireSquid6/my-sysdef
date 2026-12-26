@@ -13,4 +13,7 @@
 **/*.log
 **/.DS_Store
 
+/skills/terminal-browser
 /skills/blood
+/skills/synced/
+/skills/.trash/

@@ -1,7 +1,17 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
-docker stop $(docker ps -a -q)
-docker rm $(docker ps -a -q)
+running=$(docker ps -q)
+if [[ -n "$running" ]]; then
+  docker ps --format '  {{.Names}} ({{.Image}})'
+  if [[ "${1:-}" == "--all" ]]; then
+    read -r -p "Stop and remove these running containers too? [y/N] " answer
+    [[ "$answer" == [yY] ]] || exit 1
+    xargs -r docker stop <<<"$running"
+  else
+    echo "Keeping these running containers; pass --all to stop and remove them too."
+  fi
+fi
 
-
-docker rmi $(docker images --filter "dangling=true" -q --no-trunc)
+docker container prune -f
+docker image prune -f

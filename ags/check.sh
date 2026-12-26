@@ -13,6 +13,6 @@ case "${1:-all}" in
   weather) bash "$here/tools/weather-service-smoke.sh" ;;
   caffeine) timeout 15 ags run "$here/tools/caffeine-smoke.ts" --gtk 4 ;;
   layout) ags run "$here/tools/sidebar-layout-smoke.tsx" --gtk 4 ;;
-  all) bash "$here/check.sh" ui; bash "$here/check.sh" services; bash "$here/check.sh" resources; bash "$here/check.sh" weather; bash "$here/check.sh" crops; bash "$here/check.sh" controls; bash "$here/check.sh" renderer ;;
+  all) bash "$here/check.sh" ui; bash "$here/check.sh" services; bash "$here/check.sh" resources; bash "$here/check.sh" weather; bash "$here/check.sh" crops; bash "$here/check.sh" controls; bash "$here/check.sh" renderer; bash "$here/check.sh" caffeine; bash "$here/check.sh" layout ;;
   *) echo 'Usage: check.sh [ui|services|resources|weather|crops|controls|renderer|caffeine|layout|all]' >&2; exit 2 ;;
 esac

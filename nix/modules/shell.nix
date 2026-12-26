@@ -11,11 +11,6 @@ in
         enable = true;
         enableCompletion = true;
         initExtra = builtins.readFile ../../dotfiles/bashrc;
-        profileExtra = ''
-          if [ -n "''${BASH_VERSION:-}" ] && [ -f "$HOME/.bashrc" ]; then
-            . "$HOME/.bashrc"
-          fi
-        '';
       };
       fish = {
         enable = true;

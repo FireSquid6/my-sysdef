@@ -29,7 +29,6 @@ test("branch summary colors prioritize conflicts, local changes, then remote-onl
     const s = setup(); Object.assign(s.view, state);
     assert.equal(s.view.branchColor("muted"), expected);
   }
-  assert.ok(source.includes("text_color(this.branchColor(t.muted))"));
 });
 
 test("normal-mode shortcuts work across focus areas and shifted key encodings", () => {

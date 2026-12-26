@@ -1,8 +1,11 @@
 { lib, callPackage }:
+let
+  version = "2.0.3";
+in
 (callPackage ./appimage-package.nix { }) {
   pname = "openchamber-desktop";
-  version = "2.0.3";
-  url = "https://github.com/openchamber/openchamber/releases/download/v2.0.3/OpenChamber-2.0.3-linux-x86_64.AppImage";
+  inherit version;
+  url = "https://github.com/openchamber/openchamber/releases/download/v${version}/OpenChamber-${version}-linux-x86_64.AppImage";
   hash = "sha256-CjGebfATwexB3PrUhUu5jUSXZmdw3eM6D3zBDF8ZmW0=";
   desktopFile = "openchamber.desktop";
   iconFile = "openchamber.svg";

@@ -49,6 +49,7 @@ export default class Repo extends View {
     this.at = 0; this.note = null; this.count = "";
     if (!this.cache.has(key)) {
       this.cache.set(key, { loading: false, repo: null, lists: [[], [], [], []], details: new Map() });
+      if (this.cache.size > 32) this.cache.delete(this.cache.keys().next().value);
       this.refresh(cx);
     }
   }

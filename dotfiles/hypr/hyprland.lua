@@ -4,7 +4,20 @@ local terminal = "alacritty"
 local fileManager = "dolphin"
 local ags = 'bash "${XDG_CONFIG_HOME:-$HOME/.config}/ags/control.sh" '
 local menu = ags .. "launcher"
-local configRoot = os.getenv("SYSTEM_CONFIG_DIR") or ((os.getenv("HOME") or "/home/firesquid") .. "/my-sysdef")
+local function findConfigRoot()
+    local fromEnv = os.getenv("SYSTEM_CONFIG_DIR")
+    if fromEnv then return fromEnv end
+    local home = os.getenv("HOME") or "/home/firesquid"
+    for _, candidate in ipairs({ home .. "/sysdef", home .. "/my-sysdef" }) do
+        local marker = io.open(candidate .. "/scripts/hypr-startup.sh", "r")
+        if marker then
+            marker:close()
+            return candidate
+        end
+    end
+    return home .. "/sysdef"
+end
+local configRoot = findConfigRoot()
 local scripts = configRoot .. "/scripts"
 
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })

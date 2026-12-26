@@ -7,7 +7,8 @@ function originKey(url) {
     : /^(?:[^/@:]+@)?([^/:]+):(.+)$/.exec(url);
   if (!match) return null;
   const path = match[2].replace(/^\/+|\/+$/g, "").replace(/\.git$/, "");
-  return path ? `git:${match[1].toLowerCase()}/${path}` : null;
+  const host = match[1].replace(/:\d+$/, "").toLowerCase();
+  return path ? `git:${host}/${path}` : null;
 }
 
 export async function gitProject(exec, space) {

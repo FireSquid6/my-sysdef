@@ -22,7 +22,7 @@ Use Git directly. `worktree.ts` is the human-only picker; don't call it, allocat
 
 ## Create only if needed
 
-Use `~/worktrees/<primary-checkout-directory-name>/<branch>` for new checkouts, preserving slashes in the branch name. Check that the normalized path stays under the repository's worktree directory, that resolved ancestors don't escape it via symlinks (and that the repository directory stays under the resolved `~/worktrees`), and that the destination doesn't already exist, even as a dangling symlink. Create only the parent directories, then recheck the path, branch refs, and registrations just before adding. Stop if anything changed. Don't overwrite or force checkout.
+Use `~/worktrees/<primary-checkout-directory-name>/<branch>` for new checkouts, preserving slashes in the branch name. If that repository folder is non-empty but none of this repository's registered worktrees are inside it, another repository with the same directory name owns it: use `~/worktrees/<name>-<first 8 hex characters of sha256(primary checkout path)>/<branch>` instead. Check that the normalized path stays under the repository's worktree directory, that resolved ancestors don't escape it via symlinks (and that the repository directory stays under the resolved `~/worktrees`), and that the destination doesn't already exist, even as a dangling symlink. Create only the parent directories, then recheck the path, branch refs, and registrations just before adding. Stop if anything changed. Don't overwrite or force checkout.
 
 With the operation authorized and the repository selected, use the matching command:
 

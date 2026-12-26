@@ -174,9 +174,8 @@
           ags-desktop = ags.packages.${system}.ags;
         }
         // {
-          home-manager =
-            (if pkgs.stdenv.hostPlatform.isDarwin then home-manager else home-manager-desktop)
-            .packages.${system}.home-manager;
+          home-manager = home-manager.packages.${system}.home-manager;
+          home-manager-desktop = home-manager-desktop.packages.${system}.home-manager;
           default = self.packages.${system}.home-manager;
           blood = pkgs.callPackage ./nix/packages/blood.nix { };
           prepare-home = pkgs.writeShellApplication {

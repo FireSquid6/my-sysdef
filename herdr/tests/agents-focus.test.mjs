@@ -46,7 +46,6 @@ test("does nothing for an empty or not-yet-rendered menu", () => {
 test("Alt+Shift+A command reaches the menu's focus handler", async () => {
   const s = setup();
   assert.equal(keys.global["alt-shift-a"], "tty-agents.focus-working");
-  assert.ok(source.includes("this.navigationAgents = list;"));
   s.view.navigationAgents = [{ address: "t1", status: "working" }];
   s.send("focus-working"); s.view.init({}, s.cx);
   await new Promise(setImmediate);

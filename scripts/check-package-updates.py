@@ -27,7 +27,12 @@ RELEASES = {
         "desktop-apps/openchamber-desktop.nix", "openchamber/openchamber",
         "OpenChamber-{version}-linux-x86_64.AppImage",
     ),
+    "terminal-browser": (
+        "desktop-apps/terminal-browser.nix", "zenbu-labs/terminal-browser", "terminal-browser-linux-x64.tar.gz",
+    ),
+    "electrobun": ("pi-chat-desktop.nix", "blackboardsh/electrobun", "electrobun-core-linux-x64.tar.gz"),
 }
+PIN_PATTERNS = {"pi-chat-desktop.nix": r'\belectrobun\s*=\s*"([^"]+)"'}
 REGISTRIES = {
     "tommy-excalidraw-cli": (
         "global-tools/excalidraw-cli/default.nix",
@@ -43,6 +48,7 @@ REGISTRIES = {
 FLAKE_PACKAGES = {
     "herdr-core": "herdr-core", "herdr-desktop": "herdr-app",
     "hermes": "hermes", "nanosync": "nanosync",
+    "herdr-browser": "herdr-browser", "adm": "adm", "pi": "pi", "pi-chat": "pi-chat",
 }
 PACKAGES = sorted(set(RELEASES) | set(REGISTRIES) | set(FLAKE_PACKAGES)
                   | {"s-nail", "kvantum-tokyo-night"})
@@ -68,7 +74,7 @@ def version_number(version):
 
 def pinned_version(recipe):
     text = (ROOT / "nix/packages" / recipe).read_text()
-    pattern = r'browser-use==([^"\s]+)' if recipe.endswith(".toml") else r'\bversion\s*=\s*"([^"]+)"'
+    pattern = r'browser-use==([^"\s]+)' if recipe.endswith(".toml") else PIN_PATTERNS.get(recipe, r'\bversion\s*=\s*"([^"]+)"')
     match = re.search(pattern, text)
     if not match:
         raise ValueError(f"No pinned version found in {recipe}")

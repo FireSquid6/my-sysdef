@@ -21,12 +21,21 @@ export function updateIni(source: string, section: string, values: Record<string
   return lines.join("\n").trimStart() + "\n";
 }
 
-export function assertNoSymlinks(file: string) {
-  for (let current = path.resolve(file); ; current = path.dirname(current)) {
+export function assertNoSymlinks(file: string, root = os.homedir()) {
+  const top = path.resolve(root);
+  const resolved = path.resolve(file);
+  const inside = resolved.startsWith(top + path.sep);
+  for (let current = resolved; !(inside && current === top); current = path.dirname(current)) {
     if (fs.lstatSync(current, { throwIfNoEntry: false })?.isSymbolicLink())
       throw Error(`Managed symlink: ${current}. Apply its owning configuration instead.`);
     if (path.dirname(current) === current) return;
   }
+}
+
+function writeAtomically(file: string, content: string) {
+  const temp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(temp, content);
+  fs.renameSync(temp, file);
 }
 
 export function themeFiles(configHome: string, home: string, profile: string): Map<string, string> {
@@ -74,9 +83,9 @@ if (import.meta.main) {
   const configHome = process.env.XDG_CONFIG_HOME || path.join(home, ".config");
   const changes = [...themeFiles(configHome, home, profile)].filter(([file, content]) => !fs.existsSync(file) || fs.readFileSync(file, "utf8") !== content);
   // Preflight every destination before the first write, including backup parents.
-  for (const [file] of changes) assertNoSymlinks(file);
+  for (const [file] of changes) assertNoSymlinks(file, home);
   const backup = path.join(process.env.XDG_STATE_HOME || path.join(home, ".local/state"), "sysdef/theme-backups", new Date().toISOString().replaceAll(":", "-"));
-  assertNoSymlinks(backup);
+  assertNoSymlinks(backup, home);
   for (const [file, content] of changes) {
     console.log(`${dryRun ? "Would update" : "Updating"} ${file}`);
     if (dryRun) continue;
@@ -86,7 +95,7 @@ if (import.meta.main) {
       fs.copyFileSync(file, dest);
     }
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, content);
+    writeAtomically(file, content);
   }
   for (const [key, value] of [["gtk-theme", "Tokyonight-Dark"], ["icon-theme", "Qogir-Dark"], ["font-name", "Noto Sans 10"], ["color-scheme", "prefer-dark"]]) {
     if (dryRun) { console.log(`Would set org.gnome.desktop.interface ${key}=${value}`); continue; }

@@ -5,7 +5,7 @@ if tmux has-session -t home 2>/dev/null; then
   exit 0
 fi
 
-tmux new-session -d -t home
+tmux new-session -d -s home
 tmux rename-window -t home:1 htop
 tmux send-keys -t home:htop htop Enter
 
@@ -16,7 +16,7 @@ tmux new-window -t home -n notes-terminal -c ~/notes
 
 tmux select-window -t home:notes
 
-tmux new-session -d -t local-sysdef -c "$SYSTEM_CONFIG_DIR"
+tmux new-session -d -s local-sysdef -c "$SYSTEM_CONFIG_DIR"
 
 tmux rename-window -t local-sysdef:1 editor
 

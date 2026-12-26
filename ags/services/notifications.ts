@@ -54,7 +54,7 @@ export function createNotificationService(): NotificationService {
   const [items, setItems] = createState<Notification[]>([]);
   const [dnd, setDnd] = createState(false);
   const [error, setError] = createState("");
-  let owner = 0;
+  let owner = 0, reclaim = 0;
   let exported: Gio.DBusExportedObject | null = null;
   let nextId = 1;
   const timers = new Map<number, number>();
@@ -79,7 +79,7 @@ export function createNotificationService(): NotificationService {
       if (owner) return;
       setError("");
       owner = Gio.bus_own_name(Gio.BusType.SESSION, "org.freedesktop.Notifications",
-        Gio.BusNameOwnerFlags.DO_NOT_QUEUE,
+        Gio.BusNameOwnerFlags.NONE,
         connection => {
           exported = Gio.DBusExportedObject.wrapJSObject(XML, {
             GetCapabilities: () => ["actions", "body", "persistence"],
@@ -114,14 +114,25 @@ export function createNotificationService(): NotificationService {
             CloseNotification: (id: number) => close(id, 3),
           });
           exported.export(connection, "/org/freedesktop/Notifications");
-        }, () => { setError(""); }, () => {
+        }, () => { setError(""); }, connection => {
           for (const id of timers.keys()) cancel(id);
-          exported?.unexport(); exported = null;
           setItems(list => list.filter(n => !n.transient).map(n => ({ ...n, active: false, popup: false })));
-          setError("Notifications unavailable: another daemon owns the name or the session bus disconnected.");
+          if (connection) {
+            setError("Notifications unavailable: another daemon owns the name; waiting for it to exit.");
+            return;
+          }
+          setError("Notifications unavailable: the session bus disconnected; retrying.");
+          exported?.unexport(); exported = null;
+          if (owner) Gio.bus_unown_name(owner);
+          owner = 0;
+          if (!reclaim) reclaim = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 5, () => {
+            reclaim = 0; service.start(); return GLib.SOURCE_REMOVE;
+          });
         });
     },
     stop() {
+      if (reclaim) GLib.source_remove(reclaim);
+      reclaim = 0;
       for (const id of timers.keys()) cancel(id);
       exported?.unexport(); exported = null;
       if (owner) Gio.bus_unown_name(owner);

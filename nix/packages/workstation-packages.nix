@@ -7,27 +7,6 @@
   personalPackages,
 }:
 let
-  discord =
-    if pkgs.discord.version != "1.0.171" then
-      pkgs.discord
-    else
-      # Backport Nixpkgs #596428 for this pin; remove when updating past it.
-      pkgs.discord.override {
-        unwrappedDiscord =
-          (pkgs.discord.unwrappedDiscord.override {
-            disableUpdates = false;
-            stageModules = "${pkgs.coreutils}/bin/true";
-          }).overrideAttrs
-            (old: {
-              postInstall = (old.postInstall or "") + ''
-                app="$out/opt/Discord"
-                ${pkgs.jq}/bin/jq --arg root "$app/modules" \
-                  '. + { disableUpdater: true, localModulesRoot: $root }' \
-                  "$app/resources/build_info.json" > build_info.json
-                install -m444 build_info.json "$app/resources/build_info.json"
-              '';
-            });
-      };
   gui =
     with pkgs;
     [
@@ -200,7 +179,7 @@ let
   # Stock Nix PAM cannot authenticate safely against Arch's module layout.
   # Keep the host's native, PAM-integrated locker until separately validated.
   nativeEnvironment = ''
-    unset LD_LIBRARY_PATH LD_PRELOAD __EGL_VENDOR_LIBRARY_FILENAMES
+    unset LD_LIBRARY_PATH LD_PRELOAD __EGL_VENDOR_LIBRARY_FILENAMES __EGL_EXTERNAL_PLATFORM_CONFIG_DIRS
     unset GBM_BACKENDS_PATH GBM_BACKEND LIBGL_DRIVERS_PATH
     unset VK_DRIVER_FILES VK_ICD_FILENAMES VK_LAYER_PATH
   '';

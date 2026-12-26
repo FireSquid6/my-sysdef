@@ -11,7 +11,7 @@ export default class Toast extends View {
     if (!message) { closeOverlay(p.overlay); return; }
     cx.spawn(async () => {
       try {
-        const result = await exec("bun", [`${appHome()}/mods/tty-toast/desktop-notify.ts`, "--launch", JSON.stringify(message)], { cwd: appHome() });
+        const result = await exec("bun", [`${appHome()}/mods/tty-toast/desktop-notify.ts`, "--launch", JSON.stringify({ ...message, home: appHome() })], { cwd: appHome() });
         if (result.code !== 0) console.error(`Desktop notification launch failed: ${result.stderr}`);
       } catch (error) { console.error(`Desktop notification launch failed: ${String(error)}`); }
       finally { closeOverlay(p.overlay); }

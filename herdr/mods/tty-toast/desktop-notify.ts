@@ -6,7 +6,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { notifyArgs } from "./notification.js";
 
-type Message = { title: string; body: string; level: string; timeout: number; icon: string | null; action: { name: string; args: Record<string, unknown> } | null };
+type Message = { title: string; body: string; level: string; timeout: number; icon: string | null; action: { name: string; args: Record<string, unknown> } | null; home?: string };
 const macOS = process.platform === "darwin";
 const notificationTool = macOS ? "terminal-notifier" : "notify-send";
 export async function deliver(message: Message) {
@@ -17,7 +17,7 @@ export async function deliver(message: Message) {
   // Notification Center does not return the Freedesktop click action.
   if (!macOS && message.action && output.trim() === "default") {
     // argv and JSON only: titles, bodies, addresses and command args never enter a shell.
-    const action = Bun.spawn(["herdr-app", "do", message.action.name, JSON.stringify(message.action.args)], { stdout: "ignore", stderr: "pipe", env: { ...process.env, HERDR_APP_HOME: path.resolve(import.meta.dir, "../..") } });
+    const action = Bun.spawn(["herdr-app", "do", message.action.name, JSON.stringify(message.action.args)], { stdout: "ignore", stderr: "pipe", env: message.home ? { ...process.env, HERDR_APP_HOME: message.home } : process.env });
     const error = await new Response(action.stderr).text();
     if (await action.exited !== 0) throw Error(`Herdr notification action failed: ${error.trim()}`);
     if (process.env.HYPRLAND_INSTANCE_SIGNATURE && Bun.which("hyprctl")) {

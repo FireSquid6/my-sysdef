@@ -18,9 +18,12 @@ upstream.packages.aarch64-darwin.default.override (
             options:
             fetchPnpmDeps (
               options
-              // lib.optionalAttrs (options.hash == "sha256-K63XPuJtosZQnSNKGCAtfpnRwbKa1+toxZEPMRoExDM=") {
-                hash = "sha256-JjhpuDOffY/o5e2OHZ+xDc+7iraatFwXgu2VTdT/rFw=";
-              }
+              // (
+                if options.hash == "sha256-K63XPuJtosZQnSNKGCAtfpnRwbKa1+toxZEPMRoExDM=" then
+                  { hash = "sha256-JjhpuDOffY/o5e2OHZ+xDc+7iraatFwXgu2VTdT/rFw="; }
+                else
+                  throw "nix/packages/hermes/darwin.nix: Hermes' Linux pnpm hash is now ${options.hash}; rebuild on mac-mini and update both hashes here."
+              )
             );
         }
       );

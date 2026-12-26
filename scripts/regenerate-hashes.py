@@ -26,7 +26,9 @@ TARGETS = {
     "desktop-apps/emdash-app.nix": ["emdash-app.src"],
     "desktop-apps/openchamber-desktop.nix": ["openchamber-desktop.src"],
     "desktop-apps/youtube-music-for-desktop.nix": ["youtube-music-for-desktop.src"],
+    "desktop-apps/terminal-browser.nix": ["terminal-browser.src"],
 }
+DARWIN_ONLY = {"hermes/darwin.nix"}
 
 
 def inventory(root):
@@ -35,6 +37,7 @@ def inventory(root):
         str(path.relative_to(recipes)): HASH_ASSIGNMENT.findall(path.read_text())
         for path in recipes.rglob("*.nix")
         if HASH_ASSIGNMENT.search(path.read_text())
+        and str(path.relative_to(recipes)) not in DARWIN_ONLY
     }
     if found.keys() != TARGETS.keys():
         raise ValueError("Package hash inventory changed; update TARGETS before regenerating.")
