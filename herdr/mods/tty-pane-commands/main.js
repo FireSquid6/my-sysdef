@@ -1,6 +1,6 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { closeOverlay, focused, panes, props, run, theme } from "herdr";
+import { closeOverlay, focused, notify, openOverlay, panes, props, run, shared, theme } from "herdr";
 
 const actions = new Map([
   ["escape", ["Cancel"]],
@@ -9,6 +9,7 @@ const actions = new Map([
   ["t", ["New terminal tab", "tab.new"]],
   ["b", ["New browser tab", "tty-tabs.browser-tab"]],
   ["w", ["New browser window", "tty-tabs.browser-window"]],
+  ["[", ["Vim mode: move, search, copy", "vim"]],
   ["x", ["Close pane or tab", "pane.close"]],
   ["q", ["Close workspace…", "space.close"]],
 ]);
@@ -24,7 +25,9 @@ export default class PaneCommands extends View {
     const target = command === "pane.close" ? focused() : null;
     const siblings = target?.pane ? panes().filter(pane => pane.tab === target.tab && pane.pane !== target.pane) : [];
     closeOverlay(props().overlay);
-    if (command === "pane.close") {
+    if (command === "vim") {
+      this.openVim();
+    } else if (command === "pane.close") {
       if (!target?.pane) return;
       if (siblings.length) {
         run("pane.close", { pane: target.pane });
@@ -34,6 +37,18 @@ export default class PaneCommands extends View {
     } else if (command) {
       run(command, args);
     }
+  }
+
+  openVim() {
+    if (shared("quick.window")) {
+      notify({ title: "Vim mode works in panes, not in the quick terminal", level: "warning" });
+      return;
+    }
+    const current = focused();
+    const terminal = current?.shown ?? current?.terminal;
+    if (!terminal) return;
+    openOverlay({ mod: "tty-vim", props: { terminal }, kind: "popup", frame: "none",
+      width: 380, height: 40, at: { x: 100000, y: 100000 } });
   }
 
   keyDown(event, cx) {

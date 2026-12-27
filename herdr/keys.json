@@ -97,6 +97,10 @@
     "ctrl-shift-/": "tty-help.close",
     "ctrl-shift-?": "tty-help.close"
   },
+  "mod:tty-vim": {
+    "escape": "tty-vim.escape",
+    "ctrl-space": "tty-vim.exit"
+  },
   "mod:tty-changes": {
     "ctrl-tab": "tty-changes.cycle"
   },

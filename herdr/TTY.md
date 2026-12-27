@@ -300,6 +300,7 @@ Press **Ctrl+Space** to see the available actions, then press one key:
 | v / s | Split terminal right / down |
 | t | New terminal tab |
 | b / w | New browser tab / window |
+| [ | Vim mode: move, search and copy (see below) |
 | x | Close the focused pane, or its tab if it is the only pane |
 | q | Close the workspace (Enter confirms; Esc cancels) |
 
@@ -310,6 +311,54 @@ agents can use the pages with `herdr-page`. If another computer has that
 machine's browser, click the notification to move it here. Linux only; the
 machine must be this computer or a plain SSH route. In
 Herdr, closing the last tab also closes its workspace.
+
+## Vim mode
+
+**Ctrl+Space**, then **[** moves around the focused terminal's screen and history
+with Vim keys, like tmux copy mode. The program keeps running and gets no keys.
+The bar at the bottom right shows the mode, counts and search text.
+
+| Key | Action |
+| --- | --- |
+| h j k l, arrows | Move |
+| w b e | Next word, previous word, end of word |
+| 0 ^ $ | Line start, first text, line end |
+| gg / G | Oldest history / last text; `20G` goes to row 20 |
+| Ctrl+u / Ctrl+d | Half a page up / down |
+| f / t + character | To / just before that character in the line |
+| / ? then Enter | Search down / up; n / N repeat it / reverse it |
+| v / V | Select by character / line; press again to stop selecting |
+| y or Enter | Copy to the clipboard and exit |
+| q or Esc | Exit; while typing a search or searching, Esc cancels that first |
+
+Counts work with motions and searches (`5j`, `3w`, `2fx`). Lines the terminal
+wrapped count as one line, except for j and k. Search is plain text, not a regular
+expression, wraps around, and ignores case unless you type a capital. y without a
+selection exits and leaves the clipboard alone. Clicking outside the bar, changing
+pane or tab, or Ctrl+Space also exits. If you entered at the prompt, the view
+returns there; if you had scrolled up, you start and stay in the scrolled view.
+
+Limits:
+
+- No rectangular (Ctrl+v) selection; Herdr has no command for it.
+- The cursor is a one-cell selection, so on Linux moving it also replaces the
+  primary selection (middle-click paste). The normal clipboard changes only on copy.
+- In full-screen programs only the visible screen can be selected.
+- Panes only. In the quick terminal, [ shows a notice. Over other terminal popups
+  (Yazi, Lazygit, child agents) it acts on the pane underneath. Herdr returns the
+  keyboard to a popup's frame, not its terminal, when the Ctrl+Space menu closes.
+
+Implementation notes for `mods/tty-vim`: it is a popup because dialogs dim the
+terminal and Herdr windows do not hold the keyboard. It opens far beyond the
+window's corner, and Herdr moves it onto the status bar. `run()` is asynchronous,
+so the start position is read from the published selection shortly afterwards;
+keys typed meanwhile are kept. Herdr moves the selection with its text when old
+history is dropped, so before each key the cursor follows the published row.
+Searches run in slices to keep the window responsive, and start again if history is
+dropped meanwhile.
+
+Tests: `node --test herdr/tests/vim-mode.test.mjs` and
+`herdr-app check "$PWD/herdr/mods/tty-vim"`.
 
 ## Project picker
 

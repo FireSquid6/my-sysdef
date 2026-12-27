@@ -4,11 +4,13 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../mods/tty-pane-commands/main.js", import.meta.url), "utf8");
 
-function popup(allPanes = [], current = null) {
+function popup(allPanes = [], current = null, quickWindow = null) {
   const calls = [];
   const api = {
     View: class {}, panes: () => allPanes, focused: () => current, props: () => ({ overlay: "prefix" }),
     closeOverlay: id => calls.push(["dismiss", id]), run: (...args) => calls.push(args),
+    shared: key => key === "quick.window" ? quickWindow : null,
+    openOverlay: spec => calls.push(["open", spec.mod, spec.kind, spec.props]), notify: note => calls.push(["notify", note.level]),
   };
   const PaneCommands = new Function(...Object.keys(api), source
     .replace(/^import .*;$/gm, "").replace("export default class", "return class"))(...Object.values(api));
@@ -65,6 +67,21 @@ test("x ignores other tabs' focused panes and does nothing without a focused mod
   const none = popup([lone], null);
   none.press("x");
   assert.deepEqual(none.calls, [["dismiss", "prefix"]]);
+});
+
+test("[ opens vim mode on the terminal shown in the focused pane", () => {
+  for (const [current, expected] of [
+    [{ terminal: "t1", shown: null }, [["open", "tty-vim", "popup", { terminal: "t1" }]]],
+    [{ terminal: "t1", shown: "t2" }, [["open", "tty-vim", "popup", { terminal: "t2" }]]],
+    [{ terminal: null, shown: null }, []],
+  ]) {
+    const { press, calls } = popup([], current);
+    press("[");
+    assert.deepEqual(calls, [["dismiss", "prefix"], ...expected]);
+  }
+  const quick = popup([], { terminal: "t1" }, { terminal: "quick" });
+  quick.press("[");
+  assert.deepEqual(quick.calls, [["dismiss", "prefix"], ["notify", "warning"]]);
 });
 
 test("unknown and modified keys do not activate actions", () => {

@@ -52,7 +52,7 @@ test("help-local bracket routing is ahead of text entry and help capture is rese
 
 test("sandbox-local context modules match the maintained helper", async () => {
   const source = await readFile(new URL("../mods/tty-help/context.js", import.meta.url), "utf8");
-  for (const name of ["tty-tabs", "tty-files", "tty-changes", "tty-repo", "source-picker", "tty-picker", "tty-menu", "tty-new-menu", "tty-prompt", "tty-confirm", "tty-machine-add", "tty-worktree", "tty-arcade", "tty-zachtronics", "tty-minesweeper", "tty-solitaire", "tty-tetris", "tty-2048", "tty-breakout"]) {
+  for (const name of ["tty-tabs", "tty-files", "tty-changes", "tty-repo", "source-picker", "tty-picker", "tty-menu", "tty-new-menu", "tty-prompt", "tty-confirm", "tty-machine-add", "tty-worktree", "tty-arcade", "tty-zachtronics", "tty-minesweeper", "tty-solitaire", "tty-tetris", "tty-2048", "tty-breakout", "tty-vim"]) {
     assert.equal(await readFile(new URL(`../mods/${name}/help-context.js`, import.meta.url), "utf8"), source, name);
   }
 });
