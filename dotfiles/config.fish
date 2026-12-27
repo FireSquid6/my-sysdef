@@ -6,6 +6,7 @@ set -e fish_key_bindings default
 if test -d "$HOME/.nix-profile/bin"
   fish_add_path --prepend --global --move "$HOME/.nix-profile/bin"
 end
+fish_add_path --append --path /nix/var/nix/profiles/default/bin
 
 if status is-interactive
   # Keep the connected host in the terminal title, including over SSH. Hyprland

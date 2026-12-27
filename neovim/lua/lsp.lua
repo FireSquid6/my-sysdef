@@ -35,7 +35,17 @@ vim.lsp.config("tailwindcss", {
 	filetypes = { "html", "css", "typescriptreact" },
 })
 
+vim.filetype.add({ extension = { blood = "blood" } })
+
+vim.lsp.config("blood", {
+	cmd = { "blood", "lsp" },
+	filetypes = { "blood" },
+	root_markers = { { "package.blood", "workspace.blood" } },
+	capabilities = require("cmp_nvim_lsp").default_capabilities(),
+})
+
 vim.lsp.enable({
+	"blood",
 	"pyright",
 	"vtsls",
 	"rust_analyzer",
