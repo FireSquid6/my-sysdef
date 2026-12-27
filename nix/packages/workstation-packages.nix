@@ -61,6 +61,7 @@ let
     gh-dash
     personalPackages.nanosync
     personalPackages.adm
+    personalPackages.herdr-cef
     personalPackages.pi
     personalPackages.pi-chat
     personalPackages.pi-chat-desktop

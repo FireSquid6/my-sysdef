@@ -45,6 +45,13 @@ test-only patches. The desktop recipe still redirects nixpkgs' settings-page
 substitution to the fork's `pages/updates.js`; `replaceRequired` fails the
 evaluation if nixpkgs stops containing that path, instead of silently skipping it.
 
+## Embedded browser
+
+The Linux workstation launcher defaults browser panes to `herdr-cef`, built
+from the desktop pin with the browser pin's CEF SDK and runtime. The client
+needs a working Chromium sandbox. To use Chrome instead, quit Herdr and run
+`HERDR_BROWSER_ENGINE=chrome herdr-app`. Standalone windows always use Chrome.
+
 ## Updating
 
 ```sh
@@ -62,7 +69,7 @@ nix build --no-link --impure --expr \
   '(builtins.getFlake (toString ./.)).packages.x86_64-linux.herdr-core.cargoDeps'
 nix build --no-link --impure --expr \
   '(builtins.getFlake (toString ./.)).packages.x86_64-linux.herdr-desktop.cargoDeps'
-nix build --no-link .#herdr-core .#herdr-desktop
+nix build --no-link .#herdr-core .#herdr-desktop .#herdr-browser .#herdr-cef
 nix build --no-link .#checks.x86_64-linux.desktop-contract
 ```
 

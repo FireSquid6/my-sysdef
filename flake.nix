@@ -12,11 +12,11 @@
       inputs.nixpkgs.follows = "nixpkgs-desktop";
     };
     herdr-app = {
-      url = "git+https://github.com/firesquid6/herdr-app?ref=master&rev=d6fb34cdbd0fc4a865a2916c0907f2e7043b993c&submodules=1";
+      url = "git+https://github.com/firesquid6/herdr-app?ref=master&rev=af41775bb8af788fd822dbb0c64c89a4fd4d50f5&submodules=1";
       flake = false;
     };
     herdr-browser = {
-      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=2eef655d5cd85de3a9e0b7126b831067c72cc249";
+      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=2a8ff660e99e3311b5705ed87b1713a281084939";
       flake = false;
     };
     herdr-core = {

@@ -1,6 +1,10 @@
 import { Buffer } from "buffer";
 import { connect } from "net";
-import { exec, hc, home } from "herdr";
+import * as herdr from "herdr";
+
+const { exec, hc, home } = herdr;
+export const SURFACES = 1;
+export const showsSurfaces = () => herdr.browserSurfaces?.() === SURFACES;
 
 const HELD_ELSEWHERE = 3;
 
@@ -13,7 +17,6 @@ export function sshOptions(machine, homeDirectory) {
 }
 
 async function host(name) {
-  if (!name) return [];
   const result = await hc(["machine", "ls", "--json"]);
   if (result.code !== 0) throw new Error(result.stderr || "Could not list machines");
   const machine = JSON.parse(result.stdout).machines?.find(machine => machine.name === name);
@@ -32,7 +35,7 @@ function join(first, second) {
 export class HeldElsewhere extends Error {}
 
 export async function launch(machine, takeOver) {
-  const args = ["pane", ...await host(machine), ...(takeOver ? ["--take-over"] : [])];
+  const args = ["pane", ...(showsSurfaces() ? ["--surfaces"] : []), ...(machine ? await host(machine) : []), ...(takeOver ? ["--take-over"] : [])];
   const result = await exec("herdr-browser", args, { timeout: 90_000 });
   const reason = result.stderr.trim().replace(/^herdr-browser: /, "");
   if (result.code === HELD_ELSEWHERE) throw new HeldElsewhere(reason.replace(/ Use --take-over.*$/, ""));
@@ -41,7 +44,8 @@ export async function launch(machine, takeOver) {
 }
 
 export class Connection {
-  constructor(socket, token) {
+  constructor(socket, token, surfaces = false) {
+    this.surfaces = surfaces;
     this.socket = socket;
     this.token = token;
     this.unread = new Uint8Array(0);
@@ -51,8 +55,8 @@ export class Connection {
   }
 
   static async start(machine, takeOver) {
-    const { port, token } = await launch(machine, takeOver);
-    return new Connection(await connect("127.0.0.1", port), token);
+    const { port, token, surfaces } = await launch(machine, takeOver);
+    return new Connection(await connect("127.0.0.1", port), token, surfaces === SURFACES);
   }
 
   async next() {

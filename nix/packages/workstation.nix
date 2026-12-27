@@ -38,6 +38,7 @@ let
     exec ${gl} ${applications.hermes}/bin/hermes-desktop --class=com.nousresearch.hermes --use-angle=gl --disable-features=Vulkan "$@"
   '';
   herdr = pkgs.writeShellScript "workstation-herdr-app" ''
+    export HERDR_BROWSER_ENGINE="''${HERDR_BROWSER_ENGINE:-cef}"
     exec ${vulkan} ${applications.herdr-desktop}/bin/herdr-app "$@"
   '';
 in

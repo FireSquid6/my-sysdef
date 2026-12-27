@@ -35,13 +35,31 @@ let
       pname = "herdr-desktop";
       version = "0.1.21";
       src = packageSources.herdr-app;
-      hash = "sha256-o2g+WruMbguDPBnQ27IMEOC1Pc44S6B9Y38xUMiPZeI=";
+      hash = "sha256-436DZAhMyiZ6SVtEZAmQ7tA7EAPIPMR4IydQrI3pWds=";
     };
   });
 in
 {
   herdr-core = core;
   herdr-desktop = desktop;
+  herdr-cef = let
+    cef = import "${packageSources.herdr-browser}/nix/cef.nix" { inherit pkgs; };
+  in pkgs.rustPlatform.buildRustPackage {
+    pname = "herdr-cef";
+    version = "0.1.0";
+    inherit (desktop) src cargoDeps;
+    cargoBuildFlags = [ "-p" "herdr-cef" ];
+    cargoTestFlags = [ "-p" "herdr-cef" ];
+    nativeBuildInputs = [ pkgs.cmake pkgs.pkg-config ];
+    buildInputs = [ pkgs.aws-lc ];
+    dontUseCmakeConfigure = true;
+    CEF_PATH = cef.sdk;
+    HERDR_CEF_RUNTIME = cef.runtime;
+    doInstallCheck = true;
+    installCheckPhase = ''
+      "$out/bin/herdr-cef" --notices > /dev/null
+    '';
+  };
   herdr-browser = import ./browser.nix {
     inherit pkgs;
     source = packageSources.herdr-browser;

@@ -1,8 +1,9 @@
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, Button, Input, InputState } from "gpui-base";
 import { readFile, unlink } from "fs/promises";
-import { appHome, checking, exec, focused, nextCommand, panes, props, run, theme } from "herdr";
-import { Connection, HeldElsewhere } from "./connection.js";
+import * as herdr from "herdr";
+import { appHome, checking, exec, focused, nextCommand, panes, props, run, theme, window as appWindow } from "herdr";
+import { Connection, HeldElsewhere, SURFACES } from "./connection.js";
 
 const KEPT = 3;
 const claimed = new Map();
@@ -27,10 +28,11 @@ export default class BrowserPane extends View {
       this.send({ type: "navigate", url: this.address.value() });
       this.tabs = [];
       this.editing = false;
-      this.handle.focus();
+      this.takeKeyboard();
       cx.notify();
     });
     this.reply = InputState.new({ placeholder: "" });
+    this.reply.on("submit", () => this.answer(true));
     this.page = { url: "", title: "", loading: false, back: false, forward: false };
     this.frames = [];
     this.tabs = [];
@@ -61,8 +63,8 @@ export default class BrowserPane extends View {
     cx.notify();
     cx.spawn(async cx => {
       try {
-        const [connection, scale] = await Promise.all([Connection.start(this.given.machine, takeOver), this.measureScale(cx)]);
-        this.scale = scale;
+        const connection = await Connection.start(this.given.machine, takeOver);
+        this.scale = connection.surfaces ? 1 : await this.measureScale(cx);
         this.connection = connection;
         this.greet();
         this.connecting = false;
@@ -70,6 +72,8 @@ export default class BrowserPane extends View {
       } catch (error) {
         if (this.connection) this.connection.open = false;
         this.connection = null;
+        if (this.surface && this.here()) this.handle.focus();
+        this.surface = null;
         this.connecting = false;
         if (this.state !== "gone") {
           this.state = error instanceof HeldElsewhere ? "held" : "failed";
@@ -101,6 +105,7 @@ export default class BrowserPane extends View {
     this.send({
       type: "hello", token: this.connection.token, id: this.id, home: appHome(), ...this.size, scale: this.scale,
       url: window.localStorage.getItem("url") ?? this.given.url, target: this.given.target,
+      ...(this.connection.surfaces ? { surfaces: SURFACES } : {}),
     });
   }
 
@@ -115,6 +120,11 @@ export default class BrowserPane extends View {
         this.unseen = message.frame;
         this.state = "open";
         break;
+      case "surface":
+        if (message.version !== SURFACES || message.pane !== this.id) throw new Error("The browser speaks a different version of Herdr's pane protocol.");
+        this.surface = { handle: message.handle, pane: message.pane, generation: message.generation };
+        this.state = "open";
+        break;
       case "page":
         this.page = message;
         if (message.url) { window.localStorage.setItem("url", message.url); this.tabs = []; }
@@ -125,8 +135,10 @@ export default class BrowserPane extends View {
       case "cursor": this.cursor = message.cursor; break;
       case "clipboard": cx.write_to_clipboard(message.text); return;
       case "dialog":
+        if (this.dialog && !message.dialog) this.takeKeyboard();
         this.dialog = message.dialog;
         this.reply.set_value(message.dialog?.value ?? "");
+        if (message.dialog && this.here()) message.dialog.kind === "prompt" ? this.reply.focus() : this.handle.focus();
         break;
       case "opened":
         run("tab.new", { mod: "browser-pane", props: { id: `${this.id.slice(0, 20)}-${message.target.slice(0, 32)}`, machine: this.given.machine, target: message.target } });
@@ -153,8 +165,18 @@ export default class BrowserPane extends View {
   }
 
   takeKeyboard() {
-    this.handle.focus();
+    if (this.surface) this.keyboard = Date.now();
+    else this.handle.focus();
     this.learnPane();
+  }
+
+  here() {
+    return this.pane !== undefined && focused()?.pane === this.pane;
+  }
+
+  answer(accept) {
+    if (!this.dialog) return;
+    this.send({ type: "answer", accept, ...(this.dialog.kind === "prompt" ? { text: this.reply.value() } : {}) });
   }
 
   learnPane() {
@@ -177,18 +199,27 @@ export default class BrowserPane extends View {
 
   keyDown(event, cx) {
     const { control, platform, alt, shift } = event.modifiers;
-    const command = control || platform;
+    const mac = appWindow()?.platform === "macos";
+    const command = mac ? platform : control || platform;
     cx.stop_propagation();
+    if (this.dialog) {
+      if (event.key === "enter") this.answer(true);
+      if (event.key === "escape") this.answer(false);
+      return;
+    }
+    if (event.key === "enter" && ["failed", "held"].includes(this.state)) return this.connect(cx, this.state === "held");
+    if (event.key === "enter" && this.page.crashed) return this.send({ type: "reload" });
     if (command && !alt && !shift && event.key === "l") return this.address.focus();
     if (command && !alt && event.key === "r" || event.key === "f5") return this.send({ type: "reload" });
-    if (alt && event.key === "left") return this.send({ type: "back" });
-    if (alt && event.key === "right") return this.send({ type: "forward" });
+    if (mac ? command && !alt && event.key === "[" : alt && event.key === "left") return this.send({ type: "back" });
+    if (mac ? command && !alt && event.key === "]" : alt && event.key === "right") return this.send({ type: "forward" });
     if (command && !alt && event.key === "v") {
       const text = cx.read_from_clipboard();
       if (text) this.send({ type: "text", text });
       return;
     }
     if (command && !alt && (event.key === "c" || event.key === "x")) return this.send({ type: "copy", cut: event.key === "x" });
+    if (this.surface) return;
     this.send({ type: "key", down: true, key: event.key, text: event.key_char, held: event.is_held, modifiers: event.modifiers });
   }
 
@@ -220,6 +251,12 @@ export default class BrowserPane extends View {
     return box.child(this.problem ?? "The browser stopped.").child(this.action("again", "Open again", cx => this.connect(cx)));
   }
 
+  crash() {
+    const colors = theme();
+    return v_flex().absolute().inset_0().bg(colors.surface).items_center().justify_center().gap(12).p(24).text_size(13).text_color(colors.muted)
+      .child(this.page.error).child(this.action("reload-page", "Reload", () => { this.send({ type: "reload" }); this.takeKeyboard(); }));
+  }
+
   action(id, label, act) {
     const colors = theme();
     return Button.new(id).px(14).py(6).rounded(6).bg(colors.selected).text_color(colors.foreground).child(label).on_click((_event, cx) => act(cx));
@@ -237,14 +274,19 @@ export default class BrowserPane extends View {
   question() {
     const colors = theme();
     const { kind, message } = this.dialog;
-    const answer = accept => this.send({ type: "answer", accept, ...(kind === "prompt" ? { text: this.reply.value() } : {}) });
     return div().absolute().inset_0().bg("#00000066").flex().justify_center().items_start().pt(40)
       .child(v_flex().w(380).p(16).gap(12).rounded(8).bg(colors.popover).border_1().border_color(colors.border).text_size(13)
         .child(div().text_color(colors.foreground).child(kind === "beforeunload" ? "Leave this page? Changes may not be saved." : message))
         .children(kind === "prompt" ? [div().h(28).px(8).rounded(5).bg(colors.raised).child(Input.new(this.reply).size_full())] : [])
         .child(h_flex().gap(8).justify_end()
-          .children(kind === "alert" ? [] : [this.action("no", "Cancel", () => answer(false))])
-          .child(this.action("yes", kind === "beforeunload" ? "Leave" : "OK", () => answer(true)))));
+          .children(kind === "alert" ? [] : [this.action("no", "Cancel", () => this.answer(false))])
+          .child(this.action("yes", kind === "beforeunload" ? "Leave" : "OK", () => this.answer(true)))));
+  }
+
+  native(covered) {
+    return div().id("page").relative().size_full().overflow_hidden().track_focus(this.handle)
+      .on_key_down((event, cx) => this.keyDown(event, cx))
+      .child(herdr.BrowserSurface.new("page-surface", { ...this.surface, keyboard: this.keyboard ?? 0, covered }));
   }
 
   picture() {
@@ -270,16 +312,18 @@ export default class BrowserPane extends View {
       this.unseen = null;
       this.send({ type: "shown", frame });
     }
-    const covered = this.state === "open" ? (this.dialog ? this.question() : this.tabs.length ? this.openTabs() : null) : this.message();
+    const crashed = this.state === "open" && this.page.crashed;
+    const covered = this.state !== "open" ? this.message() : crashed ? this.crash() : this.dialog ? this.question() : this.tabs.length ? this.openTabs() : null;
     return v_flex().size_full().bg(theme().surface)
       .child(this.toolbar())
+      .children(this.page.error && !crashed ? [div().flex_none().px(12).py(6).text_size(12).text_color(theme().blocked).child(this.page.error)] : [])
       .child(div().id("view").relative().flex_1().min_h(0).w_full()
         .on_size_change((size, cx) => {
           this.size = { width: Math.max(1, Math.round(size.width)), height: Math.max(1, Math.round(size.height)) };
           this.greet();
           cx.notify();
         })
-        .child(this.picture())
+        .child(this.surface ? this.native(covered !== null) : this.picture())
         .children(covered ? [covered] : []));
   }
 }

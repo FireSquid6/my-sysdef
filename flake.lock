@@ -131,18 +131,18 @@
     "herdr-app": {
       "flake": false,
       "locked": {
-        "lastModified": 1797880827,
-        "narHash": "sha256-y/JwMycN1EcVyDeFbpdTaUdxbOUYp76jHacVb+HQ7fM=",
+        "lastModified": 1798349634,
+        "narHash": "sha256-v6Q4A6G5aROPx/+ntz/MVRomPYT+Ny+zTK6ctNlWF/0=",
         "ref": "master",
-        "rev": "d6fb34cdbd0fc4a865a2916c0907f2e7043b993c",
-        "revCount": 758,
+        "rev": "af41775bb8af788fd822dbb0c64c89a4fd4d50f5",
+        "revCount": 759,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/firesquid6/herdr-app"
       },
       "original": {
         "ref": "master",
-        "rev": "d6fb34cdbd0fc4a865a2916c0907f2e7043b993c",
+        "rev": "af41775bb8af788fd822dbb0c64c89a4fd4d50f5",
         "submodules": true,
         "type": "git",
         "url": "https://github.com/firesquid6/herdr-app"
@@ -151,17 +151,17 @@
     "herdr-browser": {
       "flake": false,
       "locked": {
-        "lastModified": 1798311935,
-        "narHash": "sha256-vJG2P2240kNkswzgPi3W56bD3TwC8rlzcJ9C0mISy2w=",
+        "lastModified": 1798349636,
+        "narHash": "sha256-xAp0EfoY3UGueZxXstmE5vFjMANwdYqE5B4id5ng77E=",
         "ref": "main",
-        "rev": "2eef655d5cd85de3a9e0b7126b831067c72cc249",
-        "revCount": 427,
+        "rev": "2a8ff660e99e3311b5705ed87b1713a281084939",
+        "revCount": 429,
         "type": "git",
         "url": "https://github.com/FireSquid6/herdr-forks"
       },
       "original": {
         "ref": "main",
-        "rev": "2eef655d5cd85de3a9e0b7126b831067c72cc249",
+        "rev": "2a8ff660e99e3311b5705ed87b1713a281084939",
         "type": "git",
         "url": "https://github.com/FireSquid6/herdr-forks"
       }
