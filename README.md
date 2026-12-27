@@ -80,14 +80,21 @@ window closing, terminal launching and the non-TTY guard under Xvfb.
 
 ## Nanosync
 
-Nanosync is pinned from `github:firesquid6/nanosync` in `flake.lock` and installed
-on minibox-one and both workstations. Upstream currently packages x86-64 Linux
-only; the portable ARM example does not include it. On desktop and deisslaptop,
-the Home Manager `nanosync-notes.service` continuously syncs `~/notes` using
-`~/.nanosync` client state, independently of Hyprland. Enroll the local notes
-binding before starting the service. Check it with
-`systemctl --user status nanosync-notes.service` or
-`journalctl --user -u nanosync-notes.service`.
+Nanosync is pinned from `github:firesquid6/nanosync` in `flake.lock`. The CLI and
+desktop variant (`nanosync-desktop`) is installed on minibox-one and both
+workstations; open the app with `nanosync desktop`. Upstream currently packages
+x86-64 Linux only; the portable ARM example does not include it.
+
+`nanosync.service` runs one client daemon per machine and syncs every connected
+folder. Client state is `~/.nanosync` on desktop and deisslaptop. On minibox-one it
+is `~/.local/share/nanosync-documents`, so pass
+`--client-dir ~/.local/share/nanosync-documents` to client and desktop commands there.
+Check it with `nanosync client status` or `journalctl --user -u nanosync.service`.
+
+Folders connected before the daemon existed start paused. After the first start,
+resume each one with `nanosync client vaults resume --path ~/notes`.
+On a workstation that ran `nanosync-notes.service`, stop and disable that unit
+before starting the daemon.
 Existing vault bindings, credentials and runtime data remain unmanaged.
 
 The upstream repository is private. On each host, grant Nix GitHub access before

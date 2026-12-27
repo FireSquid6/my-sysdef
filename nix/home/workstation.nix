@@ -23,10 +23,10 @@
   ];
   home.sessionPath = lib.mkBefore [ "${config.home.homeDirectory}/.nix-profile/bin" ];
   targets.genericLinux.enable = true;
-  systemd.user.services.nanosync-notes = {
-    Unit.Description = "Nanosync two-way notes vault synchronization";
+  systemd.user.services.nanosync = {
+    Unit.Description = "Nanosync client daemon";
     Service = {
-      ExecStart = "%h/.nix-profile/bin/nanosync client sync --client-dir %h/.nanosync --path %h/notes --watch --non-interactive";
+      ExecStart = "%h/.nix-profile/bin/nanosync client daemon --client-dir %h/.nanosync --non-interactive";
       Restart = "always";
       RestartSec = 5;
       TimeoutStopSec = 120;

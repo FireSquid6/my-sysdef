@@ -14,7 +14,7 @@ assert pkgs.lib.hasInfix "/bin/alacritty &" home.xsession.initExtra;
 assert pkgs.lib.all (name:
   home.systemd.user.services.${name}.Install.WantedBy == [ "default.target" ]
 ) [
-  "nanosync-server" "nanosync-notes" "nanosync-documents" "noteview"
+  "nanosync-server" "nanosync" "noteview"
   "postgresql" "simplex-chat" "webfs" "wttr-in" "service-display" "herdr-core"
   "hermes-dashboard" "hermes-gateway" "openchamber" "notes-assistant"
 ];
@@ -24,6 +24,8 @@ assert pkgs.lib.all (service:
   !(pkgs.lib.hasInfix "0.0.0.0" command || pkgs.lib.hasInfix "--lan" command || pkgs.lib.hasInfix "10.1.91." command)
 ) (builtins.attrValues home.systemd.user.services);
 assert !(home.systemd.user.services ? vaultwarden);
+assert !(home.systemd.user.services ? nanosync-notes || home.systemd.user.services ? nanosync-documents);
+assert pkgs.lib.hasInfix "/bin/nanosync client daemon --client-dir " (toString home.systemd.user.services.nanosync.Service.ExecStart);
 assert home.systemd.user.services.cfbdb-backup.Unit.Requires == [ "postgresql.service" ];
 assert pkgs.lib.hasPrefix "/nix/store/" (builtins.head home.systemd.user.services.cfbdb-backup.Service.ExecStart);
 assert home.systemd.user.timers.cfbdb-backup.Timer.OnCalendar == "*-*-* 03:00:00 America/Chicago";

@@ -12,7 +12,7 @@ in
 })
 // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isx86_64 (
   (import ./desktop-apps { inherit pkgs; }) // {
-    nanosync = packageSources.nanosync.packages.${pkgs.stdenv.hostPlatform.system}.default;
+    nanosync = packageSources.nanosync.packages.${pkgs.stdenv.hostPlatform.system}.nanosync-desktop;
     pi-chat-desktop = import ./pi-chat-desktop.nix {
       inherit pkgs;
       upstream = packageSources.pi-chat;

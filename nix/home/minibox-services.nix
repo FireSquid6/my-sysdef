@@ -71,38 +71,17 @@ in
       };
       Install.WantedBy = [ "default.target" ];
     };
-    nanosync-notes = {
+    nanosync = {
       Unit = {
-        Description = "Nanosync two-way notes vault synchronization";
+        Description = "Nanosync client daemon";
         Requires = [ "nanosync-server.service" ];
         After = [ "nanosync-server.service" "network-online.target" ];
       };
       Service = {
         Type = "simple";
-        WorkingDirectory = "/home/firesquid/notes";
+        WorkingDirectory = "/home/firesquid";
         Environment = [ "HOME=/home/firesquid" ];
-        ExecStart = "/home/firesquid/.nix-profile/bin/nanosync client sync --watch --client-dir /home/firesquid/.local/share/nanosync-documents --path /home/firesquid/notes --non-interactive";
-        Restart = "always";
-        RestartSec = 5;
-        TimeoutStopSec = 120;
-        UMask = "0077";
-        NoNewPrivileges = true;
-        PrivateTmp = true;
-        ProtectSystem = "full";
-      };
-      Install.WantedBy = [ "default.target" ];
-    };
-    nanosync-documents = {
-      Unit = {
-        Description = "Nanosync two-way documents vault synchronization";
-        Requires = [ "nanosync-server.service" ];
-        After = [ "nanosync-server.service" "network-online.target" ];
-      };
-      Service = {
-        Type = "simple";
-        WorkingDirectory = "/home/firesquid/documents";
-        Environment = [ "HOME=/home/firesquid" ];
-        ExecStart = "/home/firesquid/.nix-profile/bin/nanosync client sync --watch --client-dir /home/firesquid/.local/share/nanosync-documents --path /home/firesquid/documents --non-interactive";
+        ExecStart = "/home/firesquid/.nix-profile/bin/nanosync client daemon --client-dir /home/firesquid/.local/share/nanosync-documents --non-interactive";
         Restart = "always";
         RestartSec = 5;
         TimeoutStopSec = 120;

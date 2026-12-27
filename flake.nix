@@ -150,7 +150,7 @@
               home = { inherit (spec) username homeDirectory; };
               personal.checkout = spec.checkout;
               home.packages = lib.optionals (spec.system == "x86_64-linux") [
-                nanosync.packages.${spec.system}.default
+                nanosync.packages.${spec.system}.nanosync-desktop
                 self.packages.${spec.system}.herdr-browser
               ];
             }
@@ -270,7 +270,7 @@
             let
               package = self.packages.${system}.nanosync;
             in
-            assert lib.all (bundle: builtins.elem "nanosync" bundle.managedPackages) (
+            assert lib.all (bundle: builtins.elem "nanosync-desktop" bundle.managedPackages) (
               builtins.attrValues workstationBundles
             );
             assert builtins.elem (toString package) (
