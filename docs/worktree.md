@@ -10,7 +10,7 @@ The executable is `scripts/worktree.ts`, with a Bun shebang. With the sysdef
 scripts directory on PATH, no wrapper or `bun` prefix is needed. It requires
 **Bun, Git, fzf, and an interactive terminal**. Run it without arguments.
 The **New branch from issue…** option additionally requires an authenticated
-GitHub CLI (`gh`), available through the project's Nix flake/dev shell.
+GitHub CLI (`gh`). The Nix workstation and Mac profiles include these tools.
 
 ## Flow
 

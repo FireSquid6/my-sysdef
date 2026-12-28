@@ -18,7 +18,7 @@ in
         # package's manpages just to build the generated configuration files.
         generateCompletions = false;
         # HM 25.11 always integrates direnv with Fish; do not register it twice.
-        interactiveShellInit = lib.replaceStrings [ "  direnv hook fish | source\n" ] [ "" ] (
+        shellInit = lib.replaceStrings [ "  direnv hook fish | source\n" ] [ "" ] (
           builtins.readFile ../../dotfiles/config.fish
         );
       };

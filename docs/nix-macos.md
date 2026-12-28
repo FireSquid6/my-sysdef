@@ -15,9 +15,12 @@ native apps. The existing native Herdr app stays installed and uses the shared
 Herdr configuration. Agent credentials, sessions, caches, plugin install state,
 and unrelated configuration stay local.
 
-Editable files include the shell configs for optional Bash and Fish, Git, Vim,
-Neovim, tmux, Zellij, Starship, Yazi, Lazygit, Alacritty, Kitty, and the Pi,
-Claude, OpenCode, Hermes, and Herdr settings. Zsh startup files are not managed.
+Alacritty and Kitty start Fish. The managed Fish environment includes the
+sysdef scripts directory and Nix tools even for noninteractive commands.
+Editable files include the Bash and Fish settings, Git, Vim, Neovim, tmux,
+Zellij, Starship, Yazi, Lazygit, Alacritty, Kitty, and the agent and Herdr
+settings. macOS still owns the account login shell; Zsh startup files are not
+managed.
 Herdr notifications on macOS use Notification Center without Linux's click-to-
 focus action; Herdr's file picker falls back to its own preview when no
 supported Neovim socket is found. Hyprland, AGS, X11/Wayland tools, legacy Linux
@@ -52,10 +55,11 @@ It does not infer macOS from the local hostname. Update and review the lock file
 separately if desired. Keep Homebrew installed as a fallback until the Nix
 versions are verified. In particular, check `type -a git gh node wget pi`.
 
-## Keep existing zsh startup
+## Expose the profile to GUI apps launched with a Zsh login environment
 
-Add this snippet to the existing `~/.zshrc` **after** any Homebrew or local-tool
-PATH setup. It is a manual opt-in, not a managed file. Keep `~/.zprofile` as-is.
+Append this snippet to `~/.zprofile` **after** any Homebrew setup. This is a
+manual opt-in: Herdr captures a noninteractive login environment, which does
+not read `~/.zshrc`. Keep interactive prompt and hook setup in `~/.zshrc`.
 
 ```zsh
 if [[ -r "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh" ]]; then
@@ -63,21 +67,15 @@ if [[ -r "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh" ]]; then
 fi
 typeset -U path
 path=("$HOME/.nix-profile/bin" /nix/var/nix/profiles/default/bin "${path[@]}")
-[[ -d ${SYSTEM_CONFIG_DIR:-$HOME/sysdef}/scripts ]] && path+=("${SYSTEM_CONFIG_DIR:-$HOME/sysdef}/scripts")
-if [[ -z $SSH_CONNECTION ]] && (( $+commands[starship] )); then
-  eval "$(starship init zsh)"
-fi
-if (( $+commands[direnv] )); then
-  eval "$(direnv hook zsh)"
-fi
 ```
 
 For regular flake use, add `extra-experimental-features = nix-command flakes` to
 `~/.config/nix/nix.conf` (preserve any existing settings).
 
-Open a fresh zsh and confirm `SYSTEM_CONFIG_DIR`, `HERDR_APP_HOME`, and the
-executable paths. Launch a Nix terminal from that shell for the first smoke
-test; GUI apps started from Finder need not inherit your interactive PATH.
+Check both Fish and the Zsh login environment with
+`fish -lc 'command -v worktree.ts bun fzf gh lazygit gh-dash'` and
+`zsh -lc 'command -v worktree.ts bun fzf gh lazygit gh-dash'`. Already-running
+GUI processes keep their old environment until relaunched.
 Check editor startup, terminal fonts and colors, agent settings/auth, and
 notifications separately from the build.
 

@@ -2,4 +2,5 @@
 import = ["~/.config/alacritty/sysdef-shared.toml"]
 
 [terminal.shell]
-program = "/bin/zsh"
+program = "/bin/sh"
+args = ["-c", 'exec "$HOME/.nix-profile/bin/fish" --login']

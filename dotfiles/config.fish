@@ -1,14 +1,15 @@
-set fish_greeting
-
-set -e fish_key_bindings default
-
-# Nix is the default package source; legacy user installs remain fallback only.
-if test -d "$HOME/.nix-profile/bin"
-  fish_add_path --prepend --global --move "$HOME/.nix-profile/bin"
-end
+# Noninteractive Fish also starts tools from the Nix profile.
+fish_add_path --prepend --path --move "$HOME/.nix-profile/bin"
 fish_add_path --append --path /nix/var/nix/profiles/default/bin
+if set -q SCRIPTS_DIR[1]
+  fish_add_path --append --path "$SCRIPTS_DIR"
+else
+  fish_add_path --append --path "$HOME/sysdef/scripts"
+end
 
 if status is-interactive
+  set fish_greeting
+  set -e fish_key_bindings default
   # Keep the connected host in the terminal title, including over SSH. Hyprland
   # uses this prefix for machine-colored borders; tmux forwards the pane title.
   function fish_title
@@ -31,8 +32,7 @@ if status is-interactive
 
   direnv hook fish | source
 
-  fish_add_path --append --global "$HOME/.opencode/bin"
-  fish_add_path --append --global "$HOME/sysdef/scripts"
+  fish_add_path --append --path "$HOME/.opencode/bin"
   export PATH="$PATH:$HOME/.bun/bin"
 
   export ANDROID_HOME="$HOME/Android/Sdk"
@@ -41,7 +41,6 @@ if status is-interactive
 
   export PATH="$PATH:$HOME/.autosmith/bin"
   export PATH="$PATH:$HOME/.fly/bin"
-end
 
-# Hutch
-fish_add_path --global "$HOME/.hutch/bin"
+  fish_add_path --append --path "$HOME/.hutch/bin"
+end

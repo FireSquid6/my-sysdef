@@ -96,7 +96,10 @@ function input(prompt: string): Promise<string> {
     rl.question(prompt, answer => { answered = true; rl.close(); resolve(answer); });
   });
 }
-export const PICKER_OPTIONS = ["--read0", "--print0", "--no-multi", "--no-sort", "--delimiter=\t", "--with-nth=2..", "--layout=reverse", "--height=80%", "--border"];
+export const PICKER_OPTIONS = [
+  "--read0", "--print0", "--no-multi", "--delimiter=\t", "--with-nth=2..",
+  "--layout=reverse", "--height=80%", "--border",
+];
 const terminalUI: WorktreeUI = {
   info: message => console.log(message),
   input,

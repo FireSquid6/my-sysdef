@@ -13,7 +13,7 @@ function git(cwd: string, ...args: string[]) {
 function model(cwd = repo) { return new WorktreeRepository(cwd, home); }
 function base(ref = "refs/remotes/origin/main", repository = model()) { return repository.bases().find(base => base.ref === ref)!; }
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "worktree-script-"));
+  dir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "worktree-script-"));
   repo = path.join(dir, "repo with 'quotes'"); home = path.join(dir, "missing-home"); remote = path.join(dir, "origin.git");
   fs.mkdirSync(repo);
   git(dir, "init", "--bare", "--initial-branch=main", remote);

@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   agentPkgs,
   piPackage,
@@ -11,8 +12,7 @@
   # Share the workstation's Bun pin for the Herdr scripts.
   nixpkgs.overlays = [ (_final: _prev: { inherit (agentPkgs) bun; }) ];
 
-  # Keep macOS in charge of the login shell, the window system and services.
-  # Bash and Fish configs are available if those shells are started explicitly.
+  # Keep macOS in charge of the account login shell and services.
   # Use a dedicated app link rather than requesting App Management permissions.
   targets.darwin = {
     copyApps.enable = false;
@@ -21,9 +21,13 @@
   personal.managedLinks = {
     ".config/alacritty/alacritty.toml" = "dotfiles/alacritty-macos.toml";
     ".config/alacritty/sysdef-shared.toml" = "dotfiles/alacritty.toml";
-    ".config/kitty/kitty.conf" = "dotfiles/kitty.conf";
     ".vimrc" = "dotfiles/vimrc";
   };
+  home.sessionVariables.SHELL = "${config.home.homeDirectory}/.nix-profile/bin/fish";
+  home.file.".config/kitty/kitty.conf".text = ''
+    include ${config.personal.checkout}/dotfiles/kitty.conf
+    shell ${config.home.homeDirectory}/.nix-profile/bin/fish --login
+  '';
   home.packages =
     (with pkgs; [
       alacritty
@@ -34,6 +38,7 @@
       ripgrep
       fd
       fzf
+      gh-dash
       uv
       pnpm
     ])
