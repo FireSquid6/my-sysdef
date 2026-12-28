@@ -114,9 +114,10 @@ is a breaking redesign; review its operations documentation before using old dat
 Run `./onboard.sh` from an up-to-date sysdef checkout on the machine you want
 to enroll. It uses the machine's Tailscale name, not its OS hostname. Each
 host needs Herdr Core, a tailnet SSH server with an Ed25519 host key, and a
-user who can log in over SSH. The invoking machine also needs `tailscale`,
-`jq`, and OpenSSH tools. If prompted, log in to `desktop.trex-city.ts.net`
-and verify its SSH host key before accepting it.
+user who can log in over SSH. The invoking machine also needs `jq`, OpenSSH
+tools, and Tailscale running and signed in. On macOS, the script can use the
+CLI inside `Tailscale.app` if `tailscale` is not on `PATH`. If prompted, log in
+to `desktop.trex-city.ts.net` and verify its SSH host key before accepting it.
 
 `desktop` bootstraps the other hosts through its saved Herdr connections.
 The script exchanges public keys to grant shell access between roster members,

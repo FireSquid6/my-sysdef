@@ -6,7 +6,18 @@ import path from "node:path";
 const script = path.resolve(import.meta.dir, "../onboard.sh");
 const machines = path.resolve(import.meta.dir, "../herdr/machines.json");
 
-function onboard(stdin: string, check: (run: { home: string; roster: string; calls: string; stderr: string; exitCode: number; machines: () => any[]; again: (stdin: string) => void }) => void) {
+function onboard(
+  stdin: string,
+  check: (run: {
+    roster: string;
+    calls: string;
+    stderr: string;
+    exitCode: number;
+    machines: () => any[];
+    again: (stdin: string) => void;
+  }) => void,
+  { macApp = false } = {},
+) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "herdr-onboard-test-"));
   try {
     const bin = path.join(home, ".nix-profile/bin");
@@ -20,7 +31,19 @@ function onboard(stdin: string, check: (run: { home: string; roster: string; cal
       fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
     mock("id", "echo firesquid");
     mock("tailscale", `echo '{"Self":{"DNSName":"new-node.trex-city.ts.net."}}'`);
+    if (macApp) {
+      const app = path.join(home, "Applications/Tailscale.app/Contents/MacOS");
+      fs.mkdirSync(app, { recursive: true });
+      fs.renameSync(path.join(bin, "tailscale"), path.join(app, "Tailscale"));
+      mock("uname", "echo Darwin");
+      for (const tool of ["dirname", "jq", "mktemp", "rmdir"]) {
+        const executable = Bun.which(tool);
+        if (!executable) throw new Error(`Required test tool not found: ${tool}`);
+        fs.symlinkSync(executable, path.join(bin, tool));
+      }
+    }
     mock("hc", "exit 99");
+    mock("ssh-keygen", "exit 99");
     mock("bash", `
       case "$3" in
         prepare) printf '%s\\n' '${key}' '${key}' ;;
@@ -43,10 +66,13 @@ function onboard(stdin: string, check: (run: { home: string; roster: string; cal
 
     const run = (input: string) => Bun.spawnSync(["/bin/bash", "onboard.sh"], {
       cwd: home, stdin: Buffer.from(input),
-      env: { ...process.env, HOME: home, CALLS: calls, NODE: "new-node" },
+      env: {
+        ...process.env, HOME: home, CALLS: calls, NODE: "new-node",
+        PATH: macApp ? bin : process.env.PATH,
+      },
     });
     const result = run(stdin);
-    check({ home, roster, calls, stderr: result.stderr.toString(), exitCode: result.exitCode,
+    check({ roster, calls, stderr: result.stderr.toString(), exitCode: result.exitCode,
       machines: () => JSON.parse(fs.readFileSync(path.join(home, "herdr/machines.json"), "utf8")), again: run });
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
@@ -70,6 +96,14 @@ test("onboarding enrolls a new node and registers both reachable directions desp
       "new-node add desktop",
     ]);
   });
+});
+
+test("onboarding uses the macOS Tailscale app when the CLI is not on PATH", () => {
+  onboard("", run => {
+    expect(run.stderr).toContain("Could not prepare offline");
+    expect(fs.readFileSync(run.roster, "utf8").trimEnd()).toEndWith("new-node firesquid");
+    expect(fs.readFileSync(run.calls, "utf8")).toContain("desktop add new-node");
+  }, { macApp: true });
 });
 
 test("onboarding asks how a new machine looks, rejects taken colors, and asks only once", () => {

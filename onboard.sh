@@ -134,10 +134,23 @@ key_pattern='^[A-Za-z0-9+/]{68}$'
 [[ $# == 0 ]] || fail 'Usage: ./onboard.sh'
 unset HC_SESSION
 export PATH="$HOME/.nix-profile/bin:$HOME/.local/bin:$PATH"
-for tool in tailscale jq hc ssh ssh-keygen; do
+for tool in jq hc ssh ssh-keygen; do
   command -v "$tool" >/dev/null || fail "Required tool not found: $tool"
 done
-self_dns=$(tailscale status --json | jq -er '.Self.DNSName | rtrimstr(".")')
+tailscale_cli=
+if command -v tailscale >/dev/null; then
+  tailscale_cli=tailscale
+elif [[ $(uname -s) == Darwin ]]; then
+  for app in "$HOME/Applications/Tailscale.app" /Applications/Tailscale.app; do
+    if [[ -x "$app/Contents/MacOS/Tailscale" ]]; then
+      tailscale_cli="$app/Contents/MacOS/Tailscale"
+      break
+    fi
+  done
+fi
+[[ -n "$tailscale_cli" ]] || fail 'Required tool not found: tailscale (or Tailscale.app on macOS)'
+self_dns=$("$tailscale_cli" status --json | jq -er '.Self.DNSName | strings | rtrimstr(".") | select(length > 0)') ||
+  fail 'Cannot read the local Tailscale DNS name; check that Tailscale is running and signed in.'
 self=${self_dns%%.*}
 self_user=$(id -un)
 [[ "$self_dns" == "$self.$domain" && "$self" =~ $name_pattern && "$self_user" =~ $user_pattern ]] ||
