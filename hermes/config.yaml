@@ -133,7 +133,7 @@ webapp:
   host: 127.0.0.1
   port: 9120
   public_url: https://desktop.trex-city.ts.net:8443
-_config_version: 57
+_config_version: 61
 session_reset:
   mode: none
   idle_minutes: 1440
@@ -193,6 +193,8 @@ plugins:
   entries:
     herdr-status:
       allow_tool_override: false
+voice:
+  voice_chat_mode: chained
 
 # ── Security ──────────────────────────────────────────────────────────
 # Secret redaction is ON by default — strings that look like API keys,
