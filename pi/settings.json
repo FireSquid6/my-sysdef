@@ -10,7 +10,7 @@
     "npm:pi-goal-x@0.39.4"
   ],
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-context-view\",\"scope\":\"user\"}": "0.8.4"
+    "{\"source\":\"npm:pi-context-view\",\"scope\":\"user\"}": "0.9.0"
   },
   "hideThinkingBlock": true,
   "fullscreenCopyOnSelect": false

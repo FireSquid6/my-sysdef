@@ -12,7 +12,8 @@ nixpkgs packages. They are also exposed as `.#herdr-core` and `.#herdr-desktop`.
 Configuration files under `herdr/` still have the same Home Manager ownership.
 
 `browser.nix` packages `herdr-browser`, `herdr-page` and `herdr-open-url` from
-`firesquid6/herdr-forks` for every x86-64 Linux host. Chrome runs on the computer
+`firesquid6/herdr-forks` for every x86-64 Linux host and the Mac, where it also
+brings Google Chrome from nixpkgs. Chrome runs on the computer
 you sit at; its network and its agents are on the workspace's machine. In Herdr,
 **Ctrl+Space** then **b** opens a browser pane in a new tab, and **w** opens a
 Chrome window. A machine's browser is in panes or in a window, not both.

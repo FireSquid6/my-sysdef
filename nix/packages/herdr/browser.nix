@@ -48,6 +48,10 @@ pkgs.stdenvNoCC.mkDerivation {
             pkgs.openssh
             pkgs.procps
           ]
+        } ${
+          # Linux finds Chrome or Chromium on PATH; the Mac has no other copy.
+          lib.optionalString pkgs.stdenv.hostPlatform.isDarwin
+            "--set-default HERDR_BROWSER_CHROME ${lib.getExe pkgs.google-chrome}"
         }
     done
     makeWrapper "$out/bin/herdr-browser" "$out/bin/herdr-open-url" --add-flags url
@@ -66,6 +70,6 @@ pkgs.stdenvNoCC.mkDerivation {
     description = "Chrome on this computer, with its network and its agents on a Herdr host";
     homepage = "https://github.com/FireSquid6/herdr-forks";
     mainProgram = "herdr-browser";
-    platforms = lib.platforms.linux;
+    platforms = lib.platforms.linux ++ [ "aarch64-darwin" ];
   };
 }

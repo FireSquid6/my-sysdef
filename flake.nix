@@ -152,7 +152,8 @@
               home.packages = lib.optionals (spec.system == "x86_64-linux") [
                 nanosync.packages.${spec.system}.nanosync-desktop
                 self.packages.${spec.system}.herdr-browser
-              ];
+              ]
+              ++ lib.optional (spec.system == "aarch64-darwin") self.packages.${spec.system}.herdr-browser;
             }
           ];
         };
@@ -171,6 +172,12 @@
         // lib.mapAttrs' (
           name: host: lib.nameValuePair "${host.hostname}-apps" workstationBundles.${name}
         ) (lib.filterAttrs (_: host: host.system == system) workstations)
+        // lib.optionalAttrs (system == "aarch64-darwin") {
+          herdr-browser = import ./nix/packages/herdr/browser.nix {
+            pkgs = desktopPkgsFor system;
+            source = packageSources.herdr-browser;
+          };
+        }
         // lib.optionalAttrs (pkgs.stdenv.hostPlatform.isLinux) {
           ags-desktop = ags.packages.${system}.ags;
         }
