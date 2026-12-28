@@ -116,6 +116,7 @@ in
     (lib.mkIf cfg.herdr.enable (
       {
         "${cfg.paths.herdr}/keys.json" = "herdr/keys.json";
+        "${cfg.paths.herdr}/machines.json" = "herdr/machines.json";
         "${cfg.paths.herdr}/settings.json" = "herdr/settings.json";
       }
       // linkChildren "${cfg.paths.herdr}/layouts" "herdr/layouts" (

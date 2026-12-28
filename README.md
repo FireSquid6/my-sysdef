@@ -123,9 +123,16 @@ The script exchanges public keys to grant shell access between roster members,
 pins their SSH host keys, and registers direct routes in the default Herdr
 session. It keeps existing working routes and does not copy private keys.
 Commit and push any change to `onboard-hosts.txt` so the next machine gets the
-updated roster. If a machine was offline, rerun when it's back; the reachable
-machines are set up first. A changed host key or conflicting saved route needs
-manual review before retrying.
+updated roster.
+
+If a machine was offline, rerun when it's back; the reachable machines are set up
+first. A changed host key or conflicting saved route needs manual review before
+retrying.
+
+The first run on a machine also asks for its Herdr label, icon and color, and
+adds them to `herdr/machines.json`. Herdr's mods read these from that file and
+list machines in its order. `aliases` holds OS hostnames that differ from the
+Tailscale name. Commit it too, then pull on the machines where you open Herdr.
 
 ## Host updates (explicit mutation)
 

@@ -17,7 +17,6 @@ function setup(customExec, machineNames = ["remote"]) {
     shared: key => state.get(key), setShared: (key, value) => state.set(key, value),
     exec: async (command, args) => {
       calls.push([command, args]);
-      if (command === "sh" && args[1] === "hostname") return { code: 0, stdout: "deisslaptop\n" };
       if (command === "hc" && args.join(" ") === "machine ls --json") {
         return { code: 0, stdout: JSON.stringify({ machines: machineNames.map(machine => typeof machine === "string"
           ? { name: machine, state: "connected" } : machine) }) };
@@ -102,9 +101,10 @@ test("Ctrl+Tab stays local when offline and includes machines after reconnecting
 
 test("scratchpad border follows the selected machine through a full Ctrl+Tab cycle", async () => {
   const s = setup(undefined, ["minibox-one", "desktop", "mac-mini", "unknown"]);
+  s.state.set("sidebar.projects", { machineColors: { "": "#bb9af7", desktop: "#7aa2f7", "mac-mini": "#ff7ac6", "minibox-one": "#2ac3a2", unknown: null } });
   s.controller.toggle(s.cx); await s.settle();
   assert.equal(s.overlays.at(-1).layout.border.color, "#bb9af7");
-  for (const color of ["#f7768e", "#7dcfff", "#9ece6a", "accent", "#bb9af7"]) {
+  for (const color of ["#7aa2f7", "#ff7ac6", "#2ac3a2", "accent", "#bb9af7"]) {
     s.controller.cycle(s.cx); await s.settle();
     assert.equal(s.overlays.at(-1).layout.border.color, color);
   }

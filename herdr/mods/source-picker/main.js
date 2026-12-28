@@ -3,7 +3,7 @@ import { reportContext } from "./help-context.js";
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { readdir } from "fs/promises";
-import { home, machines, spaces, theme, run, exec, props, closeOverlay, nextCommand } from "herdr";
+import { home, machines, spaces, theme, run, exec, props, closeOverlay, nextCommand, shared } from "herdr";
 import { parsePath, resolvePath, matchingDirectories } from "./paths.js";
 import { launchProject } from "./project-launch.js";
 
@@ -42,14 +42,6 @@ export default class SourcePicker extends View {
 
     if (project) this.open(project.folder, cx, true);
     else this.updatePath(cx, Boolean(options.prefill));
-    // The local machine is represented by an empty name in Herdr's model.
-    cx.spawn(async cx => {
-      try {
-        const result = await exec("sh", ["-c", "hostname"]);
-        if (result.code === 0) this.localHostname = result.stdout.trim();
-      } catch { /* Keep the theme border if hostname lookup is unavailable. */ }
-      cx.notify();
-    });
     cx.spawn(async cx => {
       for (;;) {
         const command = await nextCommand();
@@ -195,8 +187,7 @@ export default class SourcePicker extends View {
   }
 
   machineColor(fallback) {
-    const host = (this.machine || this.localHostname || "").split(".")[0];
-    return ({ deisslaptop: "#bb9af7", "minibox-one": "#9ece6a", desktop: "#f7768e", "mac-mini": "#7dcfff" })[host] ?? fallback;
+    return shared("sidebar.projects")?.machineColors?.[this.machine] ?? fallback;
   }
 
   render() {

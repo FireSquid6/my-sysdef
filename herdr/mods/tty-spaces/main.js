@@ -1,7 +1,7 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, machines, panes, agents, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, nextCommand } from "herdr";
-import { originKey, groupProjects, machineOrder, spaceOn, projectDestination, rememberSelection, agentTone, agentCount, machineIcon, liveSessions } from "./projects.js";
+import { spaces, machines, panes, agents, terminals, run, openOverlay, exec, hc, appHome, readTextFile, theme, shared, setShared, watchFolder, window, layout, nextCommand } from "herdr";
+import { originKey, groupProjects, machineOrder, spaceOn, projectDestination, rememberSelection, agentTone, agentCount, machineIcon, machineColor, canonicalName, liveSessions } from "./projects.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -34,6 +34,8 @@ export default class Spaces extends View {
     this.watching = new Map();
     this.remote = [];
     this.localName = "local";
+    this.hostname = "";
+    this.catalogue = shared("sidebar.projects")?.machines ?? [];
     this.expanded = null;
     this.nav = { active: null, preferred: null, fallback: null, recent: Object.create(null) };
     this.refreshMachines(cx);
@@ -43,8 +45,8 @@ export default class Spaces extends View {
     cx.spawn(async cx => {
       try {
         const r = await exec("hostname", []);
-        const name = r.stdout.trim().split(".")[0];
-        if (r.code === 0 && name) this.localName = name === "kotoko" ? "desktop" : name;
+        if (r.code === 0) this.hostname = r.stdout;
+        this.localName = canonicalName(this.hostname, this.catalogue);
       } catch { /* Generic local icon while the host is unknown. */ }
       cx.notify();
     });
@@ -59,6 +61,15 @@ export default class Spaces extends View {
   }
 
   refreshMachines(cx) {
+    cx.spawn(async cx => {
+      try {
+        const catalogue = JSON.parse(await readTextFile(`${appHome()}/machines.json`));
+        if (!Array.isArray(catalogue)) throw new Error("expected a list of machines");
+        this.catalogue = catalogue;
+        this.localName = canonicalName(this.hostname, catalogue);
+      } catch (error) { console.error(`Could not read machines.json: ${String(error)}`); }
+      cx.notify();
+    });
     cx.spawn(async cx => {
       try {
         const r = await hc(["machine", "ls", "--json"]);
@@ -171,7 +182,7 @@ export default class Spaces extends View {
   snapshot() {
     const ps = panes(), sp = spaces(), layouts = machines();
     const projects = groupProjects(sp.map(w => ({ w, g: this.git[where(w, ps)] })));
-    const names = machineOrder([null, ...this.remote.map(m => m.name), ...sp.map(w => w.machine ?? null)], this.localName);
+    const names = machineOrder([null, ...this.remote.map(m => m.name), ...sp.map(w => w.machine ?? null)], this.localName, this.catalogue);
     const online = names.filter(name => name === null || layouts.some(m => m.name === name && m.layout === "ready")
       && (!this.remote.some(m => m.name === name) || this.remote.some(m => m.name === name && m.state === "connected")));
     const project = projects.find(p => p.all.some(r => r.w.active));
@@ -215,7 +226,7 @@ export default class Spaces extends View {
 
   machineRow(group, { names, online }, sessions, t) {
     return h_flex().flex_wrap().gap(3).items_center().pl(group.children ? 24 : 44).pb(3).children(names.map(machine => {
-      const [label, icon] = machineIcon(machine ?? this.localName);
+      const [label, icon] = machineIcon(machine ?? this.localName, this.catalogue);
       const here = online.includes(machine);
       const choices = group.rows.filter(({ w }) => (w.machine ?? null) === machine);
       const live = sessions(choices);
@@ -297,8 +308,9 @@ export default class Spaces extends View {
       const key = where(w, view.ps);
       return view.online.includes(w.machine ?? null) && JSON.parse(key)[1] && !(key in this.git);
     });
-    const sidebarProjects = { index, loading, localName: this.localName, order: view.names,
-      machineIcons: Object.fromEntries(view.names.map(m => [m ?? "", machineIcon(m ?? this.localName)])),
+    const sidebarProjects = { index, loading, localName: this.localName, machines: this.catalogue, order: view.names,
+      machineIcons: Object.fromEntries(view.names.map(m => [m ?? "", machineIcon(m ?? this.localName, this.catalogue)])),
+      machineColors: Object.fromEntries(view.names.map(m => [m ?? "", machineColor(m ?? this.localName, this.catalogue)])),
       sessions: sessions.map(({ space, status, address, subagent }) => ({ space, status, address, subagent })),
     };
     const version = JSON.stringify(sidebarProjects);

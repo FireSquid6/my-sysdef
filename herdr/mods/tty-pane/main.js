@@ -6,7 +6,10 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { panes, props, run, theme, home, layout } from "herdr";
+import { panes, props, run, theme, home, layout, shared, spaces } from "herdr";
+
+// Machine colors stay the same under every theme, so their text color must too.
+const INK = "#16161e";
 
 // Match the first visible tab frame, including the active child of a stack.
 function paneFrame(node) {
@@ -42,6 +45,11 @@ export default class Pane extends View {
     return panes().find((p) => p.pane === props()?.pane);
   }
 
+  machineColor(tab) {
+    const space = spaces().find(s => s.tabs.some(t => t.id === tab));
+    return space ? shared("sidebar.projects")?.machineColors?.[space.machine ?? ""] ?? null : null;
+  }
+
   button(t, id, icon, command, args) {
     return div()
       .id(id)
@@ -57,9 +65,15 @@ export default class Pane extends View {
   }
 
   render(cx) {
-    const t = theme();
+    const base = theme();
     const p = this.me();
     if (!p) return div();
+    const color = this.machineColor(p.tab);
+    // Panes have no focus outline of their own, so in a split only the focused header is filled.
+    const filled = color && (p.focused || panes().filter(other => other.tab === p.tab).length === 1);
+    const t = filled
+      ? { ...base, background: color, border: color, foreground: INK, dim: INK + "b3", hover: INK + "26", working: INK }
+      : base;
     const name = ((p.program?.agent || p.program?.shell) && p.program.name) || p.title || p.program?.name || "shell";
     const pic = icon(p.program, 14, t.dim);
     const st = p.status;
@@ -71,7 +85,7 @@ export default class Pane extends View {
       .px(10)
       .gap(8)
       .items_center()
-      .bg(t.background)
+      .bg(filled || !color ? t.background : t.chrome)
       .when(bottom, el => el.border_t(1))
       .when(!bottom, el => el.border_b(1))
       .border_color(t.border)
@@ -79,11 +93,11 @@ export default class Pane extends View {
       .on_hover((hovered, cx) => { this.hovered = hovered; cx.notify(); })
       .on_click(() => run("pane.focus", { pane }))
       .when(Boolean(pic), (el) => el.child(pic))
-      .child(div().flex_none().truncate().max_w(260).font_medium().text_color(t.foreground).child(name))
+      .child(div().flex_none().truncate().max_w(260).font_medium().text_color(filled || !color ? t.foreground : color).child(name))
       .child(div().flex_1().truncate().text_color(t.dim).child(folder(p.cwd)))
       .when(st === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
-      .when(st === "blocked", el => el.child(div().flex_none().px(6).h(18).flex().items_center().rounded(0).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).child("Needs you")))
-      .when(st === "done", el => el.child(div().size(7).flex_none().rounded(0).bg(t.done)))
+      .when(st === "blocked", el => el.child(div().flex_none().px(6).h(18).flex().items_center().rounded(0).bg(filled ? INK : t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).child("Needs you")))
+      .when(st === "done", el => el.child(div().p(filled ? 3 : 0).flex_none().when(Boolean(filled), d => d.bg(INK)).child(div().size(7).rounded(0).bg(t.done))))
       .when(this.hovered, el => el
         .child(this.button(t, `ph-r-${pane}`, "split-right", "pane.split", { direction: "right", pane }))
         .child(this.button(t, `ph-d-${pane}`, "split-down", "pane.split", { direction: "down", pane }))

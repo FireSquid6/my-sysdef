@@ -60,9 +60,9 @@ export default class Home extends View {
     else if (this.machinePicker) {
       const root = ROOTS.find(([shortcut]) => shortcut === key);
       if (root) this.root = root[1];
-      else if (/^[1-4]$/.test(key)) {
+      else if (/^[1-9]$/.test(key)) {
         const choice = this.choices(snapshot)[Number(key) - 1];
-        if (!event.is_held && choice.ready) this.pickMachine(choice);
+        if (!event.is_held && choice?.ready) this.pickMachine(choice);
       } else return;
     } else {
       const grid = this.grid(snapshot);
@@ -75,7 +75,7 @@ export default class Home extends View {
     cx.notify();
   }
 
-  choices(snapshot) { return machineChoices(snapshot.localName && snapshot.localName !== "local" ? snapshot.localName : this.local, machines()); }
+  choices(snapshot) { return machineChoices(snapshot.localName, machines(), snapshot.machines); }
 
   pickMachine(choice) {
     if (choice.ready) this.browse({ browseMachine: choice.machine ?? "", root: this.root, shellOnly: true });

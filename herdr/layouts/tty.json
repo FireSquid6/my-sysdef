@@ -91,6 +91,16 @@
           "type": "row",
           "children": [
             {
+              "id": "edge-left",
+              "type": "block",
+              "content": {
+                "mod": "tty-machine-edge"
+              },
+              "size": {
+                "px": 2
+              }
+            },
+            {
               "id": "main",
               "type": "block",
               "content": {
@@ -105,23 +115,36 @@
                     "position": "top"
                   },
                   "background": "#00000000",
-                  "border": {
-                    "width": 1,
-                    "color": "border"
-                  },
-                  "focus": {
-                    "width": 1,
-                    "color": "accent"
-                  },
                   "radius": 0,
-                  "gap": 1,
+                  "gap": 2,
                   "lone": true
                 }
+              }
+            },
+            {
+              "id": "edge-right",
+              "type": "block",
+              "content": {
+                "mod": "tty-machine-edge"
+              },
+              "size": {
+                "px": 2
               }
             }
           ],
           "padding": 0,
-          "gap": 0
+          "gap": 0,
+          "resizable": false
+        },
+        {
+          "id": "edge-bottom",
+          "type": "block",
+          "content": {
+            "mod": "tty-machine-edge"
+          },
+          "size": {
+            "px": 2
+          }
         },
         {
           "id": "status",

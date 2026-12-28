@@ -3,6 +3,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 roster=onboard-hosts.txt
+catalogue=herdr/machines.json
 domain=trex-city.ts.net
 bootstrap=desktop
 
@@ -73,6 +74,58 @@ run_node() {
   fi
 }
 
+# Returns nonzero only when there is no more input, so unattended runs can still enroll.
+describe_machine() {
+  local label icon color answer index os_name updated
+  local icons=(mods/tty-spaces/laptop.svg mods/workspace-chrome/monitor.svg mods/tty-spaces/mac-mini.svg mods/workspace-chrome/server.svg)
+  local free=()
+  printf '\nHow should Herdr show %s?\n' "$self"
+  read -r -p "Label [$self]: " label || return 1
+  label=${label:-$self}
+
+  printf 'Icon: 1) laptop  2) monitor  3) Mac mini  4) server, or an SVG path inside herdr/\n'
+  while true; do
+    read -r -p 'Icon [4]: ' answer || return 1
+    answer=${answer:-4}
+    if [[ "$answer" =~ ^[1-4]$ ]]; then icon=${icons[answer - 1]}; break; fi
+    if [[ "$answer" == *.svg && -f "herdr/$answer" ]]; then icon=$answer; break; fi
+    printf 'Enter 1-4 or an existing SVG path such as mods/tty-spaces/laptop.svg.\n'
+  done
+
+  for color in '#7dcfff' '#d46bff' '#8087ff' '#c8d0e0' '#c49a6c'; do
+    if color_free "$color"; then free+=("$color"); fi
+  done
+  printf 'Color:'
+  for index in "${!free[@]}"; do
+    color=${free[index]}
+    printf '  %d) \033[48;2;%d;%d;%dm    \033[0m %s' "$((index + 1))" "0x${color:1:2}" "0x${color:3:2}" "0x${color:5:2}" "$color"
+  done
+  printf '\n'
+  while true; do
+    read -r -p 'Color (number or #rrggbb): ' answer || return 1
+    if [[ "$answer" =~ ^[1-9]$ ]] && (( answer <= ${#free[@]} )); then color=${free[answer - 1]}; break; fi
+    color=$(printf '%s' "$answer" | tr 'A-F' 'a-f')
+    if [[ ! "$color" =~ ^#[0-9a-f]{6}$ ]]; then
+      printf 'Enter a listed number or a color such as #7dcfff.\n'
+    elif ! color_free "$color"; then
+      printf '%s already marks another machine or an agent status.\n' "$color"
+    else break; fi
+  done
+
+  os_name=$(hostname | tr '[:upper:]' '[:lower:]')
+  updated=$(jq --arg name "$self" --arg os "${os_name%%.*}" --arg label "$label" --arg icon "$icon" --arg color "$color" '
+    . + [{name: $name} + (if $os == $name or $os == "" then {} else {aliases: [$os]} end) +
+      {label: $label, icon: $icon, color: $color}]' "$catalogue") || fail "Could not update $catalogue"
+  printf '%s\n' "$updated" > "$catalogue"
+  printf 'Added %s to %s; commit and push it, then pull on your other machines.\n' "$self" "$catalogue"
+}
+
+color_free() {
+  # Herdr's working, done and blocked colors.
+  case "$1" in '#e0af68'|'#9ece6a'|'#f7768e') return 1 ;; esac
+  jq -e --arg color "$1" 'all(.[]; .color != $color)' "$catalogue" >/dev/null
+}
+
 # SSH joins remote argv as shell text; pass only validated names and key blobs.
 via='ssh -F ~/.ssh/herdr-onboard/config'
 name_pattern='^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'
@@ -89,6 +142,8 @@ self=${self_dns%%.*}
 self_user=$(id -un)
 [[ "$self_dns" == "$self.$domain" && "$self" =~ $name_pattern && "$self_user" =~ $user_pattern ]] ||
   fail "Expected a machine on $domain with a valid SSH username; got $self_user@$self_dns"
+
+jq -e 'type == "array"' "$catalogue" >/dev/null || fail "Expected a list of machines in $catalogue"
 
 hosts=() users=() client_keys=() server_keys=() routes=()
 enrolled=false bootstrap_target=
@@ -124,6 +179,9 @@ if [[ "$enrolled" == false ]]; then
   printf '\n%s %s\n' "$self" "$self_user" >> "$roster"
   hosts+=("$self") users+=("$self_user")
   printf 'Enrolled %s in %s; commit and push the roster change.\n' "$self" "$roster"
+fi
+if ! jq -e --arg name "$self" 'any(.[]; .name == $name)' "$catalogue" >/dev/null && ! describe_machine; then
+  printf '\nNo label, icon or color chosen for %s; rerun ./onboard.sh in a terminal to choose them.\n' "$self" >&2
 fi
 
 failed=0

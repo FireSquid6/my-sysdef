@@ -1,14 +1,12 @@
-const HOSTS = [["deisslaptop", "Laptop"], ["desktop", "Desktop"], ["mac-mini", "Mac mini"], ["minibox-one", "Minibox One"]];
 export const ROOTS = [["s", "source", "~/source/"], ["w", "worktrees", "~/worktrees/"], ["h", "home", "~/"]];
 
 export function online(machine, layouts) {
   return machine === null || layouts.some(m => m.name === machine && m.layout === "ready");
 }
 
-export function machineChoices(local, layouts) {
-  const name = local.toLowerCase().split(".", 1)[0];
-  return HOSTS.map(([host, label]) => {
-    const machine = host === (name === "kotoko" ? "desktop" : name) ? null : host;
+export function machineChoices(local, layouts, catalogue = []) {
+  return catalogue.map(({ name, label }) => {
+    const machine = name === local ? null : name;
     return { machine, label, ready: online(machine, layouts) };
   });
 }

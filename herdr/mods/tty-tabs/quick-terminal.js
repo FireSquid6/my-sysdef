@@ -2,8 +2,7 @@ import { home, focused, exec, run, shared, setShared, openOverlay, closeOverlay,
 
 export class QuickTerminal {
   machineColor(machine) {
-    const host = (machine || this.localHostname || "").split(".")[0];
-    return ({ deisslaptop: "#bb9af7", "minibox-one": "#9ece6a", desktop: "#f7768e", "mac-mini": "#7dcfff" })[host] ?? "accent";
+    return shared("sidebar.projects")?.machineColors?.[machine] ?? "accent";
   }
 
   hide() {
@@ -71,13 +70,6 @@ export class QuickTerminal {
           terminal = JSON.parse(result.stdout).address;
           if (!terminal) throw new Error("No terminal address returned");
           setShared("quick.terminals", { ...(shared("quick.terminals") ?? {}), [machine]: terminal });
-        }
-        // Herdr names the local machine ""; resolve its actual hostname once.
-        if (!machine && this.localHostname === undefined) {
-          try {
-            const result = await exec("sh", ["-c", "hostname"]);
-            if (result.code === 0) this.localHostname = result.stdout.trim();
-          } catch { /* Unknown hosts retain the theme's accent border. */ }
         }
         if (!this.wantOpen) return;
         if (previous && shared("quick.window")?.id !== previous.id) return;

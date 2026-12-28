@@ -29,8 +29,8 @@ export function groupProjects(rows) {
   });
 }
 
-export function machineOrder(names, localName) {
-  const fixed = ["deisslaptop", "desktop", "mac-mini", "minibox-one"];
+export function machineOrder(names, localName, catalogue) {
+  const fixed = catalogue.map(m => m.name);
   const name = machine => machine ?? localName;
   const order = machine => { const i = fixed.indexOf(name(machine)); return i < 0 ? fixed.length : i; };
   return [...new Set(names)].sort((a, b) => order(a) - order(b) || name(a).localeCompare(name(b)));
@@ -83,13 +83,15 @@ export function agentCount(sessions) {
   return `${nonIdle}/${sessions.length}`;
 }
 
-const MACHINES = {
-  deisslaptop: ["Laptop", "mods/tty-spaces/laptop.svg"],
-  desktop: ["Desktop", "mods/workspace-chrome/monitor.svg"],
-  "mac-mini": ["Mac mini", "mods/tty-spaces/mac-mini.svg"],
-  "minibox-one": ["Minibox One", "mods/workspace-chrome/server.svg"],
-};
-export const machineIcon = name => MACHINES[name] ?? [name === "local" ? "This computer" : name, "mods/workspace-chrome/server.svg"];
+const known = (name, catalogue) => catalogue.find(m => m.name === name);
+export const machineIcon = (name, catalogue) => [known(name, catalogue)?.label ?? (name === "local" ? "This computer" : name),
+  known(name, catalogue)?.icon ?? "mods/workspace-chrome/server.svg"];
+export const machineColor = (name, catalogue) => known(name, catalogue)?.color ?? null;
+
+export function canonicalName(hostname, catalogue) {
+  const host = hostname.trim().toLowerCase().split(".", 1)[0];
+  return (catalogue.find(m => m.name === host || m.aliases?.includes(host))?.name ?? host) || "local";
+}
 
 // The app's agents() omits pane-less children. Attach them to their nearest ancestor's space.
 export function liveSessions(agents, terminals, spaces, panes) {

@@ -38,7 +38,8 @@ describe("background-only desktop translucency", () => {
     expect(layout.terminal_opacity).toBeGreaterThan(0)
     expect(layout.terminal_opacity).toBeLessThan(1)
     expect(layout.children.find((node: { id: string }) => node.id === "work").children
-      .find((node: { id: string }) => node.id === "work-body").children[0].content.pane.background).toBe("#00000000")
+      .find((node: { id: string }) => node.id === "work-body").children
+      .find((node: { id: string }) => node.id === "main").content.pane.background).toBe("#00000000")
     for (const mod of ["tty-files", "tty-changes", "tty-repo"]) {
       expect(text(`herdr/mods/${mod}/main.js`)).toContain(".bg(t.chrome)")
       expect(text(`herdr/mods/${mod}/main.js`)).not.toContain(".bg(t.background)")

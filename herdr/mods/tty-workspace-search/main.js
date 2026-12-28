@@ -42,9 +42,10 @@ export default class WorkspaceSearch extends View {
 
   rows() {
     const all = spaces();
-    // Use the desktop's familiar name unless a remote already has it.
-    const desktop = this.localName === "kotoko" && !all.some(space => space.machine === "desktop");
-    return searchRows(all, desktop ? "desktop" : this.localName,
+    // Use this machine's familiar name unless a remote already has it.
+    const familiar = shared("sidebar.projects")?.localName;
+    const usable = familiar && familiar !== "local" && !all.some(space => space.machine === familiar);
+    return searchRows(all, usable ? familiar : this.localName,
       this.query, terminals(), panes(), this.childSpace);
   }
 

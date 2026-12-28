@@ -8,7 +8,8 @@ const space = (id, machine) => ({ id, name: id, machine });
 const main = space("main", null), remote = space("remote", "desktop"), worktree = space("fix", "desktop");
 const layouts = [{ name: null, layout: "ready" }, { name: "desktop", layout: "ready" }, { name: "mac-mini", layout: "unavailable" }];
 const project = { key: "repo", name: "Project", directory: "project" };
-const snapshot = { order: [null, "desktop", "mac-mini"], localName: "deisslaptop", index: {
+const catalogue = JSON.parse(await readFile(new URL("../machines.json", import.meta.url), "utf8"));
+const snapshot = { machines: catalogue, order: [null, "desktop", "mac-mini"], localName: "deisslaptop", index: {
   main: project, remote: project, fix: { ...project, worktreeKey: "repo:fix", worktreeName: "fix/sync", branch: "fix/sync" },
 } };
 
@@ -71,7 +72,7 @@ test("occupied cells select their space; an offline cell can be focused but not 
 });
 
 test("fixed machine slots keep their numbers and W/S/H select a directory root", () => {
-  assert.deepEqual(machineChoices("kotoko", layouts).map(m => [m.machine, m.ready]), [
+  assert.deepEqual(machineChoices("desktop", layouts, catalogue).map(m => [m.machine, m.ready]), [
     ["deisslaptop", false], [null, true], ["mac-mini", false], ["minibox-one", false],
   ]);
   const { view, press, overlays } = harness();

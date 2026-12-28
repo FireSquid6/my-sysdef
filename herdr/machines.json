@@ -1,0 +1,29 @@
+[
+  {
+    "name": "deisslaptop",
+    "label": "Laptop",
+    "icon": "mods/tty-spaces/laptop.svg",
+    "color": "#bb9af7"
+  },
+  {
+    "name": "desktop",
+    "aliases": [
+      "kotoko"
+    ],
+    "label": "Desktop",
+    "icon": "mods/workspace-chrome/monitor.svg",
+    "color": "#7aa2f7"
+  },
+  {
+    "name": "mac-mini",
+    "label": "Mac mini",
+    "icon": "mods/tty-spaces/mac-mini.svg",
+    "color": "#ff7ac6"
+  },
+  {
+    "name": "minibox-one",
+    "label": "Minibox One",
+    "icon": "mods/workspace-chrome/server.svg",
+    "color": "#2ac3a2"
+  }
+]

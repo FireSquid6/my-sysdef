@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import * as model from "../mods/tty-spaces/projects.js";
 
 const source = await readFile(new URL("../mods/tty-spaces/main.js", import.meta.url), "utf8");
+const catalogue = JSON.parse(await readFile(new URL("../machines.json", import.meta.url), "utf8"));
 const { originKey, groupProjects, machineOrder, agentTone, liveSessions } = model;
 const checkout = (id, machine, name, branch = null) => ({
   w: { id, machine, name: branch ?? name, active: false },
@@ -38,6 +39,7 @@ function harness(rows) {
   sidebar.nav = { active: null, preferred: null, fallback: null, recent: {} };
   sidebar.remote = [];
   sidebar.localName = "deisslaptop";
+  sidebar.catalogue = catalogue;
   sidebar.snapshot = () => {
     const projects = groupProjects(rows), online = [null, "desktop"];
     const project = projects.find(p => p.all.some(r => r.w.active));
@@ -71,7 +73,7 @@ test("merge worktrees by branch within a project, including projects without a m
     [[['fix', ['a', 'b']], ['other', ['c']]], [['fix', ['d']]]]);
   assert.equal(projects[0].rows.length, 0);
   assert.deepEqual(projects[0].all, [one, two, three]);
-  assert.deepEqual(machineOrder([null, "desktop", "deisslaptop", "minibox-one"], "mac-mini"),
+  assert.deepEqual(machineOrder([null, "desktop", "deisslaptop", "minibox-one"], "mac-mini", catalogue),
     ["deisslaptop", "desktop", null, "minibox-one"]);
 });
 
@@ -172,4 +174,19 @@ test("Repo and Changes omit footer hints without removing sync controls or error
   assert.ok(changes.includes('id("commit-message")'));
   assert.ok(repo.includes("Boolean(this.note)"));
   assert.ok(changes.includes("Boolean(this.note)"));
+});
+
+test("each known machine has its own color, clear of the status colors", async () => {
+  const { colors } = JSON.parse(await readFile(new URL("../themes/tokyonight-night.json", import.meta.url), "utf8"));
+  const used = catalogue.map(m => m.color);
+  assert.equal(model.machineColor("desktop", catalogue), "#7aa2f7");
+  assert.equal(new Set(used).size, catalogue.length);
+  for (const color of used) {
+    assert.match(color, /^#[0-9a-f]{6}$/);
+    assert.ok(![colors.working, colors.done, colors.blocked].includes(color));
+  }
+  assert.equal(model.machineColor("unknown", catalogue), null);
+  assert.equal(model.canonicalName("Kotoko.local\n", catalogue), "desktop");
+  assert.equal(model.canonicalName("new-box", catalogue), "new-box");
+  assert.equal(model.canonicalName("", catalogue), "local");
 });
