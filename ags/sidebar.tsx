@@ -207,15 +207,7 @@ export function createSidebar(deps: Dependencies): { window: Astal.Window; open:
         <label label={POWER_LABELS[action]} xalign={0} hexpand />
       </box>
     </button>);
-  const caffeineRow = <button $={(self: Gtk.Button) => { baseRows.push(self); }} onNotifyHasFocus={track}
-    class="sidebar-row sidebar-caffeine" sensitive={deps.caffeine.state(s => s.available)}
-    tooltipText={deps.caffeine.state(s => s.error || "Prevents idle locking, screen blanking and lid-close sleep/locking. Stays on with the lid closed.")}
-    onClicked={() => { setPending(null); void deps.caffeine.toggle(); }}>
-    <box spacing={10}>
-      <label label="" class="sidebar-power-icon" widthRequest={22} />
-      <label label={deps.caffeine.state(s => `Caffeine: ${s.busy ? "Enabling…" : s.enabled ? "On" : "Off"}`)} xalign={0} hexpand />
-    </box>
-  </button>;
+  // Construction order registers keyboard navigation, so it must match the display order below.
   const lowPower = deps.lowPower;
   const lowPowerRow = lowPower ? <button $={(self: Gtk.Button) => { baseRows.push(self); }} onNotifyHasFocus={track}
     class="sidebar-row sidebar-power" sensitive={lowPower.state(s => s.ready && !s.busy)}
@@ -226,6 +218,15 @@ export function createSidebar(deps: Dependencies): { window: Astal.Window; open:
       <label label={lowPower.state(s => `Low Power Mode: ${s.busy ? "Switching…" : !s.ready ? "Unavailable" : s.active ? "On" : s.enabled ? "On (waiting for battery)" : "Off"}`)} xalign={0} hexpand />
     </box>
   </button> : null;
+  const caffeineRow = <button $={(self: Gtk.Button) => { baseRows.push(self); }} onNotifyHasFocus={track}
+    class="sidebar-row sidebar-caffeine" sensitive={deps.caffeine.state(s => s.available)}
+    tooltipText={deps.caffeine.state(s => s.error || "Prevents idle locking, screen blanking and lid-close sleep/locking. Stays on with the lid closed.")}
+    onClicked={() => { setPending(null); void deps.caffeine.toggle(); }}>
+    <box spacing={10}>
+      <label label="" class="sidebar-power-icon" widthRequest={22} />
+      <label label={deps.caffeine.state(s => `Caffeine: ${s.busy ? "Enabling…" : s.enabled ? "On" : "Off"}`)} xalign={0} hexpand />
+    </box>
+  </button>;
   const wallpaperRow = deps.wallpaper ? <button $={(self: Gtk.Button) => { baseRows.push(self); }} onNotifyHasFocus={track}
     class="sidebar-row" sensitive={createComputed(() => !deps.wallpaper!.state().busy && !lowPower?.state().active && !lowPower?.state().busy)}
     tooltipText={lowPower ? lowPower.state(s => s.active ? "Low Power Mode is using the static wallpaper" : "Switch between the pixel landscape and Hyprpaper") : "Switch between the pixel landscape and Hyprpaper"}
