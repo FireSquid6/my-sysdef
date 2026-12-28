@@ -44,6 +44,7 @@ export default class Tabs extends View {
         else if (command === "browser-right") this.browser.open(cx, { split: true });
         else if (command === "browser-window") this.browser.open(cx, { window: true });
         else if (command === "browser-take-over") this.browser.takeOver(cx);
+        else if (command === "screen-tab") this.openScreen();
         else if (command.startsWith("peek:")) this.peekChild(command.slice("peek:".length));
         else if (command === "close-peek") this.closeChildPeek();
         else if (command === "children") {
@@ -68,6 +69,11 @@ export default class Tabs extends View {
         cx.notify();
       }
     });
+  }
+
+  openScreen() {
+    const machine = spaces().find(space => space.active)?.machine;
+    run("tab.new", { mod: "screen-pane", ...(machine ? { props: { machine } } : {}) });
   }
 
   closeChildPeek() {

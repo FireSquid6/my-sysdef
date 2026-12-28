@@ -88,11 +88,20 @@ assert desktop.applications.herdr-core.src.outPath == packageSources.herdr-core.
 assert desktop.applications.herdr-desktop.src.outPath == packageSources.herdr-app.outPath;
 assert lib.all (
   home:
-  lib.any (
-    package: (package.pname or "") == "herdr-browser" || package == desktop || package == laptop
-  ) home.home.packages
+  lib.all
+    (
+      name:
+      lib.any (
+        package: (package.pname or "") == name || package == desktop || package == laptop
+      ) home.home.packages
+    )
+    [
+      "herdr-browser"
+      "herdr-screen"
+    ]
 ) (builtins.attrValues homes);
 pkgs.runCommand "shared-desktop-contract" { } ''
   diff -r ${packageSources.herdr-browser}/browser/mods/browser-pane ${../../herdr/mods/browser-pane}
+  diff -r ${packageSources.herdr-browser}/screen/mods/screen-pane ${../../herdr/mods/screen-pane}
   touch "$out"
 ''

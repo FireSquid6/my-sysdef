@@ -16,7 +16,7 @@
       flake = false;
     };
     herdr-browser = {
-      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=2a8ff660e99e3311b5705ed87b1713a281084939";
+      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=c916040e4334958b77c4012604689b305140f865";
       flake = false;
     };
     herdr-core = {
@@ -152,8 +152,12 @@
               home.packages = lib.optionals (spec.system == "x86_64-linux") [
                 nanosync.packages.${spec.system}.nanosync-desktop
                 self.packages.${spec.system}.herdr-browser
+                self.packages.${spec.system}.herdr-screen
               ]
-              ++ lib.optional (spec.system == "aarch64-darwin") self.packages.${spec.system}.herdr-browser;
+              ++ lib.optionals (spec.system == "aarch64-darwin") [
+                self.packages.${spec.system}.herdr-browser
+                self.packages.${spec.system}.herdr-screen
+              ];
             }
           ];
         };
@@ -174,6 +178,10 @@
         ) (lib.filterAttrs (_: host: host.system == system) workstations)
         // lib.optionalAttrs (system == "aarch64-darwin") {
           herdr-browser = import ./nix/packages/herdr/browser.nix {
+            pkgs = desktopPkgsFor system;
+            source = packageSources.herdr-browser;
+          };
+          herdr-screen = import ./nix/packages/herdr/screen.nix {
             pkgs = desktopPkgsFor system;
             source = packageSources.herdr-browser;
           };

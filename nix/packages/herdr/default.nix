@@ -64,4 +64,8 @@ in
     inherit pkgs;
     source = packageSources.herdr-browser;
   };
+  herdr-screen = import ./screen.nix {
+    inherit pkgs;
+    source = packageSources.herdr-browser;
+  };
 }

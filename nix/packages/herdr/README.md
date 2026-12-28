@@ -21,6 +21,14 @@ current pane to the right with a browser, and **w** opens a Chrome window. A mac
 revision; replace it when updating the pin (a flake check compares them). See the
 [browser README](https://github.com/FireSquid6/herdr-forks/blob/main/browser/README.md).
 
+`screen.nix` packages `herdr-screen` from the same pin for the same machines. In
+Herdr, **Ctrl+Space** then **d** shows an `adm` desktop, Android emulator or iOS
+simulator from the workspace's machine. It uses its own Bun, because it needs
+`Bun.Image`. On the Mac it also brings the prebuilt `idb_companion`
+(`idb-companion.nix`), unmodified to keep its code signature. `herdr/mods/screen-pane`
+is a copy of `screen/mods/screen-pane`, compared by the same flake check. See the
+[screen README](https://github.com/FireSquid6/herdr-forks/blob/main/screen/README.md).
+
 minibox-one runs Herdr Core without the app. `nix-update.sh` updates its core in
 `~/.local/state/nix/profiles/herdr-core`, which `~/.local/bin/herdr-core` and
 `herdr-core.service` use. The Mac keeps the native Herdr app, which updates itself.
@@ -70,7 +78,7 @@ nix build --no-link --impure --expr \
   '(builtins.getFlake (toString ./.)).packages.x86_64-linux.herdr-core.cargoDeps'
 nix build --no-link --impure --expr \
   '(builtins.getFlake (toString ./.)).packages.x86_64-linux.herdr-desktop.cargoDeps'
-nix build --no-link .#herdr-core .#herdr-desktop .#herdr-browser .#herdr-cef
+nix build --no-link .#herdr-core .#herdr-desktop .#herdr-browser .#herdr-screen .#herdr-cef
 nix build --no-link .#checks.x86_64-linux.desktop-contract
 ```
 

@@ -332,6 +332,7 @@ Press **Ctrl+Space** to see the available actions, then press one key:
 | v / s | Split terminal right / down |
 | t | New terminal tab |
 | b / r / w | New browser tab / split browser right / new browser window |
+| d | Show a desktop or phone emulator from the workspace's machine |
 | [ | Vim mode: move, search and copy (see below) |
 | x | Close the focused pane, or its tab if it is the only pane |
 | q | Close the workspace (Enter confirms; Esc cancels) |
@@ -343,6 +344,11 @@ agents can use the pages with `herdr-page`. If another computer has that
 machine's browser, click the notification to move it here. Linux only; the
 machine must be this computer or a plain SSH route. In
 Herdr, closing the last tab also closes its workspace.
+
+**d** lists the `adm` desktops, Android emulators and booted iOS simulators on the
+workspace's machine and shows the one you pick. It is view-only until you press
+**Take control**. The machine needs `herdr-screen`, which sysdef installs, and must
+be this computer or a plain SSH route.
 
 ## Vim mode
 

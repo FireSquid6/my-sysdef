@@ -151,17 +151,17 @@
     "herdr-browser": {
       "flake": false,
       "locked": {
-        "lastModified": 1798349636,
-        "narHash": "sha256-xAp0EfoY3UGueZxXstmE5vFjMANwdYqE5B4id5ng77E=",
+        "lastModified": 1798490290,
+        "narHash": "sha256-7DVrHKrBDFnrb0mR1HPR8usJL2SW+Ig6NZWITl7jJig=",
         "ref": "main",
-        "rev": "2a8ff660e99e3311b5705ed87b1713a281084939",
-        "revCount": 429,
+        "rev": "c916040e4334958b77c4012604689b305140f865",
+        "revCount": 432,
         "type": "git",
         "url": "https://github.com/FireSquid6/herdr-forks"
       },
       "original": {
         "ref": "main",
-        "rev": "2a8ff660e99e3311b5705ed87b1713a281084939",
+        "rev": "c916040e4334958b77c4012604689b305140f865",
         "type": "git",
         "url": "https://github.com/FireSquid6/herdr-forks"
       }

@@ -96,6 +96,22 @@ test("tool shortcuts open popups and terminal return keeps its cross-tab fallbac
   assert.deepEqual(browsers, [{}, { split: true }, { window: true }, "take over"]);
   assert.deepEqual(calls, [["tab.select", { id: "terminal-tab" }], ["pane.focus", { terminal: "t1" }]]);
 });
+test("a screen tab opens the picker for the active workspace's machine", async () => {
+  const calls = [];
+  let active = null;
+  const Tabs = await load("tty-tabs", {
+    spaces: () => [{ machine: "wrong", active: false }, { machine: active, active: true }],
+    run: (command, args) => calls.push([command, args]),
+  });
+  const tabs = new Tabs();
+  tabs.openScreen();
+  active = "box";
+  tabs.openScreen();
+  assert.deepEqual(calls, [
+    ["tab.new", { mod: "screen-pane" }],
+    ["tab.new", { mod: "screen-pane", props: { machine: "box" } }],
+  ]);
+});
 test("child peek uses the TTY header and closes without a terminal command", async () => {
   const overlays = [], closed = [], calls = [];
   const Tabs = await load("tty-tabs", {

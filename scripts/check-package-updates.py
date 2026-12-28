@@ -48,7 +48,7 @@ REGISTRIES = {
 FLAKE_PACKAGES = {
     "herdr-core": "herdr-core", "herdr-desktop": "herdr-app",
     "hermes": "hermes", "nanosync": "nanosync",
-    "herdr-browser": "herdr-browser", "adm": "adm", "pi": "pi", "pi-chat": "pi-chat",
+    "herdr-browser": "herdr-browser", "herdr-screen": "herdr-browser", "adm": "adm", "pi": "pi", "pi-chat": "pi-chat",
 }
 PACKAGES = sorted(set(RELEASES) | set(REGISTRIES) | set(FLAKE_PACKAGES)
                   | {"s-nail", "kvantum-tokyo-night"})

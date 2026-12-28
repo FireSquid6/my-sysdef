@@ -15,6 +15,7 @@ HASH_ASSIGNMENT = re.compile(r'\b(?:hash|npmDepsHash|cargoHash)\s*=\s*"(sha256-[
 TARGETS = {
     "herdr/default.nix": ["herdr-core.cargoDeps", "herdr-desktop.cargoDeps"],
     "herdr/browser.nix": ["herdr-browser.nodeModules"],
+    "herdr/screen.nix": ["herdr-screen.nodeModules"],
     "s-nail.nix": ["s-nail.src"],
     "kvantum-tokyo-night.nix": ["kvantum-tokyo-night.src"],
     "global-tools/excalidraw-cli/default.nix": [
@@ -29,7 +30,7 @@ TARGETS = {
     "desktop-apps/youtube-music-for-desktop.nix": ["youtube-music-for-desktop.src"],
     "desktop-apps/terminal-browser.nix": ["terminal-browser.src"],
 }
-DARWIN_ONLY = {"hermes/darwin.nix"}
+DARWIN_ONLY = {"hermes/darwin.nix", "herdr/idb-companion.nix"}
 
 
 def inventory(root):

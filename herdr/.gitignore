@@ -50,6 +50,9 @@
 /themes/atom-one-dark.json
 /themes/win98.json
 
+# The latest pictures of shared screens. Never commit them.
+.herdr-screen/
+
 # Generated mod metadata and local dependencies.
 **/node_modules/
 **/jsconfig.json
