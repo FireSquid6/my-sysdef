@@ -6,8 +6,8 @@ export function paletteRows(catalog, bindings, sort, query) {
   }
   const shortcuts = new Map([...effective].map(([key, action]) => [action, key]));
   const rows = [
-    { id: "agents-priority", title: "Agents: Priority", detail: "Show agents by urgency", sort: "priority", selected: sort !== "grouped" },
-    { id: "agents-grouped", title: "Agents: Grouped by space", detail: "Group agents under their space", sort: "grouped", selected: sort === "grouped" },
+    { id: "agents-priority", title: "Agents: Priority", detail: "Show agents by urgency", sort: "priority", selected: sort === "priority" },
+    { id: "agents-grouped", title: "Agents: Grouped by project", detail: "Group agents by project and machine", sort: "grouped", selected: sort !== "priority" },
     ...catalog.map(command => ({ id: command.name, command: command.name, title: command.name, detail: command.about, shortcut: shortcuts.get(command.name) ?? "" })),
   ];
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);

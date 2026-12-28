@@ -1,63 +1,110 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gitProject, homeGrid, moveSelection, workspacePath } from "../mods/tty-home/model.js";
+import { readFile } from "node:fs/promises";
+import * as model from "../mods/tty-home/model.js";
 
-const space = (id, machine, folder) => ({ id, name: id, machine, folder });
+const { homeGrid, moveSelection, selectionFor, machineChoices, cellStatus, openInCell } = model;
+const space = (id, machine) => ({ id, name: id, machine });
+const main = space("main", null), remote = space("remote", "desktop"), worktree = space("fix", "desktop");
+const layouts = [{ name: null, layout: "ready" }, { name: "desktop", layout: "ready" }, { name: "mac-mini", layout: "unavailable" }];
+const project = { key: "repo", name: "Project", directory: "project" };
+const snapshot = { order: [null, "desktop", "mac-mini"], localName: "deisslaptop", index: {
+  main: project, remote: project, fix: { ...project, worktreeKey: "repo:fix", worktreeName: "fix/sync", branch: "fix/sync" },
+} };
 
-test("linked worktrees share a cell and clones with the same origin share a row", async () => {
-  const main = space("main", null, "/src/project");
-  const worktree = space("topic", null, "/trees/unrelated-directory-name");
-  const remote = space("remote", "box", "/home/me/project");
-  const other = space("other", "box", "/home/me/other/project");
-  const spaces = [main, worktree, remote, other];
-  const projects = new Map();
-  for (const s of spaces) {
-    const common = s === worktree ? `${main.folder}/.git` : `${s.folder}/.git`;
-    const url = s === remote ? "git@EXAMPLE.com:owner/project.git" : s === other
-      ? "https://example.com/different/project" : "https://example.com/owner/project";
-    const exec = async (command, args, options) => {
-      assert.equal(command, "git");
-      assert.equal(options.cwd, s.folder);
-      assert.equal(options.on, s.machine);
-      return { code: 0, stdout: `${args[0] === "rev-parse" ? common : url}\n` };
-    };
-    projects.set(workspacePath(s), await gitProject(exec, s));
-  }
-  const grid = homeGrid(spaces, [{ name: null }, { name: "box" }, { name: "offline" }], projects);
-  assert.deepEqual(grid.columns, [null, "box", "offline"]);
-  assert.equal(grid.rows.length, 2);
-  assert.deepEqual(grid.rows[0].cells, [[main, worktree], [remote], []]);
-  assert.deepEqual(grid.rows[1].cells, [[], [other], []]);
+const source = await readFile(new URL("../mods/tty-home/main.js", import.meta.url), "utf8");
+function harness(all = [main, remote, worktree]) {
+  const overlays = [], calls = [], closed = [];
+  const api = { View: class {}, ...model, machines: () => layouts, spaces: () => all, shared: () => snapshot,
+    layout: () => ({ children: [{ content: { mod: "tty-spaces" } }] }), props: () => ({ overlay: "home" }),
+    openOverlay: spec => overlays.push(spec), closeOverlay: id => closed.push(id), run: (...args) => calls.push(args),
+  };
+  const Home = new Function(...Object.keys(api), source.replace(/^import .*;$/gm, "").replace("export default class", "return class"))(...Object.values(api));
+  const view = new Home();
+  const press = key => view.press({ key }, { stop_propagation() {}, notify() {} });
+  return { view, press, overlays, calls, closed };
+}
+
+test("Home uses the sidebar identity and gives linked worktrees their own rows even without a main space", () => {
+  const grid = homeGrid([main, remote, worktree], layouts, snapshot);
+  assert.deepEqual(grid.columns, [null, "desktop", "mac-mini"]);
+  assert.deepEqual(grid.lines.map(({ row, spaces }) => [row.label, row.worktree, spaces.map(s => s?.id)]), [
+    ["Project", false, ["main", "remote", undefined]], ["fix/sync", true, [undefined, "fix", undefined]],
+  ]);
+  const { lines } = homeGrid([worktree], layouts, snapshot);
+  assert.equal(lines[0].row.label, "Project");
+  assert.ok(lines[0].spaces.every(s => !s));
+  assert.equal(lines[1].spaces[1].id, "fix");
 });
 
-test("ssh URLs with a port group with scp-style remotes of the same repository", async () => {
-  const keys = [];
-  for (const url of ["ssh://git@example.com:22/owner/project.git", "git@example.com:owner/project.git"]) {
-    const exec = async (_command, [sub]) => ({ code: 0, stdout: `${sub === "rev-parse" ? "/x/.git" : url}\n` });
-    keys.push(await gitProject(exec, space("s", null, "/x")));
-  }
-  assert.equal(keys[0].id, keys[1].id);
+test("Home waits for the coherent sidebar index rather than showing extra checkout rows", () => {
+  const { view } = harness();
+  assert.equal(view.grid({}), null);
+  assert.equal(view.grid({ ...snapshot, loading: true }), null);
+  const ready = view.grid(snapshot);
+  assert.equal(ready.lines.length, 2);
+  assert.equal(view.grid({ ...snapshot, loading: true }), ready);
 });
 
-test("without origin Git worktrees use their common directory; non-Git spaces use their folder", async () => {
-  const main = space("main", null, "/src/project");
-  const worktree = space("topic", null, "/trees/topic");
-  const one = space("one", null, "/src/plain");
-  const two = space("two", null, "/src/plain");
-  const exec = async (_command, [sub]) => ({ code: sub === "rev-parse" ? 0 : 1, stdout: "/src/project/.git\n" });
-  const projects = new Map(await Promise.all([main, worktree].map(async s => [workspacePath(s), await gitProject(exec, s)])));
-  assert.deepEqual(homeGrid([main, one, worktree, two], [], projects).rows.map(row => row.cells[0]), [[one, two], [main, worktree]]);
+test("navigation lands on empty cells and Enter prefills the selected machine without another chooser", () => {
+  const { view, press, overlays, closed } = harness();
+  view.active = "main";
+  const grid = view.grid(snapshot);
+  const selected = selectionFor(grid, undefined, "main");
+  assert.deepEqual(moveSelection(grid, selected, "down"), { row: "repo:fix", i: 0, machine: null });
+  press("j");
+  press("enter");
+  assert.deepEqual(closed, ["home"]);
+  assert.deepEqual(overlays[0].props, { browseMachine: "", root: "worktrees", shellOnly: true, prefill: "~/worktrees/project/fix/sync" });
+  assert.deepEqual(openInCell(grid.lines[0].row, "desktop"), { browseMachine: "desktop", root: "source", shellOnly: true, prefill: "~/source/project" });
 });
 
-test("Vim movement crosses empty columns and rows and reaches worktrees inside a cell", () => {
-  const [main, topic, remote, notes, draft] = ["main", "topic", "remote", "notes", "draft"].map(id => ({ id }));
-  const rows = [{ cells: [[main, topic], [], [remote]] }, { cells: [[], [notes, draft], []] }];
-  assert.equal(moveSelection(rows, undefined, "down"), "main");
-  assert.equal(moveSelection(rows, "main", "down"), "topic");
-  assert.equal(moveSelection(rows, "topic", "right"), "remote");
-  assert.equal(moveSelection(rows, "remote", "down"), "notes");
-  assert.equal(moveSelection(rows, "notes", "down"), "draft");
-  assert.equal(moveSelection(rows, "draft", "down"), "draft");
-  assert.equal(moveSelection(rows, "notes", "up"), "topic");
-  assert.equal(moveSelection([], undefined, "down"), undefined);
+test("occupied cells select their space; an offline cell can be focused but not opened", () => {
+  const { view, press, overlays, calls } = harness();
+  view.active = "main";
+  press("l"); press("enter");
+  assert.deepEqual(calls, [["space.select", { id: "remote" }]]);
+  press("l"); press("enter");
+  assert.equal(view.selected.machine, "mac-mini");
+  assert.equal(overlays.length, 0);
+  assert.equal(calls.length, 1);
+});
+
+test("fixed machine slots keep their numbers and W/S/H select a directory root", () => {
+  assert.deepEqual(machineChoices("kotoko", layouts).map(m => [m.machine, m.ready]), [
+    ["deisslaptop", false], [null, true], ["mac-mini", false], ["minibox-one", false],
+  ]);
+  const { view, press, overlays } = harness();
+  view.machinePicker = true;
+  view.root = "source";
+  press("w"); press("3");
+  assert.equal(overlays.length, 0);
+  press("2"); press("h"); press("1"); press("s"); press("2");
+  assert.deepEqual(overlays.map(o => o.props), [
+    { browseMachine: "desktop", root: "worktrees", shellOnly: true },
+    { browseMachine: "", root: "home", shellOnly: true },
+    { browseMachine: "desktop", root: "source", shellOnly: true },
+  ]);
+});
+
+test("Home renders the sidebar's foreground-only colors and working / needs-attention markers", () => {
+  assert.deepEqual(cellStatus([{ status: "working" }, { status: "blocked", subagent: true }]), { tone: "ansi3", mark: "working" });
+  assert.deepEqual(cellStatus([{ status: "blocked" }]), { tone: "ansi1", mark: "blocked" });
+  assert.deepEqual(cellStatus([{ status: "done" }]), { tone: "ansi2", mark: "done" });
+  assert.deepEqual(cellStatus([{ status: "idle" }]), { tone: "ansi4", mark: "idle" });
+  assert.deepEqual(cellStatus([{ status: "working" }, { status: "idle" }]), { tone: "ansi5", mark: "working" });
+});
+
+test("TTY navigation uses Vim directions without taking Ctrl+W from the terminal", async () => {
+  const keys = JSON.parse(await readFile(new URL("../keys.json", import.meta.url), "utf8"));
+  const tty = keys["layout:tty"];
+  assert.equal(tty["ctrl-o"], tty["alt-o"]);
+  assert.equal(tty["alt-h"], "tty-spaces.machine-prev");
+  assert.equal(tty["alt-j"], "tty-spaces.project-next");
+  assert.equal(tty["alt-k"], "tty-spaces.project-prev");
+  assert.equal(tty["alt-l"], "tty-spaces.machine-next");
+  assert.equal(tty["ctrl-alt-j"], "agent.next");
+  assert.equal(tty["ctrl-alt-k"], "agent.prev");
+  assert.equal(keys.global["alt-down"], "pane.go:down");
+  assert.equal(tty["ctrl-w"] ?? keys.global["ctrl-w"], undefined);
 });

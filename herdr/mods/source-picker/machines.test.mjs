@@ -36,6 +36,36 @@ function setup(overrides = {}) {
   return { view, cx, settle, tasks, bindings, actions, contexts };
 }
 
+test("the selected root survives switching machines in the directory picker", async () => {
+  const { view, cx, settle } = setup({ props: () => ({ overlay: "source-picker", root: "worktrees" }) });
+  view.init({}, cx);
+  await settle();
+  assert.equal(view.input.value(), "~/worktrees/");
+  view.cycleMachine(cx);
+  await settle();
+  assert.equal(view.machine, "remote");
+  assert.equal(view.input.value(), "~/worktrees/");
+  assert.equal(view.folder, "/srv/remote-home/worktrees");
+});
+
+test("a missing Home cell prefill falls back to its root without creating a space", async () => {
+  const asked = [];
+  const { view, cx, settle } = setup({
+    props: () => ({ root: "worktrees", browseMachine: "", prefill: "~/worktrees/project/fix" }),
+    readdir: async path => {
+      asked.push(path);
+      if (path.endsWith("/project")) throw new Error("missing directory");
+      return [];
+    },
+    run() { assert.fail("opening the picker must not create a space"); },
+  });
+  view.init({}, cx);
+  await settle();
+  assert.deepEqual(asked, ["/home/local/worktrees/project", "/home/local/worktrees"]);
+  assert.equal(view.input.value(), "~/worktrees/");
+  assert.equal(view.error, null);
+});
+
 test("Enter submits the exact typed path even with a highlighted child", async () => {
   const { view, cx, settle } = setup();
   view.init({}, cx); await settle();

@@ -22,7 +22,7 @@ export function projectCommand(exec) {
 
 export class ProjectLaunchError extends Error {
   constructor(cause, { step, command, args, space, agentTab, tabs }) {
-    const resources = space ? ` Space ${space}${agentTab ? `, agent tab ${agentTab}` : ""} retained; inspect it before retrying.` : " Inspect Herdr before retrying if the command may have completed.";
+    const resources = space ? ` Space ${space}${agentTab ? `, first tab ${agentTab}` : ""} retained; inspect it before retrying.` : " Inspect Herdr before retrying if the command may have completed.";
     super(`${space ? "Project created, but setup failed" : "Could not open project"} at ${step} (${command}): ${cause.message ?? String(cause)}.${resources}`, { cause });
     this.name = "ProjectLaunchError";
     Object.assign(this, { step, command, args, space, agentTab, tabs: [...tabs] });
@@ -32,6 +32,7 @@ export class ProjectLaunchError extends Error {
 /**
  * Create agent/editor/two shell tabs in one explicitly targeted space.
  * The agent tab starts a plain shell unless an agent command is supplied.
+ * shellOnly opens just term1 and term2 for Alt+O.
  * Returns { space, agentTab, agentTerminal }; failures retain resources and expose known IDs.
  *
  * dependencies: { exec } or { command(name, args) }, optional selectTab(id).
@@ -40,12 +41,12 @@ export class ProjectLaunchError extends Error {
  * The separate newer `herdr workspace.create` protocol is not a compatible transport.
  *
  * @param {{ folder: string, machine?: string, name: string, agentArgv?: string[], agentTask?: string,
- * agentTabName?: string, focus?: boolean,
+ * agentTabName?: string, focus?: boolean, shellOnly?: boolean,
  * existing?: { space: string, agentTab?: string, tabNames?: string[] } | null }} options
  * @param {{ command?: Function, exec?: Function, selectTab?: Function }} dependencies
  */
 export async function launchProject(
-  { folder, machine = "", name, agentArgv, agentTask, agentTabName = "agent", focus = true, existing = null },
+  { folder, machine = "", name, agentArgv, agentTask, agentTabName = "agent", focus = true, existing = null, shellOnly = false },
   dependencies,
 ) {
   if (typeof folder !== "string" || !folder.startsWith("/")) throw new TypeError("Project folder must be an absolute path");
@@ -55,8 +56,10 @@ export async function launchProject(
       (!Array.isArray(agentArgv) || !agentArgv.length || agentArgv.some(arg => typeof arg !== "string"))) {
     throw new TypeError("Agent argv must be a non-empty array of strings");
   }
-  const agentCommand = agentArgv ? { argv: [...agentArgv] } : {};
-  if (agentTask) agentCommand.task = agentTask;
+  const first = shellOnly ? "term1" : agentTabName;
+  const firstStep = shellOnly ? "term1" : "agent";
+  const agentCommand = !shellOnly && agentArgv ? { argv: [...agentArgv] } : {};
+  if (!shellOnly && agentTask) agentCommand.task = agentTask;
   const command = dependencies.command ?? projectCommand(dependencies.exec);
   const selectTab = dependencies.selectTab ?? (id => command("tab.select", { id }));
   const noFocus = focus ? {} : { focus: false };
@@ -69,9 +72,9 @@ export async function launchProject(
   try {
     if (!agentTab) {
       const project = space
-        ? await invoke("agent", "tab.new", { name: agentTabName, space, folder, ...agentCommand, ...noFocus })
-        : await invoke("agent", "space.new", {
-          name, folder, machine, tab: agentTabName, ...agentCommand, ...noFocus,
+        ? await invoke(firstStep, "tab.new", { name: first, space, folder, ...agentCommand, ...noFocus })
+        : await invoke(firstStep, "space.new", {
+          name, folder, machine, tab: first, ...agentCommand, ...noFocus,
         });
       space = project?.space ?? space;
       agentTab = project?.tab;
@@ -79,14 +82,15 @@ export async function launchProject(
     }
     if (agentTab) tabs.push(agentTab);
     if (typeof space !== "string" || !space || typeof agentTab !== "string" || !agentTab) throw new Error("Missing new space/tab IDs in space.new response");
-    for (const name of ["editor", "term1", "term2"]) {
+    for (const name of shellOnly ? ["term2"] : ["editor", "term1", "term2"]) {
       if (existing?.tabNames?.includes(name)) continue;
       const tab = await invoke(name, "tab.new", { name, space, folder, ...(name === "editor" ? { argv: ["nvim"] } : {}), ...noFocus });
       if (typeof tab?.tab !== "string" || !tab.tab) throw new Error(`Missing tab ID in ${name} response`);
       tabs.push(tab.tab);
     }
     if (focus) {
-      step = "select agent tab"; operation = "tab.select"; args = { id: agentTab };
+      step = shellOnly ? "select term1 tab" : "select agent tab";
+      operation = "tab.select"; args = { id: agentTab };
       await selectTab(agentTab);
     }
     return { space, agentTab, agentTerminal };

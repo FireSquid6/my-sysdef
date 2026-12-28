@@ -40,6 +40,16 @@ for (const machine of ["", "remote"]) test(`external caller uses same launcher w
   assert.deepEqual(calls.slice(1).map(([, args]) => args.argv), [["nvim"], undefined, undefined]);
 });
 
+test("Alt+O creates two plain shells on the chosen machine, then focuses term1", async () => {
+  const { calls, exec } = harness();
+  await launchProject({ ...options, shellOnly: true }, { exec });
+  assert.deepEqual(calls, [
+    ["space.new", { ...options, tab: "term1" }],
+    ["tab.new", { name: "term2", space: "remote/sp1", folder: options.folder }],
+    ["tab.select", { id: "remote/tb1" }],
+  ]);
+});
+
 test("default external focus selects agent only after all four tabs exist", async () => {
   const { calls, exec } = harness();
   await launchProject(options, { exec });

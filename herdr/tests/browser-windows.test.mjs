@@ -50,6 +50,14 @@ test("a browser tab opens as a pane for the workspace's machine", async () => {
   assert.notEqual(s.opened[0][1].props.id, s.opened[1][1].props.id);
 });
 
+test("a browser split opens to the right on the workspace's machine", () => {
+  const s = setup({ machine: "box" });
+  s.browser.open(s.cx, { split: true });
+  const [[command, { direction, mod, props }]] = s.opened;
+  assert.deepEqual([command, direction, mod, props.machine], ["pane.split", "right", "browser-pane", "box"]);
+  assert.ok(props.id);
+});
+
 test("a remote workspace uses its machine's browser through Herdr's own SSH route", async () => {
   const s = setup({ machine: "box" });
   s.browser.open(s.cx, { window: true });

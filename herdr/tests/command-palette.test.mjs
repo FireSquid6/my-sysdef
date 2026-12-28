@@ -17,10 +17,10 @@ const bindings = [
 test("palette retains native commands and adds searchable agent views with current selection", () => {
   const rows = paletteRows(catalog, bindings, undefined, "");
   assert.deepEqual(rows.filter(row => row.command).map(row => row.command), catalog.map(command => command.name));
-  assert.equal(rows.find(row => row.sort === "priority").selected, true);
+  assert.equal(rows.find(row => row.sort === "grouped").selected, true);
   assert.equal(rows.find(row => row.command === "space.new").shortcut, "ctrl-shift-n");
   assert.equal(rows.find(row => row.command === "app.palette").shortcut, "", "overridden key must not advertise the native palette");
-  const grouped = paletteRows(catalog, bindings, "grouped", " AGENTS  SPACE ");
+  const grouped = paletteRows(catalog, bindings, "grouped", " AGENTS  PROJECT ");
   assert.equal(grouped.length, 1); assert.equal(grouped[0].sort, "grouped"); assert.equal(grouped[0].selected, true);
   assert.equal(paletteRows(catalog, bindings, "priority", "no-matching-command").length, 0);
 });

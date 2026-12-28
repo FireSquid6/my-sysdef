@@ -58,7 +58,7 @@ function items(p, git) {
     case "tab":
       return [
         ["Rename", "tab.rename", { id: tg.id }],
-        ["New tab", "tab.new", { space: tg.space }],
+        ["New tab", tg.space ? `tty-tabs.new-terminal:${tg.space}` : "tty-tabs.new-terminal", {}],
         ["Close", "tab.close", { id: tg.id }],
       ];
     case "space":
@@ -70,7 +70,7 @@ function items(p, git) {
       ];
     default:
       return [
-        ["New space", "space.new", {}],
+        ["New space", "space.new", { tab: "term1" }],
         ["Keybinds", "app.help", {}],
         ["Theme: graphite", "app.theme", { name: "graphite" }],
         ["Theme: ink", "app.theme", { name: "ink" }],

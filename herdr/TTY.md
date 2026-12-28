@@ -3,7 +3,7 @@
 The personal `tty` layout uses JetBrains Mono for UI and terminals,
 square pane frames, flat numbered tabs, compact padding and Tokyo Night.
 The `tty-*` mods are personal clones; shipped mods/layouts are unchanged.
-The source project picker retains its four-tab startup behavior.
+The source project picker can open two plain terminal tabs or the four-tab workspace.
 
 Switch back to the shipped layout with:
 
@@ -28,13 +28,44 @@ The top-left search and collapse buttons are removed; use these shortcuts.
 The left footer retains Settings, without the Add machine button; machine setup
 remains available through Settings.
 
+## Projects and machines
+
+The Spaces sidebar groups checkouts by Git origin across machines. Linked
+worktrees appear under the project by branch, even when their main checkout
+isn't open. Main checkouts and each worktree have separate agent badges:
+working, done, and needs-attention agents divided by all live agents.
+
+- **Alt+J/K** follows sidebar order: main checkout, its worktrees, then the
+  next project. It remembers your preferred machine across fallback stops.
+- **Alt+H/L** cycles online machines with an open space in the current project
+  or worktree. **Ctrl+Alt+J/K** focuses agents in sidebar order.
+- **Alt+arrow keys** move focus between panes.
+- A gray plus marks a reachable machine with no workspace; white marks an
+  open workspace with no agents. Agent colors are blue (idle), yellow (working),
+  green (done), and red (needs attention). Only foreground agents affect
+  machine colors and their own place in the Priority view. Multiple foreground
+  agents show purple unless one needs attention, in which case red wins.
+  Subagents still count toward the badge and show their own status.
+  A slash means offline. Click a gray plus to open the project picker there,
+  or a machine with several spaces to reveal numbered buttons. Right-click a
+  space for its menu.
+- The machine icon for the current checkout is boxed. The tab bar shows
+  `machine/project:branch` on the right, with the new-tab menu on the left.
+- The narrow rail shows project avatars and agent counts without machine icons.
+
 ## Command palette
 
 **Ctrl+Shift+P** opens the personal TTY command palette. Search, Up/Down, Enter,
 mouse selection and Escape work here. It includes the live native command catalog
 (native argument prompts/confirmations still apply), plus **Agents: Priority** and
-**Agents: Grouped by space**. A checkmark identifies the active agent view, stored
-in the existing shared `agents.sort` preference. Selecting a view closes the
+**Agents: Grouped by project**. The default view groups agents by project and
+machine; Priority still sorts by urgency. A checkmark identifies the active
+view, stored in the existing shared `agents.sort` preference. **Alt+U** toggles
+the focused agent’s completed turn between **Idle** (read) and **Done** (unread)
+in Priority view. The envelope next to Pin marks it unread without toggling.
+Pinned agents stay in the Pinned section.
+This is shared across clients; working agents and agents that need attention
+keep their current status. Selecting a view closes the
 palette and updates the agents list immediately. Other layouts retain Herdr's
 native command palette.
 
@@ -300,7 +331,7 @@ Press **Ctrl+Space** to see the available actions, then press one key:
 | Esc | Cancel |
 | v / s | Split terminal right / down |
 | t | New terminal tab |
-| b / w | New browser tab / window |
+| b / r / w | New browser tab / split browser right / new browser window |
 | [ | Vim mode: move, search and copy (see below) |
 | x | Close the focused pane, or its tab if it is the only pane |
 | q | Close the workspace (Enter confirms; Esc cancels) |
@@ -363,21 +394,34 @@ Tests: `node --test herdr/tests/vim-mode.test.mjs` and
 
 ## Project picker
 
-Ctrl+O / Alt+O starts at `~/source/` on the current space's machine (this
-computer if there is no active space). Ctrl+Tab cycles through this computer
-and configured remote machines, resetting the path to `~/source/` each time.
-The heading identifies the selected machine. Tab still browses into a selected
-directory, and matching is unchanged. Opening creates agent/editor/term1/term2
-in that order on the selected machine, focusing agent. Agent and term1/term2
-open plain Fish shells with no startup command. The editor still starts `nvim`.
-Neovim and Fish must be installed on that machine.
+In TTY, **Ctrl+O** and **Alt+O** open the same machine picker: **1** Laptop,
+**2** Desktop, **3** Mac mini, **4** Minibox One. Choose by number or by click.
+Before choosing a machine, press **S** for `~/source/` (default), **W** for
+`~/worktrees/`, or **H** for home. The second popup browses that directory on
+that machine. Tab enters the highlighted directory; Enter opens the path as
+written. Ctrl+Tab changes machine while keeping the chosen root.
+
+Both shortcuts open `term1` and `term2` as plain shells, focusing `term1`.
+If that directory is already open on that machine, the picker reuses its
+space without changing its tabs. New plain terminal tabs use the first free `termN`.
+
+**Ctrl+Shift+H** opens Home. Move through all cells with **H/J/K/L** or arrows.
+Enter on an occupied cell selects the workspace; on an empty online cell it
+opens the source or worktree picker for that column, prefilled where possible.
+
+Herdr's tab bar displays local aliases such as `pi-1` or `claude-1` while those
+agents are running in default terminal tabs. Slot numbers stay with their tabs
+when rearranged. A split with other agents appends `+N` to the first live
+agent's alias. When no agent remains, the `termN` name comes back. Custom names
+and the underlying Herdr tab names are unchanged.
 
 ## Worktree popup
 
 **Alt+W** runs `worktree.ts` in the selected workspace’s folder, on that
 workspace’s machine. **Esc** closes the popup and stops the script. On success,
 Herdr reuses an existing workspace for the selected checkout or opens it with
-the same tabs as Alt+O. The target machine needs `worktree.ts` on PATH or in
+`agent`, `editor` (running `nvim`), `term1`, and `term2`. The target machine
+needs `worktree.ts` on PATH or in
 `$SCRIPTS_DIR`, plus Bun, Git, fzf, `hc`, and Neovim. Existing Git work is not
 rolled back on cancellation.
 

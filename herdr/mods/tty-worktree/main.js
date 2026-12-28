@@ -216,7 +216,7 @@ export default class Worktree extends View {
     this.close();
     const s = spaceOf(c.path, this.list, this.on, spaces(), panes());
     if (s) run("space.select", { id: s.id });
-    else run("space.new", { folder: c.path, machine: this.on ?? "" });
+    else run("space.new", { folder: c.path, machine: this.on ?? "", tab: "term1" });
   }
 
   async remove() {

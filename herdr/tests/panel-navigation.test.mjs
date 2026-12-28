@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { nextTerminalName } from "../mods/tty-tabs/titles.js";
 
 // Exercise the real navigation methods without GPUI or live user terminals.
 async function load(name, dependencies = {}) {
@@ -76,7 +77,7 @@ test("Changes keyboard activates buttons and Escape closes upstream preview", ()
 });
 test("tool shortcuts open popups and terminal return keeps its cross-tab fallback", async () => {
   const calls = [], tools = [], browsers = [],
-    commands = ["yazi", "lazygit", "gh-dash", "browser-tab", "browser-window", "browser-take-over", "terminal"];
+    commands = ["yazi", "lazygit", "gh-dash", "browser-tab", "browser-right", "browser-window", "browser-take-over", "terminal"];
   const Tabs = await load("tty-tabs", {
     QuickTerminal: class { hide() {} }, WorktreePopup: class {},
     ToolPopup: class { open(program) { tools.push(program); } },
@@ -90,9 +91,9 @@ test("tool shortcuts open popups and terminal return keeps its cross-tab fallbac
     focused: () => ({ tab: "mod-only" }), panes: () => [{ tab: "terminal-tab", terminal: "t1" }],
   });
   new Tabs().init({}, { spawn(task) { task(cx); }, ...cx });
-  for (let i = 0; i < 8; i++) await Promise.resolve();
+  for (let i = 0; i < 9; i++) await Promise.resolve();
   assert.deepEqual(tools, ["yazi", "lazygit", "gh-dash"]);
-  assert.deepEqual(browsers, [{}, { window: true }, "take over"]);
+  assert.deepEqual(browsers, [{}, { split: true }, { window: true }, "take over"]);
   assert.deepEqual(calls, [["tab.select", { id: "terminal-tab" }], ["pane.focus", { terminal: "t1" }]]);
 });
 test("child peek uses the TTY header and closes without a terminal command", async () => {
@@ -112,15 +113,27 @@ test("child peek uses the TTY header and closes without a terminal command", asy
   assert.ok(calls.every(([command]) => command === "overlay.close"));
 });
 
-test("tab titles count only Pi-controlled panes and retain the task name with one Pi", async () => {
+test("new terminal tabs use the first free term number in the target space", async () => {
+  const calls = [];
+  const Tabs = await load("tty-tabs", {
+    nextTerminalName,
+    shared: () => ({ s1: { t2: { shell: "term2" } } }),
+    spaces: () => [{ id: "s1", active: true, tabs: [{ name: "term1", named: true }, { id: "t2" }, { name: "term4", named: true }] },
+      { id: "desktop/s2", tabs: [{ name: "term1", named: true }, { name: "term2", named: true }, { name: "browser", named: true }] }],
+    run: (...args) => calls.push(args),
+  });
+  const tabs = new Tabs();
+  tabs.newTerminal(); tabs.newTerminal("desktop/s2"); tabs.newTerminal("missing");
+  assert.deepEqual(calls, [["tab.new", { name: "term3", space: "s1" }], ["tab.new", { name: "term3", space: "desktop/s2" }]]);
+});
+
+test("header uses the parent project and branch, not the worktree's path or display name", async () => {
   const Tabs = await load("tty-tabs");
   const tabs = new Tabs();
-  const pi = { terminal: "t1", program: { key: "pi", agent: true } };
-  const other = { terminal: "t2", program: { key: "claude", agent: true } };
-  const task = { name: "pi-fix-parser" };
-  assert.equal(tabs.tabTitle(task, [pi, other]), "pi-fix-parser");
-  assert.equal(tabs.tabTitle(task, [pi, other, { ...pi, terminal: "t3" }]), "pi-2-panes");
-  assert.equal(tabs.tabTitle(task, [pi, { program: pi.program }]), "pi-fix-parser");
+  const projects = { localName: "deisslaptop", index: { work: { name: "Sysdef", branch: "fix/sync" } } };
+  assert.equal(tabs.location({ id: "work", name: "fix-sync", machine: "desktop" }, projects), "desktop/Sysdef:fix/sync");
+  assert.equal(tabs.location({ id: "plain", name: "Notes" }, projects), "deisslaptop/Notes");
+  assert.equal(tabs.location(null, projects), "");
 });
 
 test("numeric prefixes move Files by 10j and 4k and then reset", () => {

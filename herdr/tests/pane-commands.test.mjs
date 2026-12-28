@@ -35,8 +35,9 @@ test("menu dismisses before dispatch and delegates workspace confirmation to Her
     ["escape", []],
     ["v", [["pane.split", { direction: "right" }]]],
     ["s", [["pane.split", { direction: "down" }]]],
-    ["t", [["tab.new", {}]]],
+    ["t", [["tty-tabs.new-terminal", {}]]],
     ["b", [["tty-tabs.browser-tab", {}]]],
+    ["r", [["tty-tabs.browser-right", {}]]],
     ["w", [["tty-tabs.browser-window", {}]]],
     ["q", [["space.close", {}]]],
   ]) {

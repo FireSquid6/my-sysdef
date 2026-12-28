@@ -15,8 +15,8 @@ Configuration files under `herdr/` still have the same Home Manager ownership.
 `firesquid6/herdr-forks` for every x86-64 Linux host and the Mac, where it also
 brings Google Chrome from nixpkgs. Chrome runs on the computer
 you sit at; its network and its agents are on the workspace's machine. In Herdr,
-**Ctrl+Space** then **b** opens a browser pane in a new tab, and **w** opens a
-Chrome window. A machine's browser is in panes or in a window, not both.
+**Ctrl+Space** then **b** opens a browser pane in a new tab, **r** splits the
+current pane to the right with a browser, and **w** opens a Chrome window. A machine's browser is in panes or in a window, not both.
 `herdr/mods/browser-pane` is a copy of `browser/mods/browser-pane` from the pinned
 revision; replace it when updating the pin (a flake check compares them). See the
 [browser README](https://github.com/FireSquid6/herdr-forks/blob/main/browser/README.md).

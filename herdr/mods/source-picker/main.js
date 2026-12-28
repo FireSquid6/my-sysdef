@@ -10,8 +10,10 @@ import { launchProject } from "./project-launch.js";
 export default class SourcePicker extends View {
   init(_props, cx) {
     reportContext(this, "source-picker", cx);
-    const project = props()?.project;
-    this.machine = project?.machine ?? spaces().find(space => space.active)?.machine ?? "";
+    const options = props() ?? {};
+    const project = options.project;
+    this.startPath = options.root === "worktrees" ? "~/worktrees/" : options.root === "home" ? "~/" : "~/source/";
+    this.machine = project?.machine ?? options.browseMachine ?? spaces().find(space => space.active)?.machine ?? "";
     this.homes = new Map([["", home()]]);
     this.homeRoot = this.homes.get(this.machine);
     this.folder = null;
@@ -28,7 +30,7 @@ export default class SourcePicker extends View {
     // the app-level mod shortcut while the text input owns focus.
     cx.bind_keys([{ keystroke: "tab", action: "source-picker-complete", context: "SourcePicker" }]);
     this.input = InputState.new({
-      placeholder: "~/path/to/project", value: project?.folder ?? "~/source/",
+      placeholder: "~/path/to/project", value: project?.folder ?? options.prefill ?? this.startPath,
     });
     this.input.on("change", (_e, cx) => {
       this.updatePath(cx);
@@ -39,7 +41,7 @@ export default class SourcePicker extends View {
     this.input.focus();
 
     if (project) this.open(project.folder, cx, true);
-    else this.updatePath(cx);
+    else this.updatePath(cx, Boolean(options.prefill));
     // The local machine is represented by an empty name in Herdr's model.
     cx.spawn(async cx => {
       try {
@@ -68,7 +70,7 @@ export default class SourcePicker extends View {
     return root;
   }
 
-  updatePath(cx) {
+  updatePath(cx, fallback = false) {
     if (this.opening) return;
     this.at = 0;
     this.scroll.scroll_to_item(0);
@@ -105,6 +107,11 @@ export default class SourcePicker extends View {
         this.loadedKey = loadedKey;
       } catch (error) {
         if (request !== this.request) return;
+        if (fallback && value !== this.startPath) {
+          this.input.set_value(this.startPath);
+          this.updatePath(cx);
+          return;
+        }
         this.loadedKey = null;
         this.directories = [];
         this.pathError = true;
@@ -124,7 +131,7 @@ export default class SourcePicker extends View {
     this.homeRoot = this.homes.get(machine);
     this.loadedKey = null;
     this.directories = [];
-    this.input.set_value("~/source/");
+    this.input.set_value(this.startPath);
     this.updatePath(cx);
     this.input.focus();
   }
@@ -166,7 +173,7 @@ export default class SourcePicker extends View {
           return;
         }
         const projectName = folder.split("/").pop() || "/";
-        await launchProject({ name: projectName, folder, machine }, {
+        await launchProject({ name: projectName, folder, machine, ...(props()?.shellOnly ? { shellOnly: true } : {}) }, {
           exec,
           selectTab: id => run("tab.select", { id }),
         });
@@ -219,7 +226,7 @@ export default class SourcePicker extends View {
       .child(h_flex().items_center().justify_between()
         .child(div().font_semibold().text_size(16).child("Open project"))
         .child(div().text_color(t.dim).child("")))
-      .child(div().text_color(t.muted).child(`${this.machine || "This computer"} · ~/source`))
+      .child(div().text_color(t.muted).child(`${this.machine || "This computer"} · ${this.startPath}`))
       .child(Input.new(this.input).h(36).flex_none().px(10).rounded(0)
         .border_1().border_color(t.accent).bg(t.background).text_color(t.foreground))
       .child(v_flex().id("source-projects").flex_1().min_h(0)

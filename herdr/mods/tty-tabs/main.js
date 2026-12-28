@@ -1,11 +1,12 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, focused, run, openOverlay, closeOverlay, theme, window, shared, layout, settings, nextCommand } from "herdr";
+import { agents, machines, spaces, panes, focused, run, openOverlay, closeOverlay, theme, window, shared, setShared, layout, settings, nextCommand } from "herdr";
 import { QuickTerminal } from "./quick-terminal.js";
 import { ToolPopup } from "./terminal-popup.js";
 import { BrowserWindows } from "./browser.js";
 import { WorktreePopup } from "./worktree-popup.js";
 import { openHelp } from "./help-context.js";
+import { nextTerminalName, tabTitles } from "./titles.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -32,7 +33,12 @@ export default class Tabs extends View {
         else if (command === "quick") this.quick.toggle(cx);
         else if (command === "quick-cycle") this.quick.cycle(cx);
         else if (command === "worktree") this.worktree.open(cx);
+        else if (command === "open-shell-project") openOverlay({ mod: "tty-home", kind: "dialog", frame: "none",
+          width: 420, height: 270, props: { machinePicker: true } });
+        else if (command === "new-space") run("space.new", { tab: "term1" });
+        else if (command === "new-terminal" || command.startsWith("new-terminal:")) this.newTerminal(command.slice("new-terminal:".length));
         else if (command === "browser-tab") this.browser.open(cx);
+        else if (command === "browser-right") this.browser.open(cx, { split: true });
         else if (command === "browser-window") this.browser.open(cx, { window: true });
         else if (command === "browser-take-over") this.browser.takeOver(cx);
         else if (command.startsWith("peek:")) this.peekChild(command.slice("peek:".length));
@@ -76,11 +82,22 @@ export default class Tabs extends View {
       ] } });
   }
 
-  tabTitle(tab, tabPanes) {
-    const piPanes = tabPanes.filter(pane => pane.terminal && pane.program?.key === "pi").length;
-    if (piPanes > 1) return `pi-${piPanes}-panes`;
-    const program = tabPanes.find(pane => pane.program?.agent)?.program ?? tabPanes[0]?.program;
-    return /^tb\d+$/.test(tab.name) ? program?.name ?? "Terminal" : tab.name;
+  newTerminal(id) {
+    const space = spaces().find(s => id ? s.id === id : s.active);
+    if (!space) {
+      if (!id) run("space.new", { tab: "term1" });
+      return;
+    }
+    const labels = shared("tty-tabs.titles")?.[space.id];
+    const name = nextTerminalName(space.tabs.map(tab => tab.named ? tab.name : labels?.[tab.id]?.shell));
+    run("tab.new", { name, space: space.id });
+  }
+
+  location(space, projects) {
+    if (!space) return "";
+    const project = projects?.index?.[space.id];
+    const branch = project?.branch === "(detached)" ? "detached" : project?.branch;
+    return `${space.machine ?? projects?.localName ?? "local"}/${project?.name ?? space.name}${branch ? `:${branch}` : ""}`;
   }
 
   render() {
@@ -90,7 +107,9 @@ export default class Tabs extends View {
       this.lastTerminal = f.terminal;
     }
     const t = theme();
-    const space = spaces().find(p => p.active);
+    const allSpaces = spaces();
+    const space = allSpaces.find(p => p.active);
+    const location = this.location(space, shared("sidebar.projects"));
     const shown = space?.tabs ?? [];
     const active = shown.findIndex(tab => tab.active);
     const selected = shown[active]?.id;
@@ -102,9 +121,16 @@ export default class Tabs extends View {
     const stop = (_e, cx) => cx.stop_propagation();
     const button = (id, label, action) => div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(0).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
       .on_mouse_down("left", stop).on_click(action).child(label);
-    const allPanes = panes();
+    const paneTabs = new Set(panes().filter(pane => pane.terminal).map(pane => pane.tab));
+    const saved = shared("tty-tabs.titles") ?? {};
+    const { titles, state } = tabTitles(shown, paneTabs, space ? agents() : [], saved[space?.id]);
+    const known = new Set(allSpaces.map(s => s.id));
+    const ready = new Set(machines().filter(m => m.layout === "ready").map(m => m.name));
+    const kept = Object.fromEntries(Object.entries(saved).filter(([id]) => known.has(id) || !ready.has(id.includes("/") ? id.split("/", 1)[0] : null)));
+    if (space) kept[space.id] = state;
+    if (JSON.stringify(saved) !== JSON.stringify(kept)) setShared("tty-tabs.titles", kept);
     const item = (c, i) => {
-      const name = this.tabTitle(c, allPanes.filter(pane => pane.tab === c.id));
+      const name = titles.get(c.id) ?? c.name;
       return h_flex().id(`tab-${c.id}`).h(29).px(10).gap(7).rounded(0).items_center().flex_none().text_size(12.8)
         // A rename or status dot on this or an earlier tab can push the active one out.
         .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))
@@ -131,10 +157,12 @@ export default class Tabs extends View {
     return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.border)
       .on_mouse_up("left", () => { this.pressed = null; })
       .on_scroll_wheel(e => { if (Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next"); })
+      .child(button("tab-new", "+", () => openOverlay({ frame: "none", mod: "tty-new-menu", kind: "popup", width: 250, height: 512 })))
       .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(3).overflow_x_scrollbar().track_scroll(this.scroll)
         .on_size_change((_size, cx) => { if (active >= 0) { this.scroll.scroll_to_item(active); cx.notify(); } })
         .children(shown.map(item)))
-      .child(button("tab-new", "+", () => openOverlay({ frame: "none", mod: "tty-new-menu", kind: "popup", width: 250, height: 512 })))
+      .when(Boolean(location), el => el.child(div().id("tab-location").min_w(0).max_w(245).truncate()
+        .text_size(11).text_color(t.muted).tooltip(location).child(location)))
       .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/tty-tabs/win-min.svg").size(16) : "−", () => run("window.minimize")))
         .child(button("maximize", w.platform === "windows" ? svg(`mods/tty-tabs/${w.maximized ? "win-restore" : "win-max"}.svg`).size(16) : "□", () => run("window.maximize")))
         .child(button("close-window", w.platform === "windows" ? svg("mods/tty-tabs/win-close.svg").size(16) : svg("mods/pane/close.svg").size(13), () => run("window.close"))));
