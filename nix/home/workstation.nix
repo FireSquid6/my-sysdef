@@ -21,6 +21,16 @@
     workstationBundle
     config.programs.home-manager.package
   ];
+  # Only the bundle has a lib folder, so the profile's lib is a link into the
+  # read-only bundle. Home Manager writes its font cache there; make it a folder.
+  home.extraProfileCommands = lib.mkBefore ''
+    if [[ -L $out/lib ]]; then
+      libraries=$(readlink -f "$out/lib")
+      rm "$out/lib"
+      mkdir "$out/lib"
+      ln -s "$libraries"/* "$out/lib/"
+    fi
+  '';
   home.sessionPath = lib.mkBefore [ "${config.home.homeDirectory}/.nix-profile/bin" ];
   targets.genericLinux.enable = true;
   systemd.user.services.nanosync = {

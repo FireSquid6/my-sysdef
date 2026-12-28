@@ -309,7 +309,16 @@
                 nativeBuildInputs = [ self.packages.${system}.ags-desktop ];
               }
               ''
-                ags bundle ${./ags}/app.tsx "$out" --gtk 4
+                ags bundle ${
+                  # The monitor dialog shares its layout code with a script.
+                  lib.fileset.toSource {
+                    root = ./.;
+                    fileset = lib.fileset.unions [
+                      ./ags
+                      ./scripts/monitor-layout.ts
+                    ];
+                  }
+                }/ags/app.tsx "$out" --gtk 4
                 test -s "$out"
               '';
           graphics-wrapper = import ./nix/tests/graphics-wrapper.nix {
