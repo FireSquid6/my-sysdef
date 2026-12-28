@@ -21,7 +21,8 @@ Clones are not automatically refreshed with upstream mod changes.
 
 - **Ctrl+Shift+B:** collapse the left sidebar to its narrow rail, or restore its
   previous width. There is no hide-sidebar shortcut.
-- **Alt+Shift+F:** open Go To (spaces and tabs). Alt+Shift+Enter is unbound.
+- **Alt+Shift+F:** open Go To (spaces and tabs).
+- **Alt+Shift+Enter:** search workspaces and background children across machines.
 
 The top-left search and collapse buttons are removed; use these shortcuts.
 The left footer retains Settings, without the Add machine button; machine setup

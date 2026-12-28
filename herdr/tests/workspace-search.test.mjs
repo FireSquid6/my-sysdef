@@ -67,7 +67,11 @@ test("child picker lists only live children belonging to the current workspace",
 
 test("search, child picker, and pane menu have separate shortcuts", async () => {
   const keys = JSON.parse(await readFile(new URL("../keys.json", import.meta.url), "utf8"));
-  assert.equal(keys.global["alt-space"], "mod.open:tty-workspace-search");
+  assert.equal(keys.global["alt-shift-enter"], "mod.open:tty-workspace-search");
+  assert.equal(keys.global["alt-space"], undefined);
+  for (const [scope, bindings] of Object.entries(keys)) {
+    if (scope !== "global") assert.equal(bindings["alt-shift-enter"], undefined, scope);
+  }
   assert.equal(keys.global["ctrl-space"], undefined);
   assert.equal(keys["layout:tty"]["ctrl-space"], "mod.open:tty-pane-commands");
   assert.equal(keys["layout:tty"]["ctrl-shift-space"], "tty-tabs.children");

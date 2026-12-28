@@ -28,7 +28,7 @@ opens the selected workspace. **Escape** closes Home without switching.
 
 ## Workspace search
 
-Press **Alt+Space** to search local and remote workspaces and background
+Press **Alt+Shift+Enter** to search local and remote workspaces and background
 child agents. Results show the machine and workspace. Type
 `des/sys` to match `desktop/sysdef`, add a second slash (`des/sys/`) to list
 its tabs and child agents, or type `des/sys/foo` to filter their names. Select

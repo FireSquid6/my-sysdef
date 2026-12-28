@@ -11,7 +11,6 @@ test("focus shortcuts collapse the left rail without obsolete right-panel or Go 
   assert.equal(keys["layout:tty"]["alt-shift-f"], "mod.open:tty-picker");
   assert.equal(keys.global["alt-shift-f"], "mod.open:picker");
   for (const section of Object.values(keys)) {
-    assert.equal(section["alt-shift-enter"], undefined);
     assert.ok(!Object.values(section).includes("layout.toggle:sidebar"));
     assert.ok(!Object.values(section).includes("layout.hide:sidebar"));
   }
