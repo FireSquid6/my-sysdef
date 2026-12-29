@@ -25,6 +25,7 @@ vim.cmd 'colorscheme tokyonight-night'
 
 require("mappings")
 require("lsp")
+require("blood-syntax")
 require("dap-config")
 
 

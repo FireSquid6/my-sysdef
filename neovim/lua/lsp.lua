@@ -40,7 +40,7 @@ vim.filetype.add({ extension = { blood = "blood" } })
 vim.lsp.config("blood", {
 	cmd = { "blood", "lsp" },
 	filetypes = { "blood" },
-	root_markers = { { "package.blood", "workspace.blood" } },
+	root_markers = { "workspace.blood", "package.blood" },
 	capabilities = require("cmp_nvim_lsp").default_capabilities(),
 })
 
