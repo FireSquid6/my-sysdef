@@ -22,7 +22,7 @@ jobs:
       - name: Script, AGS and Herdr mod tests
         run: >-
           nix shell --inputs-from .
-          nixpkgs-desktop#bun nixpkgs-desktop#nodejs nixpkgs-desktop#git nixpkgs-desktop#python3 nixpkgs-desktop#neovim
+          nixpkgs-desktop#bun nixpkgs-desktop#nodejs nixpkgs-desktop#git nixpkgs-desktop#python3 nixpkgs-desktop#neovim nixpkgs-desktop#lua
           -c bash -c 'bun install --frozen-lockfile && bun run test'
       - name: Formatting
         run: nix fmt -- --check flake.nix nix/hosts.nix nix/modules/*.nix nix/profiles/*.nix

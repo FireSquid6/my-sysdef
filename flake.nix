@@ -225,6 +225,7 @@
             deadnix
             python3
             bun
+            lua
           ];
         };
       });
