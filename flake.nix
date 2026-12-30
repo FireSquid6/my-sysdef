@@ -9,7 +9,7 @@
     adm.url = "git+https://github.com/FireSquid6/agent-workspace-interface?ref=main&rev=321cddf16c946e6b8935e3992f65c276893aff66";
     nanosync = {
       # Advance this fleet-wide pin in a coordinated rollout, not on one host.
-      url = "github:firesquid6/nanosync/9084282f56ec3c0b3da621ca6b7c2f890e230b40";
+      url = "github:firesquid6/nanosync/2ec8b0f3de7d5d7dc061b7b3e3d0e6e311aa7a7e";
       inputs.nixpkgs.follows = "nixpkgs-desktop";
     };
     herdr-app = {

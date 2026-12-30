@@ -280,17 +280,17 @@
         "nixpkgs-android": "nixpkgs-android"
       },
       "locked": {
-        "lastModified": 1798556824,
-        "narHash": "sha256-4U18j2qpoLaUe+M9/mukQeLYgdmHGTF/oa7z7EAFOxk=",
+        "lastModified": 1798654433,
+        "narHash": "sha256-ghq4EFL5TfmvIB8gJ89+TNnEFWzvBq1j9ZZmVH64uro=",
         "owner": "firesquid6",
         "repo": "nanosync",
-        "rev": "9084282f56ec3c0b3da621ca6b7c2f890e230b40",
+        "rev": "2ec8b0f3de7d5d7dc061b7b3e3d0e6e311aa7a7e",
         "type": "github"
       },
       "original": {
         "owner": "firesquid6",
         "repo": "nanosync",
-        "rev": "9084282f56ec3c0b3da621ca6b7c2f890e230b40",
+        "rev": "2ec8b0f3de7d5d7dc061b7b3e3d0e6e311aa7a7e",
         "type": "github"
       }
     },
