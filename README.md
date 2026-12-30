@@ -172,6 +172,28 @@ The separate `start-nix-hyprland` launcher and **Hyprland (Nix)** login session
 require reviewed graphics setup and a future planned login; package installation
 does not switch the live compositor.
 
+## Battery measurements (Linux laptop)
+
+The recorder measures whole-laptop battery drain and ranks process names and
+systemd services by CPU time while discharging. Those two CPU lists overlap;
+neither measures power per app. No arguments, file contents or network activity
+are logged. Battery samples are taken every 30 seconds, and sleep, power
+transitions and other gaps are excluded from the drain estimate.
+
+```sh
+capture="$HOME/.local/state/battery-monitor/$(date +%F-%H%M).jsonl"
+bun scripts/battery-monitor.ts record "$capture" 10
+bun scripts/battery-monitor.ts report "$capture"
+```
+
+For a day, use `1440` instead of `10`. Run it as a user service if it should
+survive terminal closure. Re-running `record` with the same file and duration
+resumes the same wall-clock window; a completed capture gets a sibling
+`.report.txt`. Keep the laptop unplugged for representative periods. Use the
+report's highest-draw windows to pick one candidate, then measure with it enabled,
+disabled, and enabled again at similar brightness and workload. CPU time is a
+lead, not proof; display, GPU and radio draw may dominate.
+
 ## Automatic Nix garbage collection
 
 On a Linux host with the multi-user Nix install, enable the separate user timer
