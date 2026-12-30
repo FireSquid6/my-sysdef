@@ -15,7 +15,9 @@ test("each browser tab is a pane with its own id", () => {
   const { openBrowser, opened } = setup();
   openBrowser();
   openBrowser();
-  assert.deepEqual(opened.map(([name, { mod }]) => [name, mod]), [["tab.new", "browser-pane"], ["tab.new", "browser-pane"]]);
+  assert.deepEqual(opened.map(([command, { mod, name }]) => [command, mod, name]), [
+    ["tab.new", "browser-pane", "browser"], ["tab.new", "browser-pane", "browser"],
+  ]);
   const ids = opened.map(([, { props }]) => props.id);
   assert.ok(ids.every(Boolean));
   assert.notEqual(ids[0], ids[1]);

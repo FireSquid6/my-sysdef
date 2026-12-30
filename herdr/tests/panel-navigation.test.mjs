@@ -105,8 +105,8 @@ test("a screen tab opens the picker for the active workspace's machine", async (
   active = "box";
   tabs.openScreen();
   assert.deepEqual(calls, [
-    ["tab.new", { mod: "screen-pane" }],
-    ["tab.new", { mod: "screen-pane", props: { machine: "box" } }],
+    ["tab.new", { name: "screen", mod: "screen-pane" }],
+    ["tab.new", { name: "screen", mod: "screen-pane", props: { machine: "box" } }],
   ]);
 });
 test("child peek uses the TTY header and closes without a terminal command", async () => {

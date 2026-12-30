@@ -87,7 +87,7 @@ export default class ScreenPane extends View {
       case "opened":
         this.title = message.title;
         this.buttons = message.buttons;
-        this.nameTab();
+        this.namePane();
         break;
       case "screen": this.screen = message; break;
       case "frame":
@@ -126,14 +126,13 @@ export default class ScreenPane extends View {
     this.pane = mine.find(({ pane }) => pane === at)?.pane ?? (mine.length === 1 ? mine[0].pane : undefined);
     if (!this.pane) return;
     claimed.add(this.pane);
-    this.nameTab();
+    this.namePane();
   }
 
-  nameTab() {
+  namePane() {
     const pane = this.pane && panes().find(({ pane }) => pane === this.pane);
     if (!pane || !this.title || pane.name === this.title) return;
     run("pane.rename", { pane: this.pane, name: this.title });
-    if (panes().filter(other => other.tab === pane.tab).length === 1) run("tab.rename", { id: pane.tab, name: this.title });
   }
 
   control(on) {

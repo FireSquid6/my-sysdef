@@ -70,7 +70,7 @@ export default class Tabs extends View {
 
   openScreen() {
     const machine = spaces().find(space => space.active)?.machine;
-    run("tab.new", { mod: "screen-pane", ...(machine ? { props: { machine } } : {}) });
+    run("tab.new", { name: "screen", mod: "screen-pane", ...(machine ? { props: { machine } } : {}) });
   }
 
   closeChildPeek() {

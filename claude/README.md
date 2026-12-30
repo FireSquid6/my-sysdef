@@ -11,10 +11,10 @@ Credentials, history, sessions, caches, installed plugins, and `~/.claude.json`
 stay local. Install Claude Code separately.
 
 The shared engineering guide (`pi/AGENTS.md`) loads through
-`rules/engineering.md` without replacing a personal `CLAUDE.md`. The skills
-`tdd`, `code-review`, `grilling`, and `to-spec` link to the same source as Pi's.
-Work directly by default; use Claude's native subagents, not Herdr, when delegating.
+`rules/engineering.md` without replacing a personal `CLAUDE.md`. Every vendored
+skill in `pi/skills` is linked from `claude/skills`. Pi-specific workflows may still
+require Pi tools. Work directly by default; use Claude's native subagents when delegating.
 
-The notification hook requires Linux's `notify-send` and `jq`. Fleet extensions
-require `fleet`. Review these dependencies on other machines, and never put
-secrets in shared settings or extensions.
+The notification hook requires `jq` and `notify-send` on Linux or
+`terminal-notifier` on macOS. Review these dependencies on other machines, and
+never put secrets in shared settings or extensions.

@@ -142,7 +142,7 @@ export default class BrowserPane extends View {
         this.page = message;
         if (message.url) this.start = null;
         this.showAddress();
-        this.nameTab();
+        this.namePane();
         break;
       case "start":
         if (!this.start && !this.page.url && this.here()) this.address.focus();
@@ -176,19 +176,18 @@ export default class BrowserPane extends View {
 
   openPane(props) {
     const space = spaceOn(this.machine, spaces(), panes().find(pane => pane.pane === this.pane)?.tab);
-    run("tab.new", { mod: "browser-pane", props, ...(space ? { space } : {}) });
+    run("tab.new", { name: "browser", mod: "browser-pane", props, ...(space ? { space } : {}) });
   }
 
   showAddress() {
     if (!this.editing) this.address.set_value(this.page.url);
   }
 
-  nameTab() {
+  namePane() {
     const name = this.page.title || this.page.url.replace(/^https?:\/\//, "");
     const pane = this.pane && panes().find(pane => pane.pane === this.pane);
     if (!pane || !name || pane.name === name) return;
     run("pane.rename", { pane: this.pane, name });
-    if (panes().filter(other => other.tab === pane.tab).length === 1) run("tab.rename", { id: pane.tab, name });
   }
 
   takeKeyboard() {
@@ -211,7 +210,7 @@ export default class BrowserPane extends View {
     if (this.pane || !browserPanes().some(pane => pane.pane === at)) return;
     this.pane = at;
     claimed.set(at, this.id);
-    this.nameTab();
+    this.namePane();
   }
 
   point(event) {

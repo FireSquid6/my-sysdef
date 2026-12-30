@@ -51,4 +51,4 @@ For a targeted trace, also cover: the trigger/entry point; successive calls or t
 - Label statements as verified, inferred, or unknown when the distinction matters.
 - If a component cannot be found, report where and how you searched, then offer plausible alternatives without presenting them as facts.
 - Do not overstate completeness. Say whether your answer is a focused trace, representative overview, or repository-wide survey.
-- Mention dead code, duplication, or architectural concerns only when supported by evidence and useful to the request. Do not turn every exploration into an unsolicited code review — use the `codebase-review` or `diff-review` skills for that.
+- Mention dead code, duplication, or architectural concerns only when supported by evidence and useful to the request. Do not turn every exploration into an unsolicited code review — use the `code-review` skill for that.
