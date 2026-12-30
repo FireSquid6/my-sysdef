@@ -3,7 +3,7 @@ import { h_flex, ScrollHandle } from "gpui-base";
 import { agents, machines, spaces, panes, focused, run, openOverlay, closeOverlay, theme, window, shared, setShared, layout, settings, nextCommand } from "herdr";
 import { QuickTerminal } from "./quick-terminal.js";
 import { ToolPopup } from "./terminal-popup.js";
-import { BrowserWindows } from "./browser.js";
+import { openBrowser } from "./browser.js";
 import { WorktreePopup } from "./worktree-popup.js";
 import { openHelp } from "./help-context.js";
 import { nextTerminalName, tabTitles } from "./titles.js";
@@ -28,7 +28,6 @@ export default class Tabs extends View {
     this.quick = new QuickTerminal();
     this.tools = new ToolPopup();
     this.worktree = new WorktreePopup();
-    this.browser = new BrowserWindows();
     cx.spawn(async cx => {
       for (;;) {
         const command = await nextCommand();
@@ -40,10 +39,8 @@ export default class Tabs extends View {
           width: 420, height: 270 + 34 * Math.max(0, (shared("sidebar.projects")?.machines?.length ?? 0) - 4), props: { machinePicker: true } });
         else if (command === "new-space") run("space.new", { tab: "term1" });
         else if (command === "new-terminal" || command.startsWith("new-terminal:")) this.newTerminal(command.slice("new-terminal:".length));
-        else if (command === "browser-tab") this.browser.open(cx);
-        else if (command === "browser-right") this.browser.open(cx, { split: true });
-        else if (command === "browser-window") this.browser.open(cx, { window: true });
-        else if (command === "browser-take-over") this.browser.takeOver(cx);
+        else if (command === "browser-tab") openBrowser();
+        else if (command === "browser-right") openBrowser({ split: true });
         else if (command === "screen-tab") this.openScreen();
         else if (command.startsWith("peek:")) this.peekChild(command.slice("peek:".length));
         else if (command === "close-peek") this.closeChildPeek();

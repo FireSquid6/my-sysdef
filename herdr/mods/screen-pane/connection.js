@@ -1,4 +1,5 @@
 import { Buffer } from "buffer";
+import { readFile, unlink } from "fs/promises";
 import { connect } from "net";
 import { appHome, exec, hc, home } from "herdr";
 
@@ -26,23 +27,39 @@ async function ask(...args) {
   return JSON.parse(result.stdout);
 }
 
-export const screens = async machine => ask("list", ...(await host(machine)));
+let measured;
+/** How many of the display's pixels make one of the app's. Asked once, because it takes a picture of the app. */
+export const displayScale = appWidth => measured ??= measureScale(appWidth);
+
+async function measureScale(appWidth) {
+  const path = `${appHome()}/.herdr-screen-scale-${Math.random().toString(36).slice(2)}.png`;
+  try {
+    if ((await exec("herdr-app", ["shot", path])).code !== 0) return 1;
+    const png = await readFile(path);
+    await unlink(path);
+    const width = png[16] * 2 ** 24 + png[17] * 2 ** 16 + png[18] * 2 ** 8 + png[19];
+    const scale = width / appWidth();
+    return scale > 0.5 && scale < 5 ? Math.round(scale * 100) / 100 : 1;
+  } catch {
+    return 1;
+  }
+}
 
 export class Connection {
-  constructor(socket, title, buttons) {
+  constructor(socket, first) {
     this.socket = socket;
-    this.title = title;
-    this.buttons = buttons;
+    this.first = first;
     this.unread = Buffer.alloc(0);
     this.queue = [];
     this.writing = false;
     this.open = true;
   }
 
-  static async start(source, machine) {
-    const { port, token, title, buttons } = await ask("pane", source, ...(await host(machine)));
-    const connection = new Connection(await connect("127.0.0.1", port), title, buttons);
-    connection.send({ type: "hello", token, home: appHome() });
+  /** Connects to one screen, or, without a source, to a machine's list of them. `first` is what it shows to begin with. */
+  static async start(source, machine, view) {
+    const { port, token, screens, title, buttons } = await ask(...(source ? ["pane", source] : ["pick"]), ...(await host(machine)));
+    const connection = new Connection(await connect("127.0.0.1", port), screens ? { type: "screens", screens } : { type: "opened", title, buttons });
+    connection.send({ type: "hello", token, home: appHome(), view: await view() });
     return connection;
   }
 

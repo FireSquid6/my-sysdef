@@ -38,7 +38,6 @@ test("menu dismisses before dispatch and delegates workspace confirmation to Her
     ["t", [["tty-tabs.new-terminal", {}]]],
     ["b", [["tty-tabs.browser-tab", {}]]],
     ["r", [["tty-tabs.browser-right", {}]]],
-    ["w", [["tty-tabs.browser-window", {}]]],
     ["d", [["tty-tabs.screen-tab", {}]]],
     ["q", [["space.close", {}]]],
   ]) {
@@ -89,6 +88,7 @@ test("[ opens vim mode on the terminal shown in the focused pane", () => {
 test("unknown and modified keys do not activate actions", () => {
   const { press, calls } = popup();
   press("enter");
+  press("w");
   press("x", { control: true });
   press("q", { shift: true });
   assert.deepEqual(calls, []);

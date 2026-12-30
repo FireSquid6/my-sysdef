@@ -24,7 +24,7 @@ let
     outputHashMode = "recursive";
     outputHash = hash;
   };
-  hash = "sha256-YBMLMYn5fqFgQPJZOlGK1iZFmkVtgkTkaYMdsvk4MGw=";
+  hash = "sha256-J/LFZRt4TXfr6hyqoZ5hteNsifImZHYZ5Tkr3thACpg=";
 in
 pkgs.stdenvNoCC.mkDerivation {
   pname = "herdr-browser";
@@ -37,23 +37,20 @@ pkgs.stdenvNoCC.mkDerivation {
     runHook preInstall
     root="$out/libexec/herdr-browser"
     mkdir -p "$root" "$out/bin"
-    cp -R src package.json skills "$root/"
+    cp -R src package.json "$root/"
     ln -s ${nodeModules}/node_modules "$root/node_modules"
-    for command in herdr-browser:cli.ts herdr-page:page.ts; do
-      makeWrapper ${lib.getExe pkgs.bun} "$out/bin/''${command%%:*}" \
-        --add-flags "$root/src/''${command#*:}" \
-        --suffix PATH : ${
-          lib.makeBinPath [
-            pkgs.nodejs
-            pkgs.openssh
-            pkgs.procps
-          ]
-        } ${
-          # Linux finds Chrome or Chromium on PATH; the Mac has no other copy.
-          lib.optionalString pkgs.stdenv.hostPlatform.isDarwin
-            "--set-default HERDR_BROWSER_CHROME ${lib.getExe pkgs.google-chrome}"
-        }
-    done
+    makeWrapper ${lib.getExe pkgs.bun} "$out/bin/herdr-browser" \
+      --add-flags "$root/src/cli.ts" \
+      --suffix PATH : ${
+        lib.makeBinPath [
+          pkgs.openssh
+          pkgs.procps
+        ]
+      } ${
+        # Linux finds Chrome or Chromium on PATH; the Mac has no other copy.
+        lib.optionalString pkgs.stdenv.hostPlatform.isDarwin
+          "--set-default HERDR_BROWSER_CHROME ${lib.getExe pkgs.google-chrome}"
+      }
     makeWrapper "$out/bin/herdr-browser" "$out/bin/herdr-open-url" --add-flags url
     runHook postInstall
   '';
@@ -61,13 +58,13 @@ pkgs.stdenvNoCC.mkDerivation {
   installCheckPhase = ''
     runHook preInstallCheck
     export HOME="$TMPDIR/home"
-    "$out/bin/herdr-browser" new --help | grep -F -- --window
-    "$out/bin/herdr-page" commands | grep -F take_snapshot
+    "$out/bin/herdr-browser" pane --help | grep -F -- --take-over
+    "$out/bin/herdr-open-url" --help | grep -F 'open an address in a new browser pane'
     runHook postInstallCheck
   '';
   passthru = { inherit nodeModules; };
   meta = {
-    description = "Chrome on this computer, with its network and its agents on a Herdr host";
+    description = "Web pages in Herdr panes, using the network of the panes' machine";
     homepage = "https://github.com/FireSquid6/herdr-forks";
     mainProgram = "herdr-browser";
     platforms = lib.platforms.linux ++ [ "aarch64-darwin" ];

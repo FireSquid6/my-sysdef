@@ -9,7 +9,6 @@ const actions = new Map([
   ["t", ["New terminal tab", "tty-tabs.new-terminal"]],
   ["b", ["New browser tab", "tty-tabs.browser-tab"]],
   ["r", ["Split browser right", "tty-tabs.browser-right"]],
-  ["w", ["New browser window", "tty-tabs.browser-window"]],
   ["d", ["Show a desktop or phone", "tty-tabs.screen-tab"]],
   ["[", ["Vim mode: move, search, copy", "vim"]],
   ["x", ["Close pane or tab", "pane.close"]],

@@ -11,12 +11,13 @@ The workstation profile installs these packages instead of the unmodified
 nixpkgs packages. They are also exposed as `.#herdr-core` and `.#herdr-desktop`.
 Configuration files under `herdr/` still have the same Home Manager ownership.
 
-`browser.nix` packages `herdr-browser`, `herdr-page` and `herdr-open-url` from
+`browser.nix` packages `herdr-browser` and `herdr-open-url` from
 `firesquid6/herdr-forks` for every x86-64 Linux host and the Mac, where it also
-brings Google Chrome from nixpkgs. Chrome runs on the computer
-you sit at; its network and its agents are on the workspace's machine. In Herdr,
-**Ctrl+Space** then **b** opens a browser pane in a new tab, **r** splits the
-current pane to the right with a browser, and **w** opens a Chrome window. A machine's browser is in panes or in a window, not both.
+brings Google Chrome from nixpkgs. The browser runs on the computer
+you sit at and uses the network of the workspace's machine. Agents have no
+commands for it. In Herdr, **Ctrl+Space** then **b** opens a browser pane in a new
+tab and **r** splits the current pane to the right with a browser. Update every
+machine together: different versions refuse to connect to each other.
 `herdr/mods/browser-pane` is a copy of `browser/mods/browser-pane` from the pinned
 revision; replace it when updating the pin (a flake check compares them). See the
 [browser README](https://github.com/FireSquid6/herdr-forks/blob/main/browser/README.md).
@@ -59,7 +60,7 @@ evaluation if nixpkgs stops containing that path, instead of silently skipping i
 The Linux workstation launcher defaults browser panes to `herdr-cef`, built
 from the desktop pin with the browser pin's CEF SDK and runtime. The client
 needs a working Chromium sandbox. To use Chrome instead, quit Herdr and run
-`HERDR_BROWSER_ENGINE=chrome herdr-app`. Standalone windows always use Chrome.
+`HERDR_BROWSER_ENGINE=chrome herdr-app`.
 
 ## Updating
 

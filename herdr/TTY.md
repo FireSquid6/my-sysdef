@@ -331,18 +331,18 @@ Press **Ctrl+Space** to see the available actions, then press one key:
 | Esc | Cancel |
 | v / s | Split terminal right / down |
 | t | New terminal tab |
-| b / r / w | New browser tab / split browser right / new browser window |
+| b / r | New browser tab / split browser right |
 | d | Show a desktop or phone emulator from the workspace's machine |
 | [ | Vim mode: move, search and copy (see below) |
 | x | Close the focused pane, or its tab if it is the only pane |
 | q | Close the workspace (Enter confirms; Esc cancels) |
 
 In TTY, the old Ctrl+Shift+O/E/T/W/X shortcuts no longer trigger Herdr actions.
-Browser actions open Chrome beside Herdr, starting it if needed. It uses the
-network of the workspace's machine, so `localhost` is that machine, and its
-agents can use the pages with `herdr-page`. If another computer has that
-machine's browser, click the notification to move it here. Linux only; the
-machine must be this computer or a plain SSH route. In
+Browser panes use the network of the workspace's machine, so `localhost` is that
+machine. A new pane lists its web servers and your recent pages, and keeps one
+page until you close it. If another computer has that machine's browser, press
+**Move every pane here**. Agents can't use the pages. The machine must be this
+computer or a plain SSH route, with the same version of `herdr-browser`. In
 Herdr, closing the last tab also closes its workspace.
 
 **d** lists the `adm` desktops, Android emulators and booted iOS simulators on the

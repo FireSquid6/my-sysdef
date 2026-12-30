@@ -1,7 +1,7 @@
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, Button } from "gpui-base";
 import { checking, focused, nextCommand, panes, props, run, theme } from "herdr";
-import { Connection, fit, pixel, screens } from "./connection.js";
+import { Connection, displayScale, fit, pixel } from "./connection.js";
 
 const KEPT = 3;
 const NOTICE = 6000;
@@ -16,6 +16,8 @@ export default class ScreenPane extends View {
     this.handle = cx.focus_handle();
     this.frames = [];
     this.title = "";
+    this.buttons = [];
+    this.scale = 1;
     this.controlled = false;
     this.state = this.source ? "starting" : "choosing";
     if (checking()) return;
@@ -34,30 +36,37 @@ export default class ScreenPane extends View {
 
   look(cx) {
     this.state = "choosing";
+    this.source = null;
     this.choices = null;
     this.problem = null;
     cx.notify();
-    cx.spawn(async cx => {
-      try {
-        this.choices = await screens(this.machine);
-      } catch (error) {
-        this.problem = String(error?.message ?? error);
-      }
-      cx.notify();
-    });
+    if (this.connection) this.send({ type: "list" });
+    else this.connect(cx);
+  }
+
+  choose(source, cx) {
+    this.source = source;
+    this.state = "starting";
+    cx.notify();
+    // The list's connection opens the screen too. If it was lost meanwhile, a new one does.
+    if (this.connection) this.send({ type: "open", source });
+    else this.connect(cx);
   }
 
   connect(cx) {
     if (this.connecting) return;
     this.connecting = true;
-    this.state = "starting";
+    this.state = this.source ? "starting" : "choosing";
     this.problem = null;
     cx.notify();
     cx.spawn(async cx => {
       try {
-        this.connection = await Connection.start(this.source, this.machine);
-        this.title = this.connection.title;
-        this.nameTab();
+        const scale = displayScale(() => window.viewport_size().width);
+        this.connection = await Connection.start(this.source, this.machine, async () => {
+          this.scale = await scale;
+          return this.room();
+        });
+        this.hear(this.connection.first, cx);
         for (;;) this.hear(await this.connection.next(), cx);
       } catch (error) {
         this.problem ??= String(error?.message ?? error);
@@ -67,13 +76,19 @@ export default class ScreenPane extends View {
       this.connecting = false;
       this.controlled = false;
       this.frames = [];
-      this.state = "failed";
+      this.state = this.source ? "failed" : "choosing";
       cx.notify();
     });
   }
 
   hear(message, cx) {
     switch (message.type) {
+      case "screens": this.choices = message.screens; break;
+      case "opened":
+        this.title = message.title;
+        this.buttons = message.buttons;
+        this.nameTab();
+        break;
       case "screen": this.screen = message; break;
       case "frame":
         this.frames = [...this.frames.slice(1 - KEPT), message.path];
@@ -92,6 +107,11 @@ export default class ScreenPane extends View {
 
   send(message) {
     this.connection?.send(message);
+  }
+
+  /** The display's pixels this pane has for the picture. Larger pictures would only take longer to arrive. */
+  room() {
+    return this.view && { width: Math.round(this.view.width * this.scale), height: Math.round(this.view.height * this.scale) };
   }
 
   takeKeyboard() {
@@ -154,7 +174,7 @@ export default class ScreenPane extends View {
       .child(div().flex_1().min_w(0).truncate().text_color(colors.foreground).child(place || "Screen"))
       .children(open && !this.controlled ? [div().flex_none().text_size(12).text_color(colors.muted).child("View only"), this.button("take", "Take control", () => this.control(true))] : [])
       .children(open && this.controlled ? [
-        ...this.connection.buttons.map(({ id, label }) => this.button(`press-${id}`, label, () => { this.send({ type: "press", button: id }); this.takeKeyboard(); })),
+        ...this.buttons.map(({ id, label }) => this.button(`press-${id}`, label, () => { this.send({ type: "press", button: id }); this.takeKeyboard(); })),
         this.button("paste", "Paste", cx => this.paste(cx)), this.button("release", "Release control", () => this.control(false))] : []);
   }
 
@@ -173,7 +193,7 @@ export default class ScreenPane extends View {
     return v_flex().size_full().p(24).gap(4).text_size(13)
       .child(div().pb(8).text_color(colors.muted).child(`Screens on ${this.machine ?? "this computer"}`))
       .children(this.choices.map(({ source, title, detail }) => h_flex().id(`choose-${source}`).px(10).py(7).gap(10).rounded(6)
-        .hover(style => style.bg(colors.hover)).on_click((_event, cx) => { this.source = source; this.connect(cx); })
+        .hover(style => style.bg(colors.hover)).on_click((_event, cx) => this.choose(source, cx))
         .child(div().text_color(colors.foreground).child(title)).child(div().text_color(colors.dim).child(detail))));
   }
 
@@ -214,7 +234,7 @@ export default class ScreenPane extends View {
       .child(div().id("view").relative().flex_1().min_h(0).w_full().overflow_hidden().track_focus(this.handle)
         .on_key_down((event, cx) => this.key(event, true, cx))
         .on_key_up((event, cx) => this.key(event, false, cx))
-        .on_size_change((size, cx) => { this.view = { width: Math.max(1, size.width), height: Math.max(1, size.height) }; cx.notify(); })
+        .on_size_change((size, cx) => { this.view = { width: Math.max(1, size.width), height: Math.max(1, size.height) }; this.send({ type: "view", ...this.room() }); cx.notify(); })
         .child(this.content()));
   }
 }

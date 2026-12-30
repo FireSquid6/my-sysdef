@@ -2,11 +2,14 @@ import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, Button, Input, InputState } from "gpui-base";
 import { readFile, unlink } from "fs/promises";
 import * as herdr from "herdr";
-import { appHome, checking, exec, focused, nextCommand, panes, props, run, theme, window as appWindow } from "herdr";
+import { appHome, checking, exec, focused, nextCommand, panes, props, run, spaces, theme, window as appWindow } from "herdr";
 import { Connection, HeldElsewhere, SURFACES } from "./connection.js";
+import { machineOf, spaceOn } from "./place.js";
 
 const KEPT = 3;
 const claimed = new Map();
+/** How often each machine's browser was moved here. Its other panes follow. */
+const arrivals = new Map();
 const CURSORS = {
   pointer: "pointer", text: "text", "vertical-text": "vertical_text", grab: "grab", grabbing: "grabbing", move: "move",
   crosshair: "crosshair", copy: "copy", alias: "alias", "context-menu": "context_menu", "not-allowed": "not_allowed", "no-drop": "no_drop",
@@ -18,7 +21,7 @@ const browserPanes = () => panes().filter(pane => pane.mod === "browser-pane");
 
 export default class BrowserPane extends View {
   init(_props, cx) {
-    this.given = { machine: null, ...props() };
+    this.given = props() ?? {};
     this.id = this.given.id ?? "check";
     this.handle = cx.focus_handle();
     this.address = InputState.new({ placeholder: "Search or enter address" });
@@ -26,7 +29,6 @@ export default class BrowserPane extends View {
     this.address.on("blur", (_event, cx) => { this.editing = false; this.showAddress(); cx.notify(); });
     this.address.on("submit", (_event, cx) => {
       this.send({ type: "navigate", url: this.address.value() });
-      this.tabs = [];
       this.editing = false;
       this.takeKeyboard();
       cx.notify();
@@ -35,11 +37,15 @@ export default class BrowserPane extends View {
     this.reply.on("submit", () => this.answer(true));
     this.page = { url: "", title: "", loading: false, back: false, forward: false };
     this.frames = [];
-    this.tabs = [];
+    this.start = null;
     this.scale = 1;
     this.cursor = "default";
     this.state = "starting";
     if (checking()) return;
+    this.machine = machineOf(spaces(), panes(), window.localStorage);
+    cx.timer.every(500, cx => {
+      if (this.state === "held" && arrivals.get(this.machine) !== this.missed) this.connect(cx);
+    });
     cx.spawn(async cx => {
       for (;;) if (await nextCommand() === "focus") { this.takeKeyboard(); cx.notify(); }
     });
@@ -58,26 +64,33 @@ export default class BrowserPane extends View {
   connect(cx, takeOver = false) {
     if (this.connecting) return;
     this.connecting = true;
+    this.connection = null;
     this.state = "starting";
     this.problem = null;
     cx.notify();
     cx.spawn(async cx => {
+      let connection;
       try {
-        const connection = await Connection.start(this.given.machine, takeOver);
+        connection = await Connection.start(this.machine, takeOver);
+        if (takeOver) arrivals.set(this.machine, (arrivals.get(this.machine) ?? 0) + 1);
         this.scale = connection.surfaces ? 1 : await this.measureScale(cx);
         this.connection = connection;
         this.greet();
         this.connecting = false;
         for (;;) this.hear(await connection.next(), cx);
       } catch (error) {
-        if (this.connection) this.connection.open = false;
+        if (connection) connection.open = false;
+        // The browser was already moved back here when this connection to the old one ended.
+        if (connection && this.connection !== connection) return;
         this.connection = null;
         if (this.surface && this.here()) this.handle.focus();
         this.surface = null;
         this.connecting = false;
-        if (this.state !== "gone") {
+        this.start = null;
+        if (this.state !== "gone" && this.state !== "held") {
           this.state = error instanceof HeldElsewhere ? "held" : "failed";
           this.problem = String(error?.message ?? error);
+          this.missed = arrivals.get(this.machine);
         }
         cx.notify();
       }
@@ -104,7 +117,7 @@ export default class BrowserPane extends View {
     this.greeted = this.connection;
     this.send({
       type: "hello", token: this.connection.token, id: this.id, home: appHome(), ...this.size, scale: this.scale,
-      url: window.localStorage.getItem("url") ?? this.given.url, target: this.given.target,
+      url: this.given.url, target: this.given.target,
       ...(this.connection.surfaces ? { surfaces: SURFACES } : {}),
     });
   }
@@ -127,11 +140,19 @@ export default class BrowserPane extends View {
         break;
       case "page":
         this.page = message;
-        if (message.url) { window.localStorage.setItem("url", message.url); this.tabs = []; }
+        if (message.url) this.start = null;
         this.showAddress();
         this.nameTab();
         break;
-      case "tabs": this.tabs = message.tabs; break;
+      case "start":
+        if (!this.start && !this.page.url && this.here()) this.address.focus();
+        this.start = message;
+        break;
+      case "moved":
+        this.state = "held";
+        this.problem = `The browser moved to ${message.to}.`;
+        this.missed = arrivals.get(this.machine);
+        break;
       case "cursor": this.cursor = message.cursor; break;
       case "clipboard": cx.write_to_clipboard(message.text); return;
       case "dialog":
@@ -141,15 +162,21 @@ export default class BrowserPane extends View {
         if (message.dialog && this.here()) message.dialog.kind === "prompt" ? this.reply.focus() : this.handle.focus();
         break;
       case "opened":
-        run("tab.new", { mod: "browser-pane", props: { id: `${this.id.slice(0, 20)}-${message.target.slice(0, 32)}`, machine: this.given.machine, target: message.target } });
+        this.openPane(message.target
+          ? { id: `${this.id.slice(0, 20)}-${message.target.slice(0, 32)}`, target: message.target }
+          : { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`, url: message.url });
         return;
       case "gone":
         this.state = "gone";
-        window.localStorage.removeItem("url");
         if (this.pane) run("pane.close", { pane: this.pane });
         break;
     }
     cx.notify();
+  }
+
+  openPane(props) {
+    const space = spaceOn(this.machine, spaces(), panes().find(pane => pane.pane === this.pane)?.tab);
+    run("tab.new", { mod: "browser-pane", props, ...(space ? { space } : {}) });
   }
 
   showAddress() {
@@ -247,7 +274,7 @@ export default class BrowserPane extends View {
     const box = v_flex().absolute().inset_0().bg(colors.surface).items_center().justify_center().gap(12).p(24).text_size(13).text_color(colors.muted);
     if (this.state === "starting") return box.child("Starting the browser…");
     if (this.state === "gone") return box.child("This tab was closed.");
-    if (this.state === "held") return box.child(this.problem).child(this.action("take-over", "Move it here", cx => this.connect(cx, true)));
+    if (this.state === "held") return box.child(this.problem).child(this.action("take-over", "Move every pane here", cx => this.connect(cx, true)));
     return box.child(this.problem ?? "The browser stopped.").child(this.action("again", "Open again", cx => this.connect(cx)));
   }
 
@@ -262,13 +289,32 @@ export default class BrowserPane extends View {
     return Button.new(id).px(14).py(6).rounded(6).bg(colors.selected).text_color(colors.foreground).child(label).on_click((_event, cx) => act(cx));
   }
 
-  openTabs() {
+  go(url) {
+    this.send({ type: "navigate", url });
+    this.takeKeyboard();
+  }
+
+  link(id, url, label, detail) {
     const colors = theme();
-    return v_flex().absolute().inset_0().bg(colors.surface).p(24).gap(4).text_size(13)
-      .child(div().pb(8).text_color(colors.muted).child("Open tabs"))
-      .children(this.tabs.map(tab => h_flex().id(`tab-${tab.target}`).px(10).py(7).gap(10).rounded(6)
-        .hover(style => style.bg(colors.hover)).on_click(() => { this.send({ type: "choose", target: tab.target }); this.takeKeyboard(); })
-        .child(div().text_color(colors.foreground).truncate().child(tab.title)).child(div().flex_1().min_w(0).truncate().text_color(colors.dim).child(tab.url))));
+    return Button.new(id).w_full().px(10).py(7).rounded(6).accessibility_label(`${label} ${detail}`).hover(style => style.bg(colors.hover))
+      .on_click(() => this.go(url))
+      .child(h_flex().w_full().gap(10).items_center()
+        .child(div().flex_none().max_w("60%").text_color(colors.foreground).truncate().child(label))
+        .child(div().flex_1().min_w(0).truncate().text_color(colors.dim).child(detail)));
+  }
+
+  startPage() {
+    const colors = theme();
+    const { servers, history } = this.start;
+    const section = (title, links, none) => v_flex().w_full().gap(2)
+      .child(div().px(10).pb(6).text_size(12).text_color(colors.muted).child(title))
+      .children(links.length ? links : [div().px(10).py(7).text_color(colors.dim).child(none)]);
+    const where = this.machine ?? "this computer";
+    return div().id("start").absolute().inset_0().bg(colors.surface).overflow_y_scroll().text_size(13)
+      .child(v_flex().w_full().max_w(640).mx_auto().px(24).py(32).gap(24)
+        .child(section(`Running on ${where}`, (servers ?? []).map(({ url, program }) => this.link(`server-${url}`, url, url.replace(/^http:\/\/|\/$/g, ""), program ?? "")),
+          servers ? "No web servers. They appear here when they start." : "Looking for web servers…"))
+        .child(section("Recent pages", history.map(({ url, title }, index) => this.link(`recent-${index}`, url, title || url, url)), "Pages you open appear here.")));
   }
 
   question() {
@@ -313,7 +359,7 @@ export default class BrowserPane extends View {
       this.send({ type: "shown", frame });
     }
     const crashed = this.state === "open" && this.page.crashed;
-    const covered = this.state !== "open" ? this.message() : crashed ? this.crash() : this.dialog ? this.question() : this.tabs.length ? this.openTabs() : null;
+    const covered = this.state !== "open" ? this.message() : crashed ? this.crash() : this.dialog ? this.question() : this.start && !this.page.url && !this.page.loading ? this.startPage() : null;
     return v_flex().size_full().bg(theme().surface)
       .child(this.toolbar())
       .children(this.page.error && !crashed ? [div().flex_none().px(12).py(6).text_size(12).text_color(theme().blocked).child(this.page.error)] : [])
