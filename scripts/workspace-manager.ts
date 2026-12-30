@@ -227,7 +227,7 @@ export class Manager {
     const [name, destination] = args;
     if (command === "startup") {
       if (this.session.startup) return this.status(snapshot);
-      const apps = [["S", "herdr-app"], ["R", "hermes desktop"], ["G", "proton-mail"]];
+      const apps = [["S", "herdr-app"], ["R", "pi-chat-desktop"], ["G", "proton-mail"]];
       for (const [, app] of apps) {
         if (!this.which(app.split(" ")[0])) this.notify(`Startup command is not installed: ${app}`);
       }

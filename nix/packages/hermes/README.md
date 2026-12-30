@@ -4,7 +4,7 @@ The root flake's `hermes` input follows official `NousResearch/hermes-agent` mai
 `flake.lock`. Import this wrapper with
 `import ./nix/packages/hermes { inherit pkgs; upstream = inputs.hermes; }`.
 It exports both `hermes` and `hermes-desktop`, plus upstream's XDG desktop entry
-and icon. The existing Hyprland startup command `hermes desktop` is preserved.
+and icon. Run `hermes desktop` to open it; Hyprland no longer starts it at login.
 Only that subcommand is intercepted; other commands go to the Nix agent.
 
 ## Dependency ownership

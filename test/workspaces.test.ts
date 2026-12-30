@@ -96,7 +96,7 @@ describe("workspace controller", () => {
     expect(script().match(/hl\.exec_cmd\(/g)).toHaveLength(3);
     expect(script()).not.toContain("protonmail-bridge");
     expect(script()).not.toContain("obsidian");
-    expect(script()).toContain('"hermes desktop"');
+    expect(script()).toContain('"pi-chat-desktop"');
     expect(script()).toContain('["workspace"]="name:R silent"');
     expect(script()).toContain('["workspace"]="name:G silent"');
     expect(script()).toContain('["no_initial_focus"]=true');
@@ -113,9 +113,9 @@ describe("workspace controller", () => {
   });
   test("missing required launcher blocks startup before marking the session started", async () => {
     const { manager, script } = setup();
-    manager.which = name => name === "hermes" ? null : "/usr/bin/mock-app";
+    manager.which = name => name === "pi-chat-desktop" ? null : "/usr/bin/mock-app";
     manager.notify = () => {};
-    await expect(manager.command("startup")).rejects.toThrow("hermes desktop");
+    await expect(manager.command("startup")).rejects.toThrow("pi-chat-desktop");
     expect(manager.session.startup).toBeUndefined();
     expect(script()).toBe("");
   });

@@ -20,11 +20,11 @@ Legacy `hyprland.conf` retains historical paths and is not activated by migratio
 | --- | --- | --- | --- |
 | S | Terminal | Tiling | Herdr (`herdr-app`) |
 | G | Mail | Tiling | Proton Mail (`proton-mail`) |
-| R | Robot | Tiling | Hermes Desktop (`hermes desktop`) |
+| R | Robot | Tiling | Pi Chat (`pi-chat-desktop`) |
 | N | Notebook | Tiling | None |
 | 1–9 | Window | Floating initially | None |
 
-Trayscale and Proton Mail Bridge are not launched at login. Hermes Desktop opens silently on R whether launched at login or manually. On kotoko, the machine-local lighting service starts Keymapp at login, and Hyprland opens it silently on `special:keymapp`. Press Super + Ctrl + K to show or hide it.
+Trayscale and Proton Mail Bridge are not launched at login. Pi Chat opens silently on R whether launched at login or manually, and so does Hermes Desktop, which no longer starts at login. On kotoko, the machine-local lighting service starts Keymapp at login, and Hyprland opens it silently on `special:keymapp`. Press Super + Ctrl + K to show or hide it.
 
 - Super + workspace key: switch.
 - Super + Shift + workspace key: move the focused window and follow.

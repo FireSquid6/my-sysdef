@@ -138,7 +138,12 @@ for _, workspace in ipairs({ "name:S", "name:G", "name:R", "name:N", "1", "2", "
     hl.workspace_rule({ workspace = workspace, persistent = true, layout = "dwindle" })
 end
 
--- Match the desktop app directly: its launcher can outlive exec workspace rules.
+-- Match the desktop apps directly: their launchers can outlive exec workspace rules.
+hl.window_rule({
+    name = "pi-chat-workspace",
+    match = { initial_class = "^pi-chat$" },
+    workspace = "name:R silent",
+})
 hl.window_rule({
     name = "hermes-workspace",
     match = { initial_class = "^(hermes|com[.]nousresearch[.]hermes)$" },
