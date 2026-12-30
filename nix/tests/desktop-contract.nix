@@ -21,6 +21,7 @@ let
     "opencode"
     "chromium"
     "firefox"
+    "cap"
     "thunderbird"
     "godot"
     "playerctl"

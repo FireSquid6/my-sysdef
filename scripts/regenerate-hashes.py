@@ -23,6 +23,7 @@ TARGETS = {
     ],
     "global-tools/md-to-pdf/default.nix": ["md-to-pdf.src", "md-to-pdf.npmDeps"],
     "desktop-apps/openchamber.nix": ["openchamber.src", "openchamber.npmDeps"],
+    "desktop-apps/cap.nix": ["cap.src"],
     "desktop-apps/mdserve.nix": ["mdserve.src"],
     "desktop-apps/noteview.nix": ["noteview.src"],
     "desktop-apps/emdash-app.nix": ["emdash-app.src"],

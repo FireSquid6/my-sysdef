@@ -44,6 +44,7 @@ let
       protonmail-bridge
     ]
     ++ [
+      personalPackages.cap
       personalPackages.youtube-music-for-desktop
       personalPackages.openchamber-desktop
       personalPackages.terminal-browser
