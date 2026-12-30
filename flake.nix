@@ -8,7 +8,8 @@
     pi-chat.url = "git+https://github.com/FireSquid6/pi-chat?ref=main";
     adm.url = "git+https://github.com/FireSquid6/agent-workspace-interface?ref=main&rev=321cddf16c946e6b8935e3992f65c276893aff66";
     nanosync = {
-      url = "github:firesquid6/nanosync";
+      # Advance this fleet-wide pin in a coordinated rollout, not on one host.
+      url = "github:firesquid6/nanosync/9084282f56ec3c0b3da621ca6b7c2f890e230b40";
       inputs.nixpkgs.follows = "nixpkgs-desktop";
     };
     herdr-app = {

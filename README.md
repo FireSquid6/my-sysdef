@@ -80,10 +80,19 @@ window closing, terminal launching and the non-TTY guard under Xvfb.
 
 ## Nanosync
 
-Nanosync is pinned from `github:firesquid6/nanosync` in `flake.lock`. The CLI and
-desktop variant (`nanosync-desktop`) is installed on minibox-one and both
-workstations; open the app with `nanosync desktop`. Upstream currently packages
-x86-64 Linux only; the portable ARM example does not include it.
+Nanosync is pinned to the same upstream commit in `flake.nix` and `flake.lock`
+for all three Linux hosts. Ordinary `nix-update.sh` refreshes cannot advance that
+commit. To upgrade, change the pin, run `nix flake lock`, and build all three host
+configurations before switching any. Deploy the same reviewed sysdef revision
+with `./nix-update.sh --no-refresh` to `deisslaptop`, `desktop`, and `minibox-one`
+in one maintenance window. Restart `nanosync-server.service` on minibox-one and
+`nanosync.service` on all three; reopen any running desktop apps. Compare
+`readlink -f ~/.nix-profile/bin/nanosync` on all three hosts and check the running
+units and sync status. Don't leave a per-host binary or service override active.
+
+The Nix package includes the CLI and desktop app; open it with
+`nanosync desktop`. Upstream currently packages x86-64 Linux only; the portable
+ARM example does not include it.
 
 `nanosync.service` runs one client daemon per machine and syncs every connected
 folder. Client state is `~/.nanosync` on desktop and deisslaptop. On minibox-one it
