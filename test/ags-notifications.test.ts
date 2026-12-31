@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { loadTestModule } from "./load-test-module";
 
 // Bundle only the pure helpers, leaving all GI and reactive runtime externals out
 // of this Node/Bun test process. This does not launch GJS or claim D-Bus names.
 const source = await Bun.file(new URL("../ags/services/notifications.ts", import.meta.url)).text();
 const helpers = source.slice(source.indexOf("export function notificationText"), source.indexOf("const XML"));
-const module = await import(`data:text/javascript;base64,${Buffer.from(Bun.Transpiler ? new Bun.Transpiler({ loader: "ts" }).transformSync(helpers) : helpers).toString("base64")}`);
+const module = await loadTestModule(helpers);
 const { notificationText, notificationActions, retainNotification } = module;
 
 describe("notification presentation and retention", () => {
@@ -57,7 +58,7 @@ const Gio = { BusType: { SESSION: 1 }, BusNameOwnerFlags: { NONE: 0, ALLOW_REPLA
   } }
 };
 `;
-const runtime = await import(`data:text/javascript;base64,${Buffer.from(new Bun.Transpiler({ loader: "ts" }).transformSync(prelude + source.replace(/^import .*;\n/gm, ""))).toString("base64")}`);
+const runtime = await loadTestModule(prelude + source.replace(/^import .*;\n/gm, ""));
 
 describe("notification daemon contract with inert D-Bus transport", () => {
   beforeEach(() => { runtime.harness.timers.clear(); runtime.harness.signals.length = 0; });

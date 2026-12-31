@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { networkLabel } from "../ags/system-model";
+import { loadTestModule } from "./load-test-module";
 
 // Execute the public service against manually driven Gio/GLib, not wall time or
 // desktop commands. Stalled children never complete until cancelled by the service.
@@ -28,7 +29,7 @@ const Gio = { Cancellable, FileQueryInfoFlags: { NONE: 0 },
   } }
 };
 `;
-const runtime = await import(`data:text/javascript;base64,${Buffer.from(new Bun.Transpiler({ loader: "ts" }).transformSync(prelude + source.replace(/^import .*\n/gm, ""))).toString("base64")}`);
+const runtime = await loadTestModule(prelude + source.replace(/^import .*\n/gm, ""));
 // Keep real presentation decisions while replacing only native I/O.
 runtime.harness.networkLabel = networkLabel;
 

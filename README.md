@@ -230,6 +230,13 @@ in place: the current desktop rollout does not require whole-home activation.
 
 ## Validation boundary
 
+Run repository tests with the pinned development tools (including Lua) and
+locked project dependencies, not the host's global tools:
+
+```sh
+nix develop --no-update-lock-file --command sh -c 'bun install --frozen-lockfile && bun run test'
+```
+
 Evaluation checks derivations; builds download/compile outputs without testing
 login, GPU acceleration, PAM, portals, Steam, suspend or monitor behavior. A full
 `nix flake check` can build large package and Home Manager closures. ARM evaluation
