@@ -7,7 +7,7 @@ pkgs.runCommand "workstation-contract"
   ''
     for command in Hyprland hyprctl hypridle hyprlock ags gjs bun node pnpm uv \
       pi claude opencode nvim fish git python3 go rustc gcc \
-      firefox chromium hermes herdr-app hc herdr-browser herdr-cef herdr-open-url herdr-screen start-nix-hyprland; do
+      firefox chromium hex hermes herdr-app hc herdr-browser herdr-cef herdr-open-url herdr-screen start-nix-hyprland; do
       test -x "${bundle}/bin/$command"
     done
     ${pkgs.bash}/bin/bash -n ${bundle}/bin/hyprlock
@@ -24,6 +24,7 @@ pkgs.runCommand "workstation-contract"
     grep -v '^DesktopNames=' ${bundle}/share/wayland-sessions/hyprland-nix.desktop > "$TMPDIR/hyprland-nix.desktop"
     desktop-file-validate "$TMPDIR/hyprland-nix.desktop"
     desktop-file-validate ${bundle}/share/applications/steam.desktop
+    desktop-file-validate ${bundle}/share/applications/anomaly.hex.desktop
 
     # Existing mutable installers must not shadow Nix in fresh shells.
     export HOME="$TMPDIR/home"

@@ -45,6 +45,7 @@ let
     ]
     ++ [
       personalPackages.cap
+      personalPackages.hex
       personalPackages.youtube-music-for-desktop
       personalPackages.openchamber-desktop
       personalPackages.terminal-browser

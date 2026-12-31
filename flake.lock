@@ -209,6 +209,30 @@
         "type": "github"
       }
     },
+    "hex": {
+      "inputs": {
+        "home-manager": [
+          "home-manager-desktop"
+        ],
+        "nixpkgs": [
+          "nixpkgs-desktop"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797643918,
+        "narHash": "sha256-/ft91arVLUUlNCcN6pXO+CSjQE9Va6NkVre3MqVfjww=",
+        "owner": "anomalyco",
+        "repo": "hex",
+        "rev": "26e54a836bad1398b825bccd436b67eb573004b5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "anomalyco",
+        "repo": "hex",
+        "rev": "26e54a836bad1398b825bccd436b67eb573004b5",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -536,6 +560,7 @@
         "herdr-browser": "herdr-browser",
         "herdr-core": "herdr-core",
         "hermes": "hermes",
+        "hex": "hex",
         "home-manager": "home-manager_2",
         "home-manager-desktop": "home-manager-desktop",
         "nanosync": "nanosync",

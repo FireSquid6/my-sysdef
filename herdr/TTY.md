@@ -329,14 +329,15 @@ Press **Ctrl+Space** to open the pane menu:
 | Key | Action |
 | --- | --- |
 | r / l / u / d | Split right / left / up / down |
+| t | New tab |
 | [ | Vim mode: move, search and copy (see below) |
 | x | Close pane |
 | w | Close tab |
 | q | Close workspace (Enter confirms; Esc cancels) |
 | Esc | Cancel |
 
-After picking a split direction, choose **b** for Browser, **t** for Terminal, or
-**s** for Screen. **Backspace** goes back; **Esc** closes the menu. The pane’s
+After picking a split direction or **New tab**, choose **b** for Browser, **t**
+for Terminal, or **s** for Screen. **Backspace** goes back; **Esc** closes the menu. The pane’s
 right-click menu offers the same types under **Split right…** and **Split down…**.
 The tab bar’s **+** menu opens Browser and Screen in new tabs.
 

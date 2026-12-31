@@ -7,6 +7,11 @@
     pi.url = "github:earendil-works/pi/v1.10.0";
     pi-chat.url = "git+https://github.com/FireSquid6/pi-chat?ref=main";
     adm.url = "git+https://github.com/FireSquid6/agent-workspace-interface?ref=main&rev=321cddf16c946e6b8935e3992f65c276893aff66";
+    hex = {
+      url = "github:anomalyco/hex/26e54a836bad1398b825bccd436b67eb573004b5"; # v3.9.1
+      inputs.nixpkgs.follows = "nixpkgs-desktop";
+      inputs.home-manager.follows = "home-manager-desktop";
+    };
     nanosync = {
       # Advance this fleet-wide pin in a coordinated rollout, not on one host.
       url = "github:firesquid6/nanosync/2ec8b0f3de7d5d7dc061b7b3e3d0e6e311aa7a7e";
@@ -58,6 +63,7 @@
       pi,
       pi-chat,
       adm,
+      hex,
       nanosync,
       herdr-app,
       herdr-browser,
@@ -80,6 +86,7 @@
           pi
           pi-chat
           adm
+          hex
           nanosync
           herdr-app
           herdr-browser

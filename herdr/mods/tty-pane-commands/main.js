@@ -7,22 +7,23 @@ const actions = new Map([
   ["l", ["Split left", "left"]],
   ["u", ["Split up", "up"]],
   ["d", ["Split down", "down"]],
+  ["t", ["New tab", "tab"]],
   ["[", ["Vim"]],
   ["x", ["Close pane"]],
   ["w", ["Close tab"]],
   ["q", ["Close workspace"]],
 ]);
-const splitTypes = new Map([
-  ["b", ["Browser"]],
-  ["t", ["Terminal"]],
-  ["s", ["Screen"]],
+const paneTypes = new Map([
+  ["b", ["Browser", "tty-tabs.browser-tab"]],
+  ["t", ["Terminal", "tty-tabs.new-terminal"]],
+  ["s", ["Screen", "tty-tabs.screen-tab"]],
   ["backspace", ["Back"]],
 ]);
 
 export default class PaneCommands extends View {
   init(_props, cx) {
     this.pane = props()?.pane;
-    this.direction = this.pane ? props().direction : null;
+    this.destination = this.pane ? props().direction : null;
     this.handle = cx.focus_handle();
     this.handle.focus();
   }
@@ -30,15 +31,18 @@ export default class PaneCommands extends View {
   choose(key, cx) {
     if (this.splitting) return;
     if (key === "escape") { closeOverlay(props().overlay); return; }
-    if (this.direction) {
+    if (this.destination) {
       if (key === "backspace") {
-        if (!this.pane) { this.direction = null; cx.notify(); }
-      } else if (splitTypes.has(key)) this.split(key, cx);
+        if (!this.pane) { this.destination = null; cx.notify(); }
+      } else if (this.destination === "tab") {
+        closeOverlay(props().overlay);
+        run(paneTypes.get(key)[1]);
+      } else this.split(key, cx);
       return;
     }
-    const direction = actions.get(key)?.[1];
-    if (direction) {
-      this.direction = direction;
+    const destination = actions.get(key)?.[1];
+    if (destination) {
+      this.destination = destination;
       cx.notify();
       return;
     }
@@ -55,8 +59,9 @@ export default class PaneCommands extends View {
     const target = this.pane ? panes().find(pane => pane.pane === this.pane) : focused();
     const overlay = props().overlay;
     if (!target?.pane) { closeOverlay(overlay); return; }
-    const reverse = this.direction === "left" || this.direction === "up";
-    const args = { pane: target.pane, direction: this.direction === "left" ? "right" : this.direction === "up" ? "down" : this.direction };
+    const direction = this.destination;
+    const reverse = direction === "left" || direction === "up";
+    const args = { pane: target.pane, direction: { left: "right", up: "down" }[direction] ?? direction };
     if (key === "b") {
       args.mod = "browser-pane";
       args.props = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}` };
@@ -104,18 +109,22 @@ export default class PaneCommands extends View {
   keyDown(event, cx) {
     const { control, platform, alt, shift } = event.modifiers;
     if (control || platform || alt || shift) return;
-    if (event.key !== "escape" && !(this.direction ? splitTypes : actions).has(event.key)) return;
+    if (event.key !== "escape" && !(this.destination ? paneTypes : actions).has(event.key)) return;
     cx.stop_propagation();
     this.choose(event.key, cx);
   }
 
   render() {
     const colors = theme();
+    const splitTitle = this.destination ? `Split ${this.destination}` : "Panes & tabs";
+    const title = this.destination === "tab" ? "New tab" : splitTitle;
+    const choices = [...(this.destination ? paneTypes : actions)]
+      .filter(([key]) => !this.pane || key !== "backspace");
     return v_flex().id("pane-commands").track_focus(this.handle).size_full().p(12)
       .bg(colors.popover).border_1().border_color(colors.border).text_color(colors.foreground)
       .on_key_down((event, cx) => this.keyDown(event, cx))
-      .child(div().px(8).pb(6).text_size(15).font_semibold().child(this.direction ? `Split ${this.direction}` : "Panes & tabs"))
-      .children([...(this.direction ? splitTypes : actions)].filter(([key]) => !this.pane || key !== "backspace").map(([key, action]) =>
+      .child(div().px(8).pb(6).text_size(15).font_semibold().child(title))
+      .children(choices.map(([key, action]) =>
         h_flex().id(`command-${key}`).h(31).px(8).gap(12).items_center()
           .hover(style => style.bg(colors.selected)).on_click((_event, cx) => this.choose(key, cx))
           .child(div().w(44).text_color(colors.dim).child(key === "backspace" ? "⌫" : key))

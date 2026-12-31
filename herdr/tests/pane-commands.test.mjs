@@ -108,6 +108,20 @@ test("the new-item menu opens browser and screen tabs through the tab bar", asyn
   assert.deepEqual(calls, ["tty-tabs.browser-tab", "tty-tabs.screen-tab"]);
 });
 
+test("New tab waits for a type and uses the tab bar's actions", () => {
+  for (const [type, command] of [
+    ["t", "tty-tabs.new-terminal"],
+    ["b", "tty-tabs.browser-tab"],
+    ["s", "tty-tabs.screen-tab"],
+  ]) {
+    const { press, calls } = popup(current);
+    press("t");
+    assert.deepEqual(calls, []);
+    press(type);
+    assert.deepEqual(calls, [dismiss, [command]]);
+  }
+});
+
 test("a failed reverse split reports the error and never swaps", async () => {
   const { press, calls, settle } = popup(current, { failSplit: true });
   press("l");
@@ -117,14 +131,16 @@ test("a failed reverse split reports the error and never swaps", async () => {
 });
 
 test("Backspace goes back; Escape dismisses either menu", () => {
-  const { press, calls } = popup(current);
-  press("r");
-  press("backspace");
-  press("t");
-  assert.deepEqual(calls, []);
-  press("l");
-  press("escape");
-  assert.deepEqual(calls, [dismiss]);
+  for (const key of ["r", "t"]) {
+    const { press, calls } = popup(current);
+    press(key);
+    press("backspace");
+    press("b");
+    assert.deepEqual(calls, []);
+    press(key);
+    press("escape");
+    assert.deepEqual(calls, [dismiss]);
+  }
   const root = popup(current);
   root.press("escape");
   assert.deepEqual(root.calls, [dismiss]);
