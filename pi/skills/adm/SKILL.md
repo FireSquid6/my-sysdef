@@ -22,6 +22,15 @@ For code-only work, say when runtime testing was not needed.
   `nix/packages/workstation-packages.nix` inventory and `nix-update.sh`, not a
   mutable global installer. The Nix adm package wraps its runtime tools.
   Keep project-specific application dependencies in the project's Nix dev shell.
+- Resolve the app's executable with `command -v` or its documented project
+  launch command **before creating a workspace**. Verify any absolute path;
+  don't guess installation paths. If only a cached development build is
+  available, disclose that before using it rather than silently substituting it.
+- When the user wants to view the session, check the caller's `DISPLAY` and
+  available X11/XWayland viewer prerequisites before creating it. A set `DISPLAY`
+  alone does not prove the viewer can connect. If viewing is unavailable, explain
+  that the app can still run in adm and that `adm view ID` must be run from a
+  desktop terminal; report app readiness and viewer success separately.
 - If a needed tool cannot be installed, report the blocker and discuss an
   alternative. Don't silently switch to the human session without authorization.
 

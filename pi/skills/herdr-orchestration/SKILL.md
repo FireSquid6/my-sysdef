@@ -1,12 +1,17 @@
 ---
 name: herdr-orchestration
-description: Coordinate agents running in Herdr through the hc CLI. Use when asked to message, inspect, delegate to, steer, or collect results from Herdr agents, including agents on connected machines. Covers safe terminal messaging, bounded tasks, shared-checkout coordination, waiting, verification, and cleanup.
+description: Coordinate agents running in Herdr through the hc CLI. Use when asked to message, inspect, delegate to, steer, or collect results from Herdr agents, including agents on connected machines. Not needed just to launch the Herdr GUI; use adm for isolated Linux desktop launches. Covers safe terminal messaging, bounded tasks, shared-checkout coordination, waiting, verification, and cleanup.
 compatibility: Requires the Herdr Core hc CLI and access to its local or connected-machine terminals.
 ---
 
 # Herdr orchestration
 
 Use Herdr Core's `hc` CLI, not the older `herdr` multiplexer. This skill uses ordinary shell commands; it does not require Pi's Agent or SubagentWorkflow tools. Follow the host assistant's delegation and approval rules. A request to install or explain this skill is not permission to launch or message agents.
+
+Opening the Herdr GUI alone is not agent orchestration. For an isolated Linux
+GUI launch, use the `adm` skill and resolve `herdr-app` or the project's documented
+GUI launch command first. Don't run `hc --skill`, list agents, or read terminal
+history merely to open the window.
 
 ## Establish context
 
