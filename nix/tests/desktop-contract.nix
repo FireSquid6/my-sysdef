@@ -102,7 +102,13 @@ assert lib.all (
     ]
 ) (builtins.attrValues homes);
 pkgs.runCommand "shared-desktop-contract" { } ''
-  diff -r ${packageSources.herdr-browser}/browser/mods/browser-pane ${../../herdr/mods/browser-pane}
-  diff -r ${packageSources.herdr-browser}/screen/mods/screen-pane ${../../herdr/mods/screen-pane}
+  # The checkout links these mods to the profile, so they come with their programs.
+  for name in browser screen; do
+    link=$(readlink ${../../herdr/mods}/$name-pane)
+    test "$link" = "../../../.nix-profile/share/herdr/mods/$name-pane"
+    for bundle in ${desktop} ${laptop}; do
+      diff -r ${packageSources.herdr-browser}/$name/mods/$name-pane "$bundle/share/herdr/mods/$name-pane"
+    done
+  done
   touch "$out"
 ''

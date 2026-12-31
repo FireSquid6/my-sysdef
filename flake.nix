@@ -17,7 +17,7 @@
       flake = false;
     };
     herdr-browser = {
-      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=940bb805cc83f1c49f51e8d472c516041362c303";
+      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=0d8db359014393b0b43a25dbe72a50164a1fd744";
       flake = false;
     };
     herdr-core = {
@@ -160,6 +160,20 @@
                 self.packages.${spec.system}.herdr-screen
               ];
             }
+            (
+              { config, ... }:
+              {
+                # The packages carry the mods that belong to their version.
+                home.file = lib.mkIf (config.personal.herdr.enable && self.packages.${spec.system} ? herdr-screen) (
+                  lib.genAttrs' [ "browser" "screen" ] (
+                    name:
+                    lib.nameValuePair "${config.personal.paths.herdr}/mods/${name}-pane" {
+                      source = "${self.packages.${spec.system}."herdr-${name}"}/share/herdr/mods/${name}-pane";
+                    }
+                  )
+                );
+              }
+            )
           ];
         };
       homes = lib.mapAttrs (_: mkHome) hosts;

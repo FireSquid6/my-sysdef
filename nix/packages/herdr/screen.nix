@@ -41,6 +41,8 @@ pkgs.stdenvNoCC.mkDerivation {
     root="$out/libexec/herdr-screen"
     mkdir -p "$root" "$out/bin"
     cp -R src package.json "$root/"
+    mkdir -p "$out/share/herdr/mods"
+    cp -R mods/screen-pane "$out/share/herdr/mods/"
     ln -s ${nodeModules}/node_modules "$root/node_modules"
     makeWrapper ${lib.getExe pkgs.bun} "$out/bin/herdr-screen" \
       --add-flags "$root/src/cli.ts" \

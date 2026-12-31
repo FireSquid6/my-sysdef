@@ -18,16 +18,16 @@ you sit at and uses the network of the workspace's machine. Agents have no
 commands for it. In Herdr, press **Ctrl+Space**, pick a split direction, then
 press **b** for Browser. Update every
 machine together: different versions refuse to connect to each other.
-`herdr/mods/browser-pane` is a copy of `browser/mods/browser-pane` from the pinned
-revision; replace it when updating the pin (a flake check compares them). See the
+The package also carries the `browser-pane` mod from the same revision; see
+[Pane mods](#pane-mods). See the
 [browser README](https://github.com/FireSquid6/herdr-forks/blob/main/browser/README.md).
 
 `screen.nix` packages `herdr-screen` from the same pin for the same machines. In
 Herdr, press **Ctrl+Space**, pick a split direction, then press **s** for Screen
 to show an `adm` desktop, Android emulator or iOS simulator from the workspace's machine. It uses its own Bun, because it needs
 `Bun.Image`. On the Mac it also brings the prebuilt `idb_companion`
-(`idb-companion.nix`), unmodified to keep its code signature. `herdr/mods/screen-pane`
-is a copy of `screen/mods/screen-pane`, compared by the same flake check. See the
+(`idb-companion.nix`), unmodified to keep its code signature. It carries the
+`screen-pane` mod the same way. See the
 [screen README](https://github.com/FireSquid6/herdr-forks/blob/main/screen/README.md).
 
 minibox-one runs Herdr Core without the app. `nix-update.sh` updates its core in
@@ -54,6 +54,17 @@ nixpkgs builds both packages with `doCheck = false`, so these recipes carry no
 test-only patches. The desktop recipe still redirects nixpkgs' settings-page
 substitution to the fork's `pages/updates.js`; `replaceRequired` fails the
 evaluation if nixpkgs stops containing that path, instead of silently skipping it.
+
+## Pane mods
+
+`browser-pane` and `screen-pane` come from `firesquid6/herdr-forks`, not from this
+repository. Change them there, push, and move the `herdr-browser` pin. The
+packages install them in `share/herdr/mods`, so a mod always matches its program.
+
+- **Workstations** use this checkout as Herdr's home. `herdr/mods/browser-pane` and
+  `herdr/mods/screen-pane` are links into `~/.nix-profile`, so they dangle until
+  `./nix-update.sh` has installed a package that carries the mods.
+- **minibox-one and the Mac** get them from Home Manager.
 
 ## Embedded browser
 
