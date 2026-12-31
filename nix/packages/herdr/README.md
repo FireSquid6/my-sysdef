@@ -15,16 +15,16 @@ Configuration files under `herdr/` still have the same Home Manager ownership.
 `firesquid6/herdr-forks` for every x86-64 Linux host and the Mac, where it also
 brings Google Chrome from nixpkgs. The browser runs on the computer
 you sit at and uses the network of the workspace's machine. Agents have no
-commands for it. In Herdr, **Ctrl+Space** then **b** opens a browser pane in a new
-tab and **r** splits the current pane to the right with a browser. Update every
+commands for it. In Herdr, press **Ctrl+Space**, pick a split direction, then
+press **b** for Browser. Update every
 machine together: different versions refuse to connect to each other.
 `herdr/mods/browser-pane` is a copy of `browser/mods/browser-pane` from the pinned
 revision; replace it when updating the pin (a flake check compares them). See the
 [browser README](https://github.com/FireSquid6/herdr-forks/blob/main/browser/README.md).
 
 `screen.nix` packages `herdr-screen` from the same pin for the same machines. In
-Herdr, **Ctrl+Space** then **d** shows an `adm` desktop, Android emulator or iOS
-simulator from the workspace's machine. It uses its own Bun, because it needs
+Herdr, press **Ctrl+Space**, pick a split direction, then press **s** for Screen
+to show an `adm` desktop, Android emulator or iOS simulator from the workspace's machine. It uses its own Bun, because it needs
 `Bun.Image`. On the Mac it also brings the prebuilt `idb_companion`
 (`idb-companion.nix`), unmodified to keep its code signature. `herdr/mods/screen-pane`
 is a copy of `screen/mods/screen-pane`, compared by the same flake check. See the

@@ -324,18 +324,21 @@ from this directory; `herdr-app check` can validate each `mods/tty-*` game.
 
 ## Pane and tab shortcuts
 
-Press **Ctrl+Space** to see the available actions, then press one key:
+Press **Ctrl+Space** to open the pane menu:
 
 | Key | Action |
 | --- | --- |
-| Esc | Cancel |
-| v / s | Split terminal right / down |
-| t | New terminal tab |
-| b / r | New browser tab / split browser right |
-| d | Show a desktop or phone emulator from the workspace's machine |
+| r / l / u / d | Split right / left / up / down |
 | [ | Vim mode: move, search and copy (see below) |
-| x | Close the focused pane, or its tab if it is the only pane |
-| q | Close the workspace (Enter confirms; Esc cancels) |
+| x | Close pane |
+| w | Close tab |
+| q | Close workspace (Enter confirms; Esc cancels) |
+| Esc | Cancel |
+
+After picking a split direction, choose **b** for Browser, **t** for Terminal, or
+**s** for Screen. **Backspace** goes back; **Esc** closes the menu. The pane’s
+right-click menu offers the same types under **Split right…** and **Split down…**.
+The tab bar’s **+** menu opens Browser and Screen in new tabs.
 
 In TTY, the old Ctrl+Shift+O/E/T/W/X shortcuts no longer trigger Herdr actions.
 Browser panes use the network of the workspace's machine, so `localhost` is that
@@ -345,7 +348,7 @@ page until you close it. If another computer has that machine's browser, press
 computer or a plain SSH route, with the same version of `herdr-browser`. In
 Herdr, closing the last tab also closes its workspace.
 
-**d** lists the `adm` desktops, Android emulators and booted iOS simulators on the
+A Screen pane lists the `adm` desktops, Android emulators and booted iOS simulators on the
 workspace's machine and shows the one you pick. It is view-only until you press
 **Take control**. The machine needs `herdr-screen`, which sysdef installs, and must
 be this computer or a plain SSH route.

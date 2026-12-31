@@ -39,8 +39,8 @@ function items(p, git) {
       return [
         ...(inTab
           ? [
-              ["Split right", "pane.split", { direction: "right", pane: tg.pane }],
-              ["Split down", "pane.split", { direction: "down", pane: tg.pane }],
+              ["Split right…", "pane.split", { direction: "right", pane: tg.pane }],
+              ["Split down…", "pane.split", { direction: "down", pane: tg.pane }],
               ["Zoom", "pane.zoom", { pane: tg.pane }],
             ]
           : []),
@@ -107,7 +107,8 @@ export default class Menu extends View {
     if (!it) return;
     if (it[1] === "app.help") { openHelp(); return; }
     closeOverlay(props()?.overlay);
-    if (it[1] === "worktree") openOverlay({ frame: "none", mod: "tty-worktree", kind: "dialog", ...(it[2].action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: it[2] });
+    if (it[1] === "pane.split") openOverlay({ frame: "none", mod: "tty-pane-commands", kind: "popup", width: 240, height: 148, props: it[2] });
+    else if (it[1] === "worktree") openOverlay({ frame: "none", mod: "tty-worktree", kind: "dialog", ...(it[2].action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: it[2] });
     else run(it[1], it[2]);
   }
 
