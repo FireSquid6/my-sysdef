@@ -33,6 +33,9 @@ let
 in
 {
   personal.managedLinks = lib.mkMerge [
+    (lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && pkgs.stdenv.hostPlatform.isx86_64) {
+      ".config/sandbox" = "sandbox";
+    })
     (lib.mkIf cfg.modules.systemUtilities.enable {
       ".config/starship.toml" = "dotfiles/starship.toml";
       ".config/yazi/yazi.toml" = "dotfiles/yazi/yazi.toml";

@@ -1,0 +1,55 @@
+version: 1
+network: internet
+config:
+  - from: ~/sysdef/pi/settings.json
+    to: .pi/agent/settings.json
+    mode: seed
+    optional: true
+  - from: ~/sysdef/pi/extensions
+    to: .pi/agent/extensions
+    mode: read-only
+    optional: true
+  - from: ~/sysdef/pi/skills
+    to: .pi/agent/skills
+    mode: read-only
+    optional: true
+  - from: ~/sysdef/pi/themes
+    to: .pi/agent/themes
+    mode: read-only
+    optional: true
+  - from: ~/sysdef/claude/settings.json
+    to: .claude/settings.json
+    mode: seed
+    optional: true
+  - from: ~/sysdef/claude/sandbox-status.sh
+    to: .claude/sandbox-status.sh
+    mode: read-only
+    optional: true
+  - from: ~/sysdef/claude/skills
+    to: .claude/skills
+    mode: read-only
+    optional: true
+  - from: ~/sysdef/claude/agents
+    to: .claude/agents
+    mode: read-only
+    optional: true
+  - from: ~/sysdef/claude/output-styles
+    to: .claude/output-styles
+    mode: read-only
+    optional: true
+  - from: ~/sysdef/opencode/opencode.jsonc
+    to: .config/opencode/opencode.jsonc
+    mode: seed
+    optional: true
+  - from: ~/sysdef/opencode/tui.json
+    to: .config/opencode/tui.json
+    mode: seed
+    optional: true
+  - from: ~/sysdef/opencode/plugins
+    to: .config/opencode/plugins
+    mode: read-only
+    optional: true
+herdr:
+  argv: [pi]
+  prompt: positional
+  may_spawn: [default]

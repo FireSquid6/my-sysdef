@@ -53,12 +53,20 @@ removed. Live dotfiles, backups and runtime state remain.
 minibox-one) from the pinned [herdr-forks repo](https://github.com/FireSquid6/herdr-forks).
 No local fork checkout is needed. Upstream does not support macOS or ARM Linux.
 
-After `./nix-update.sh --no-refresh`, run `sandbox build default` once as your
-normal user to seed the profile and load its image into rootless Podman. The
-host still needs rootless user namespaces and subordinate UID/GID mappings.
-Existing profile and agent state are preserved. Then run `sandbox -- pi` from
-a Git checkout under `~/source` or `~/worktrees`. Sandbox logins and session
-history are separate from the host.
+Shared profiles live in [`sandbox/`](sandbox/), one directory per profile.
+On x86-64 Linux, Home Manager links `~/.config/sandbox` to that directory in the
+editable checkout. The sandbox expects the checkout at `~/sysdef` (the minibox
+Home Manager path `~/my-sysdef` resolves there). Before adopting the link, review
+and back up any existing `~/.config/sandbox` directory; copy only reviewed profile
+files into Git. On package-only workstations, after backing up the old directory,
+create the same link with `ln -sT "$HOME/sysdef/sandbox" "$HOME/.config/sandbox"`.
+
+After `./nix-update.sh --no-refresh`, run `sandbox build default` as your normal
+user to load its image into rootless Podman. Rebuild a profile after changing
+its tool flake or lock file. The host still needs rootless user namespaces and
+subordinate UID/GID mappings. Then run `sandbox -- pi` from a Git checkout under
+`~/source` or `~/worktrees`. Sandbox state, logins, and session history are
+separate from the Git-tracked profiles and remain local.
 
 On the workstation profile, `claude`, `pi`, and `opencode` use the packaged
 sandbox and never fall back to the host. Use `raw-claude`, `raw-pi`, or

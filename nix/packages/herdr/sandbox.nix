@@ -43,6 +43,7 @@ pkgs.stdenvNoCC.mkDerivation {
   pname = "herdr-sandbox";
   version = "0.1.0";
   inherit src;
+  patches = [ ./sandbox-profile-link.patch ];
   nativeBuildInputs = [ pkgs.bun ];
   dontConfigure = true;
   buildPhase = ''
@@ -57,12 +58,14 @@ pkgs.stdenvNoCC.mkDerivation {
     runHook preInstall
     root="$out/libexec/herdr-sandbox"
     mkdir -p "$root" "$out/bin"
-    cp -R default build-profile.sh client.cjs image.nix launch.js "$root/"
+    cp -R ${../../../sandbox/default} "$root/default"
+    cp build-profile.sh client.cjs image.nix launch.js "$root/"
     substituteInPlace "$root/build-profile.sh" \
       --replace-fail '"$state/tools/bin/bun"' '${bun}' \
       --replace-fail '"$state/launch.js"' "$root/launch.js" \
       --replace-fail '"$state/image.nix"' "$root/image.nix" \
-      --replace-fail '"$state/tools/bin/podman"' '${lib.getExe pkgs.podman}'
+      --replace-fail '"$state/tools/bin/podman"' '${lib.getExe pkgs.podman}' \
+      --replace-fail 'path:$config#sandbox-tools' 'path:$(realpath -e -- "$config")#sandbox-tools'
     cat > "$out/bin/sandbox" <<EOF
     #!${pkgs.runtimeShell}
     set -eu
@@ -74,7 +77,7 @@ pkgs.stdenvNoCC.mkDerivation {
       if [[ \$EUID != 0 && \$# -le 1 && \''${1-default} =~ ^[a-z][a-z0-9-]{0,31}\$ ]]; then
         umask 077
         config="\$HOME/.config/sandbox/default"
-        if [[ \''${1-default} == default && ! -e \$config && ! -L \$config ]]; then
+        if [[ \''${1-default} == default && ! -L \$HOME/.config/sandbox && ! -e \$config && ! -L \$config ]]; then
           mkdir -p -- "\$(dirname -- "\$config")"
           mkdir -- "\$config"
           install -m 0600 -- "$root/default/"{flake.nix,flake.lock,profile.yaml} "\$config/"
@@ -101,6 +104,19 @@ pkgs.stdenvNoCC.mkDerivation {
     mkdir -p "$HOME/.config/sandbox/default"
     cp "$out/libexec/herdr-sandbox/default/profile.yaml" "$HOME/.config/sandbox/default/"
     "$out/bin/sandbox" --check-profile default
+    mkdir -p "$HOME/sysdef"
+    mv "$HOME/.config/sandbox" "$HOME/sysdef/sandbox"
+    ln -s "$HOME/sysdef/sandbox" "$HOME/.config/sandbox"
+    "$out/bin/sandbox" --check-profile default
+    ln -s default "$HOME/sysdef/sandbox/other"
+    if "$out/bin/sandbox" --check-profile other; then exit 1; fi
+    mv "$HOME/sysdef/sandbox/default/profile.yaml" "$HOME/saved.yaml"
+    ln -s "$HOME/saved.yaml" "$HOME/sysdef/sandbox/default/profile.yaml"
+    if "$out/bin/sandbox" --check-profile default; then exit 1; fi
+    mv -f "$HOME/saved.yaml" "$HOME/sysdef/sandbox/default/profile.yaml"
+    mv "$HOME/sysdef/sandbox" "$HOME/unrelated"
+    ln -sfn "$HOME/unrelated" "$HOME/.config/sandbox"
+    if "$out/bin/sandbox" --check-profile default; then exit 1; fi
     runHook postInstallCheck
   '';
   meta = {

@@ -1,0 +1,18 @@
+--- a/profile.ts
++++ b/profile.ts
+@@ -33,8 +33,13 @@
+ export function readProfile(name: string): Profile {
+   if (!profileName(name)) throw new Error("Invalid profile name");
+-  const directory = join(hostHome(), ".config/sandbox", name);
++  const home = hostHome();
++  const root = join(home, ".config/sandbox");
++  const directory = join(root, name);
+   const file = join(directory, "profile.yaml");
+-  if (realpathSync(directory) !== directory || !lstatSync(file).isFile()) {
++  const resolved = realpathSync(directory);
++  const managed = resolved === join(home, "sysdef/sandbox", name) && lstatSync(root).isSymbolicLink();
++  // Only the profile root may be redirected to the Sysdef checkout.
++  if ((!managed && resolved !== directory) || !lstatSync(directory).isDirectory() || !lstatSync(file).isFile()) {
+     throw new Error(`Expected a real, host-owned profile at ${file}`);
+   }
+   const data = object(Bun.YAML.parse(readFileSync(file, "utf8")), ["version", "network", "config", "herdr"], "profile");
