@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
     hermes.url = "github:NousResearch/hermes-agent";
-    pi.url = "github:earendil-works/pi/v1.10.0";
+    pi.url = "github:earendil-works/pi/v1.12.0";
     pi-chat.url = "git+https://github.com/FireSquid6/pi-chat?ref=main";
     adm.url = "git+https://github.com/FireSquid6/agent-workspace-interface?ref=main&rev=321cddf16c946e6b8935e3992f65c276893aff66";
     hex = {
@@ -164,6 +164,7 @@
                   self.packages.${spec.system}.herdr-screen
                 ]
                 ++ lib.optionals (spec.system == "x86_64-linux" && !workstation) [
+                  pi.packages.${spec.system}.pi
                   self.packages.${spec.system}.sandbox
                 ]
                 ++ lib.optionals (spec.system == "aarch64-darwin") [
