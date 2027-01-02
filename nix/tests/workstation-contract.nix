@@ -6,7 +6,7 @@ pkgs.runCommand "workstation-contract"
   }
   ''
     for command in Hyprland hyprctl hypridle hyprlock ags gjs bun node pnpm uv \
-      pi claude opencode nvim fish git python3 go rustc gcc \
+      sandbox pi claude opencode raw-pi raw-claude raw-opencode nvim fish git python3 go rustc gcc \
       firefox chromium hex hermes herdr-app hc herdr-browser herdr-cef herdr-open-url herdr-screen start-nix-hyprland; do
       test -x "${bundle}/bin/$command"
     done
@@ -26,9 +26,15 @@ pkgs.runCommand "workstation-contract"
     desktop-file-validate ${bundle}/share/applications/steam.desktop
     desktop-file-validate ${bundle}/share/applications/anomaly.hex.desktop
 
-    # Existing mutable installers must not shadow Nix in fresh shells.
     export HOME="$TMPDIR/home"
     mkdir -p "$HOME/.nix-profile/bin" "$HOME/.opencode/bin"
+    "${bundle}/bin/sandbox" --help | grep -F 'Usage: sandbox'
+    for agent in claude pi opencode; do
+      grep -Fx 'exec ${pkgs.lib.getExe bundle.applications.sandbox} -- '"$agent"' "$@"' "${bundle}/bin/$agent"
+      "${bundle}/bin/raw-$agent" --version
+    done
+
+    # Existing mutable installers must not shadow Nix in fresh shells.
     printf '#!/bin/sh\nexit 0\n' > "$HOME/.nix-profile/bin/opencode"
     cp "$HOME/.nix-profile/bin/opencode" "$HOME/.opencode/bin/opencode"
     chmod +x "$HOME"/{.nix-profile,.opencode}/bin/opencode

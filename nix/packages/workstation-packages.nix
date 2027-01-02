@@ -64,6 +64,7 @@ let
     personalPackages.nanosync
     personalPackages.adm
     personalPackages.herdr-cef
+    personalPackages.sandbox
     personalPackages.pi
     personalPackages.pi-chat
     personalPackages.pi-chat-desktop

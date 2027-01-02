@@ -11,7 +11,12 @@ in
   inherit (hermes.upstream) inputs;
 })
 // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isx86_64 (
-  (import ./desktop-apps { inherit pkgs; }) // {
+  (import ./desktop-apps { inherit pkgs; })
+  // {
+    sandbox = import ./herdr/sandbox.nix {
+      inherit pkgs;
+      source = packageSources.herdr-browser;
+    };
     hex = packageSources.hex.packages.${pkgs.stdenv.hostPlatform.system}.hex;
     nanosync = packageSources.nanosync.packages.${pkgs.stdenv.hostPlatform.system}.nanosync-desktop;
     pi-chat-desktop = import ./pi-chat-desktop.nix {

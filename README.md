@@ -47,6 +47,36 @@ installation, profile upgrade, Home Manager activation or a graphical test.
 The retired TypeScript configuration engine and engine-only tests have been
 removed. Live dotfiles, backups and runtime state remain.
 
+## Agent sandbox
+
+`sandbox` is installed on every x86-64 Linux host (desktop, deisslaptop, and
+minibox-one) from the pinned [herdr-forks repo](https://github.com/FireSquid6/herdr-forks).
+No local fork checkout is needed. Upstream does not support macOS or ARM Linux.
+
+After `./nix-update.sh --no-refresh`, run `sandbox build default` once as your
+normal user to seed the profile and load its image into rootless Podman. The
+host still needs rootless user namespaces and subordinate UID/GID mappings.
+Existing profile and agent state are preserved. Then run `sandbox -- pi` from
+a Git checkout under `~/source` or `~/worktrees`. Sandbox logins and session
+history are separate from the host.
+
+On the workstation profile, `claude`, `pi`, and `opencode` use the packaged
+sandbox and never fall back to the host. Use `raw-claude`, `raw-pi`, or
+`raw-opencode` for an explicit host session. On package-only workstations (no
+Home Manager activation), link these two status files if the destinations do
+not already exist:
+
+```sh
+ln -sT "$PWD/claude/sandbox-status.sh" "$HOME/.claude/sandbox-status.sh"
+ln -sT "$PWD/opencode/plugins/sandbox-status" "$HOME/.config/opencode/plugins/sandbox-status"
+```
+
+The three interactive UIs show `[Sandboxed]` or `[Unsandboxed]` using the
+launcher's `HERDR_SANDBOX` marker. This is a visual cue, not an isolation check.
+Existing sandbox homes keep their settings: if Claude's status line is missing,
+merge `statusLine` from `claude/settings.json` into that sandbox home's settings
+without replacing other settings.
+
 ## Minibox desktop
 
 `minibox-one` keeps the core tools and adds a small DWM/X11 session, Alacritty

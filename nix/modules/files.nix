@@ -79,6 +79,7 @@ in
     (lib.mkIf cfg.agents.claude.enable {
       "${cfg.paths.claude}/rules/engineering.md" = "pi/AGENTS.md";
       "${cfg.paths.claude}/settings.json" = "claude/settings.json";
+      "${cfg.paths.claude}/sandbox-status.sh" = "claude/sandbox-status.sh";
       "${cfg.paths.claude}/agents" = "claude/agents";
       "${cfg.paths.claude}/skills" = "claude/skills";
       "${cfg.paths.claude}/output-styles" = "claude/output-styles";

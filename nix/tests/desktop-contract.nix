@@ -47,6 +47,8 @@ let
     && !(builtins.hasAttr "${paths.pi}/skills" managedLinks)
     && managedLinks."${paths.claude}/rules/engineering.md" == "pi/AGENTS.md"
     && managedLinks."${paths.claude}/skills" == "claude/skills"
+    && managedLinks."${paths.claude}/sandbox-status.sh" == "claude/sandbox-status.sh"
+    && managedLinks."${paths.opencode}/plugins/sandbox-status" == "opencode/plugins/sandbox-status"
     && managedLinks."${paths.opencode}/AGENTS.md" == "pi/AGENTS.md"
     &&
       managedLinks."${paths.opencode}/themes/tokyonight-transparent.json"

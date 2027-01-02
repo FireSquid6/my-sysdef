@@ -41,6 +41,25 @@ let
     export HERDR_BROWSER_ENGINE="''${HERDR_BROWSER_ENGINE:-cef}"
     exec ${vulkan} ${applications.herdr-desktop}/bin/herdr-app "$@"
   '';
+  agentLaunchers =
+    pkgs.lib.concatMapStrings
+      (
+        name:
+        let
+          launcher = pkgs.writeShellScript "sandboxed-${name}" ''
+            exec ${pkgs.lib.getExe applications.sandbox} -- ${name} "$@"
+          '';
+        in
+        ''
+          mv "$out/bin/${name}" "$out/bin/raw-${name}"
+          ln -s ${launcher} "$out/bin/${name}"
+        ''
+      )
+      [
+        "claude"
+        "pi"
+        "opencode"
+      ];
 in
 pkgs.symlinkJoin {
   name = "personal-workstation";
@@ -54,6 +73,7 @@ pkgs.symlinkJoin {
   ]
   ++ desktopPackages.packages;
   postBuild = ''
+    ${agentLaunchers}
     rm "$out/bin/hermes" "$out/bin/hermes-desktop" "$out/bin/herdr-app"
     ln -s ${hermes} "$out/bin/hermes"
     ln -s ${desktop} "$out/bin/hermes-desktop"

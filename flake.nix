@@ -22,7 +22,7 @@
       flake = false;
     };
     herdr-browser = {
-      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=0d8db359014393b0b43a25dbe72a50164a1fd744";
+      url = "git+https://github.com/FireSquid6/herdr-forks?ref=main&rev=ad586cf987e9df7f0e3ffc384ca09be9ce6651f6";
       flake = false;
     };
     herdr-core = {
@@ -157,15 +157,19 @@
             {
               home = { inherit (spec) username homeDirectory; };
               personal.checkout = spec.checkout;
-              home.packages = lib.optionals (spec.system == "x86_64-linux") [
-                nanosync.packages.${spec.system}.nanosync-desktop
-                self.packages.${spec.system}.herdr-browser
-                self.packages.${spec.system}.herdr-screen
-              ]
-              ++ lib.optionals (spec.system == "aarch64-darwin") [
-                self.packages.${spec.system}.herdr-browser
-                self.packages.${spec.system}.herdr-screen
-              ];
+              home.packages =
+                lib.optionals (spec.system == "x86_64-linux") [
+                  nanosync.packages.${spec.system}.nanosync-desktop
+                  self.packages.${spec.system}.herdr-browser
+                  self.packages.${spec.system}.herdr-screen
+                ]
+                ++ lib.optionals (spec.system == "x86_64-linux" && !workstation) [
+                  self.packages.${spec.system}.sandbox
+                ]
+                ++ lib.optionals (spec.system == "aarch64-darwin") [
+                  self.packages.${spec.system}.herdr-browser
+                  self.packages.${spec.system}.herdr-screen
+                ];
             }
             (
               { config, ... }:

@@ -1,5 +1,9 @@
 {
   "model": "opus",
+  "statusLine": {
+    "type": "command",
+    "command": "sh -c '. \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/sandbox-status.sh\"'"
+  },
   "hooks": {
     "Notification": [
       {
